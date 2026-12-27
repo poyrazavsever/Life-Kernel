@@ -1,31 +1,33 @@
-<p align="center">
-  <img src="assets/brand/life-kernel-symbol.svg" width="116" alt="Life Kernel Context Route symbol">
-</p>
-
-<h1 align="center">Life Kernel</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-stacked-on-dark.svg">
+    <img src="assets/brand/logo-stacked.svg" width="360" alt="Life Mentor Agent">
+  </picture>
+</h1>
 
 <p align="center"><strong>Your life and project context, owned by you and usable by any AI agent.</strong></p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-335CFF"></a>
-  <img alt="Node.js 22 or newer" src="https://img.shields.io/badge/Node.js-22%2B-17191C">
-  <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-A7ADB8">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-E8475B"></a>
+  <img alt="Node.js 22 or newer" src="https://img.shields.io/badge/Node.js-22%2B-1D2440">
+  <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-FFC73B">
 </p>
 
-https://github.com/user-attachments/assets/7b79272d-fe93-4ea8-842d-a32584227662
-
-Life Kernel turns a folder of Markdown notes into the shared memory behind your planning with AI. You talk to Claude, ChatGPT, or Codex for about fifteen minutes each evening; the agent records how the day went, updates tomorrow's plan, and keeps a trail of what you decided and when. Once a week it reviews the week against the capacity you actually showed, and monthly and quarterly reviews keep the larger goals honest. You choose the planning method during onboarding; nothing is imposed.
+Life Mentor Agent turns a folder of Markdown notes into the shared memory behind your planning with AI. You talk to Claude, ChatGPT, or Codex for about fifteen minutes each evening; the agent records how the day went, updates tomorrow's plan, and keeps a trail of what you decided and when. Once a week it reviews the week against the capacity you actually showed, and monthly and quarterly reviews keep the larger goals honest. You choose the planning method during onboarding; nothing is imposed.
 
 Underneath, it is a self-hosted context layer built on ordinary Markdown folders and an Obsidian-compatible starter vault. Agents get a small, auditable interface for finding notes, reading source-backed context, and recording completed work through constrained write routes, without unrestricted filesystem access. MCP (local or remote), REST, and a CLI reach the same vault, and reusable skills carry the behavior to every client. Your Markdown remains the source of truth.
 
 > [!IMPORTANT]
-> Life Kernel is an early single-user beta. Local stdio is the recommended mode. Remote HTTP, which ChatGPT and Claude.ai need, should be deployed privately behind TLS; it signs in with OAuth or a bearer token. The OAuth flow is covered by automated tests and has been used live with Claude.ai; ChatGPT has not been verified yet.
+> Life Mentor Agent is an early single-user beta. Local stdio is the recommended mode. Remote HTTP, which ChatGPT and Claude.ai need, should be deployed privately behind TLS; it signs in with OAuth or a bearer token. The OAuth flow is covered by automated tests and has been used live with Claude.ai; ChatGPT has not been verified yet.
+
+> [!NOTE]
+> Life Mentor Agent was called Life Kernel until December 2026. Existing installs keep working; see [upgrading](docs/upgrading.md). The repository and image addresses still carry the old name.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[AI agent] -->|MCP or REST| K[Life Kernel]
+    A[AI agent] -->|MCP or REST| K[Life Mentor Agent]
     K --> P[Access policy]
     P --> S[Search and read]
     P --> W[Preview and routed write]
@@ -56,12 +58,12 @@ npm run cli -- init ./vaults/personal
 npm run cli -- doctor
 ```
 
-`init` copies the starter vault and, when no `lifekernel.config.json` exists, writes one for it with your computer's time zone. Secrets such as tokens and the ntfy topic go in a `.env` file next to the config (see `.env.example`); every entry point reads it.
+`init` copies the starter vault and, when no `life-mentor.config.json` exists, writes one for it with your computer's time zone. Secrets such as tokens and the ntfy topic go in a `.env` file next to the config (see `.env.example`); every entry point reads it.
 
 Start a local MCP server:
 
 ```bash
-LIFEKERNEL_CONFIG=./lifekernel.config.json npm run dev:stdio
+LIFE_MENTOR_CONFIG=./life-mentor.config.json npm run dev:stdio
 ```
 
 Connect Claude Desktop, Claude Code, or Codex with `npm run cli -- connect <client>` (see [clients](docs/clients.md)).
@@ -69,7 +71,7 @@ Connect Claude Desktop, Claude Code, or Codex with `npm run cli -- connect <clie
 Start the authenticated HTTP server:
 
 ```bash
-LIFEKERNEL_API_TOKEN='use-a-long-random-token' npm run dev:http
+LIFE_MENTOR_API_TOKEN='use-a-long-random-token' npm run dev:http
 ```
 
 The HTTP server exposes `/mcp` and a small REST surface under `/v1`. Continue with [agent integration](docs/agent-integration.md) or [self-hosting](docs/self-hosting.md).
@@ -88,7 +90,7 @@ The HTTP server exposes `/mcp` and a small REST surface under `/v1`. Continue wi
 - apply the exact request idempotently;
 - validate required frontmatter and inspect recent audit events.
 
-Life Kernel never exposes shell access, delete, rename, or writes outside a configured route. When a vault keeps git history, the owner can undo a write from the CLI with `lifekernel undo`.
+Life Mentor Agent never exposes shell access, delete, rename, or writes outside a configured route. When a vault keeps git history, the owner can undo a write from the CLI with `life-mentor undo`.
 
 ## Repository map
 
@@ -106,9 +108,9 @@ assets/brand             canonical visual identity assets
 
 ## What leaves your machine
 
-Life Kernel itself sends nothing anywhere unless you turn a feature on:
+Life Mentor Agent itself sends nothing anywhere unless you turn a feature on:
 
-- **Your AI client.** Whatever you discuss with Claude, ChatGPT, or Codex, and every note the agent fetches to answer you, goes to that provider. Life Kernel does not prevent this; it controls which notes an agent can fetch (`ai_access: none` notes are never returned, `restricted` ones only on explicit request) and which vaults a connection can see.
+- **Your AI client.** Whatever you discuss with Claude, ChatGPT, or Codex, and every note the agent fetches to answer you, goes to that provider. Life Mentor Agent does not prevent this; it controls which notes an agent can fetch (`ai_access: none` notes are never returned, `restricted` ones only on explicit request) and which vaults a connection can see.
 - **Reminders.** With the default `minimal` content, a reminder carries only a ritual's name. The `agenda` content adds counts and one line from your plan, which goes to the channel's provider (ntfy.sh, Telegram, or your mail server). Use a self-hosted ntfy server if that matters.
 - **Prepared briefs** (off by default). The ritual's agenda goes to the Claude API under your own key.
 
@@ -122,6 +124,7 @@ See [Ritual reminders](docs/notifications.md#what-is-sent-where) and the [securi
 - [Connecting clients](docs/clients.md)
 - [Agent integration](docs/agent-integration.md)
 - [Self-hosting](docs/self-hosting.md)
+- [Upgrading from Life Kernel](docs/upgrading.md)
 - [Remote mode for ChatGPT and Claude.ai](docs/remote.md)
 - [Security model](docs/security-model.md)
 - [Skills](docs/skills.md)

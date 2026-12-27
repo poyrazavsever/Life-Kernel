@@ -15,11 +15,11 @@ const common = {
 };
 
 export const ChannelSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("ntfy"), topicEnv: z.string().default("LIFEKERNEL_NTFY_TOPIC"), serverEnv: z.string().default("LIFEKERNEL_NTFY_URL"), tokenEnv: z.string().default("LIFEKERNEL_NTFY_TOKEN"), ...common }),
+  z.object({ type: z.literal("ntfy"), topicEnv: z.string().default("LIFE_MENTOR_NTFY_TOPIC"), serverEnv: z.string().default("LIFE_MENTOR_NTFY_URL"), tokenEnv: z.string().default("LIFE_MENTOR_NTFY_TOKEN"), ...common }),
   z.object({ type: z.literal("desktop"), ...common }),
-  z.object({ type: z.literal("webhook"), urlEnv: z.string().default("LIFEKERNEL_WEBHOOK_URL"), secretEnv: z.string().default("LIFEKERNEL_WEBHOOK_SECRET"), ...common }),
-  z.object({ type: z.literal("telegram"), tokenEnv: z.string().default("LIFEKERNEL_TELEGRAM_TOKEN"), chatEnv: z.string().default("LIFEKERNEL_TELEGRAM_CHAT_ID"), ...common }),
-  z.object({ type: z.literal("email"), smtpUrlEnv: z.string().default("LIFEKERNEL_SMTP_URL"), fromEnv: z.string().default("LIFEKERNEL_EMAIL_FROM"), toEnv: z.string().default("LIFEKERNEL_EMAIL_TO"), ...common })
+  z.object({ type: z.literal("webhook"), urlEnv: z.string().default("LIFE_MENTOR_WEBHOOK_URL"), secretEnv: z.string().default("LIFE_MENTOR_WEBHOOK_SECRET"), ...common }),
+  z.object({ type: z.literal("telegram"), tokenEnv: z.string().default("LIFE_MENTOR_TELEGRAM_TOKEN"), chatEnv: z.string().default("LIFE_MENTOR_TELEGRAM_CHAT_ID"), ...common }),
+  z.object({ type: z.literal("email"), smtpUrlEnv: z.string().default("LIFE_MENTOR_SMTP_URL"), fromEnv: z.string().default("LIFE_MENTOR_EMAIL_FROM"), toEnv: z.string().default("LIFE_MENTOR_EMAIL_TO"), ...common })
 ]);
 export type ChannelConfig = z.infer<typeof ChannelSchema>;
 
@@ -107,7 +107,7 @@ export function desktopCommand(platform: NodeJS.Platform, message: NudgeMessage,
   if (platform === "win32") return { command: "powershell.exe", args: ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", WINDOWS_TOAST], env: textEnv };
   if (platform === "darwin") return { command: "osascript", args: ["-e", 'display notification (system attribute "LK_BODY") with title (system attribute "LK_TITLE")'], env: textEnv };
   // "--" ends option parsing, so a title or body that starts with "-" (agenda lines come from notes) is text.
-  return { command: "notify-send", args: ["--app-name=Life Kernel", "--", message.title, message.body], env: textEnv };
+  return { command: "notify-send", args: ["--app-name=Life Mentor Agent", "--", message.title, message.body], env: textEnv };
 }
 
 export function createChannel(config: ChannelConfig, deps: ChannelDeps = defaultDeps()): Channel {
@@ -143,8 +143,9 @@ export function createChannel(config: ChannelConfig, deps: ChannelDeps = default
         const body = JSON.stringify({ event: "ritual_nudge", ritual: message.ritual, kind: message.kind, title: message.title, body: message.body, prompt: message.prompt, ...(link ? { url: link } : {}), sentAt: deps.now().toISOString() });
         const secret = deps.env[config.secretEnv];
         // The signature covers the timestamp too, so a captured request cannot be replayed later as new.
-        const headers: Record<string, string> = { "content-type": "application/json", "x-lifekernel-timestamp": timestamp };
-        if (secret) headers["x-lifekernel-signature"] = `sha256=${createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex")}`;
+        const headers: Record<string, string> = { "content-type": "application/json", "x-life-mentor-timestamp": timestamp, "x-lifekernel-timestamp": timestamp };
+        // The x-lifekernel-* pair repeats the headers under their old names for receivers that still check those.
+        if (secret) headers["x-life-mentor-signature"] = headers["x-lifekernel-signature"] = `sha256=${createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex")}`;
         const response = await deps.fetch(url, { method: "POST", headers, body });
         if (!response.ok) throw new Error(`Webhook returned HTTP ${response.status}.`);
       }
@@ -155,7 +156,7 @@ export function createChannel(config: ChannelConfig, deps: ChannelDeps = default
       type: "telegram", config,
       async send(message) {
         const chat = deps.env[config.chatEnv];
-        if (!chat) throw new Error(`Set ${config.chatEnv} to your Telegram chat ID (see lifekernel telegram setup).`);
+        if (!chat) throw new Error(`Set ${config.chatEnv} to your Telegram chat ID (see life-mentor telegram setup).`);
         const link = linkFor(config, message);
         const rows = [
           ...(link ? [[{ text: message.startLabel ?? "Start", url: link }]] : []),

@@ -1,9 +1,9 @@
 {
-  "name": "@lifekernel/evals",
+  "name": "@life-mentor/evals",
   "version": "0.2.0-beta.0",
   "private": true,
   "type": "module",
-  "description": "Measures how well a real model follows the Life Kernel skills. Not published.",
+  "description": "Measures how well a real model follows the Life Mentor Agent skills. Not published.",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -12,7 +12,7 @@
     "grade": "node dist/grade-cli.js"
   },
   "dependencies": {
-    "@lifekernel/core": "0.2.0-beta.0",
+    "@life-mentor/core": "0.2.0-beta.0",
     "@modelcontextprotocol/sdk": "1.32.3"
   }
 }

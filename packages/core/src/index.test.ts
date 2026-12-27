@@ -2,19 +2,19 @@ import { mkdtemp, mkdir, readFile, rm, symlink, utimes, writeFile } from "node:f
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LifeKernel, localDate, resolveMarkdownPath, type LifeKernelConfig } from "./index.js";
+import { LifeMentor, localDate, resolveMarkdownPath, type LifeMentorConfig } from "./index.js";
 
 async function fixture() {
-  const root = await mkdtemp(join(tmpdir(), "lifekernel-"));
+  const root = await mkdtemp(join(tmpdir(), "life-mentor-"));
   const vault = join(root, "vault");
   await mkdir(vault);
-  const config: LifeKernelConfig = {
+  const config: LifeMentorConfig = {
     version: 1,
     stateDir: join(root, "state"),
     timezone: "UTC",
     vaults: [{ id: "test", kind: "project", path: vault, mode: "read-write", routes: { session: { folder: "sessions", type: "session", status: "active", area: "project", policy: "auto" }, reviewed: { folder: "reviewed", type: "decision", status: "proposed", area: "project", policy: "review" }, blocked: { folder: "blocked", type: "note", status: "active", area: "project", policy: "deny" } } }]
   };
-  return { root, vault, config, kernel: new LifeKernel(config, { now: () => NOW }) };
+  return { root, vault, config, kernel: new LifeMentor(config, { now: () => NOW }) };
 }
 
 const NOW = new Date("2026-09-30T12:00:00Z");
@@ -337,7 +337,7 @@ describe("concurrent writers", () => {
     const { config, vault } = await fixture();
     await mkdir(join(vault, "sessions"));
     await writeFile(join(vault, "sessions/state.md"), `${frontmatter()}\n# State\n\n## Now\n\nOld.\n`, "utf8");
-    const [first, second] = [new LifeKernel(config, { now: () => NOW }), new LifeKernel(config, { now: () => NOW })];
+    const [first, second] = [new LifeMentor(config, { now: () => NOW }), new LifeMentor(config, { now: () => NOW })];
     const { sha256 } = await first.readNote("test", "sessions/state.md");
     const request = (requestId: string, body: string) => ({ requestId, vaultId: "test", operation: "update_section", route: "session", title: "State", targetPath: "sessions/state.md", section: "Now", expectedSha256: sha256, body, source: "test", sourceDate: "2026-09-30" });
     const results = await Promise.allSettled([first.applyWrite(request("race-0001", "From A.")), second.applyWrite(request("race-0002", "From B."))]);
@@ -549,9 +549,9 @@ describe("ai_access parsing", () => {
 describe("layout migration", () => {
   async function layoutTwoVault() {
     const f = await fixture();
-    await mkdir(join(f.vault, ".lifekernel"));
+    await mkdir(join(f.vault, ".life-mentor"));
     await mkdir(join(f.vault, "_templates"));
-    await writeFile(join(f.vault, ".lifekernel/vault.json"), '{ "specVersion": 1, "layoutVersion": 2, "kind": "personal" }', "utf8");
+    await writeFile(join(f.vault, ".life-mentor/vault.json"), '{ "specVersion": 1, "layoutVersion": 2, "kind": "personal" }', "utf8");
     await writeFile(join(f.vault, "_templates/Daily.md"), '---\nid: "{{id}}"\ntype: "daily"\nenergy: "kept"\n---\n\n# {{date}}\n', "utf8");
     return f;
   }
@@ -561,14 +561,14 @@ describe("layout migration", () => {
     const report = await kernel.migrate("test");
     expect(report).toEqual({ vaultId: "test", from: 2, to: 3, applied: false, changes: [
       { path: "_templates/Daily.md", change: "add frontmatter fields focus_hours, morning_plan, circle, circle_at" },
-      { path: ".lifekernel/vault.json", change: "layoutVersion 2 -> 3" }
+      { path: ".life-mentor/vault.json", change: "layoutVersion 2 -> 3" }
     ] });
     expect(await readFile(join(vault, "_templates/Daily.md"), "utf8")).not.toContain("circle");
 
     await expect(kernel.migrate("test", { apply: true })).resolves.toMatchObject({ applied: true });
     const template = await readFile(join(vault, "_templates/Daily.md"), "utf8");
     expect(template).toContain('energy: "kept"\nfocus_hours: ""\nmorning_plan: ""\ncircle: ""\ncircle_at: ""\n---');
-    expect(JSON.parse(await readFile(join(vault, ".lifekernel/vault.json"), "utf8"))).toEqual({ specVersion: 1, layoutVersion: 3, kind: "personal" });
+    expect(JSON.parse(await readFile(join(vault, ".life-mentor/vault.json"), "utf8"))).toEqual({ specVersion: 1, layoutVersion: 3, kind: "personal" });
     await expect(kernel.migrate("test", { apply: true })).resolves.toEqual({ vaultId: "test", from: 3, to: 3, changes: [], applied: false });
     expect((await kernel.recentAudit(5)).filter((event) => event.event === "vault_migrated")).toHaveLength(1);
   });
@@ -588,7 +588,7 @@ describe("layout migration", () => {
       { path: "_templates/Daily.md", change: "add frontmatter fields energy, focus_hours, morning_plan, circle, circle_at; add section Plan for today" },
       { path: "system/Method.md", change: "add frontmatter fields morning_plan_time, morning_plan_days, daily_circle_days, weekly_review_day, weekly_review_time, monthly_review_day, monthly_review_time, quarterly_review_day, quarterly_review_time, quiet_hours" },
       { path: "_templates/Monthly Review.md", change: "add template" },
-      { path: ".lifekernel/vault.json", change: "layoutVersion 2 -> 3" }
+      { path: ".life-mentor/vault.json", change: "layoutVersion 2 -> 3" }
     ]);
     const daily = await readFile(join(vault, "_templates/Daily.md"), "utf8");
     expect(daily).toContain("# {{date}}\r\n\r\n## Plan for today\r\n\r\n## Day summary\r\n");
@@ -600,9 +600,9 @@ describe("layout migration", () => {
     expect(await readFile(join(vault, "_templates/Monthly Review.md"), "utf8")).toBe("monthly");
   });
 
-  it("refuses folders that lifekernel init did not create", async () => {
+  it("refuses folders that life-mentor init did not create", async () => {
     const { kernel } = await fixture();
-    await expect(kernel.migrate("test")).rejects.toThrow(/not created by lifekernel init/);
+    await expect(kernel.migrate("test")).rejects.toThrow(/not created by life-mentor init/);
   });
 });
 
@@ -614,7 +614,7 @@ describe("rituals", () => {
   async function ritualFixture() {
     const f = await planningFixture();
     f.config.timezone = "Europe/Istanbul";
-    const kernel = new LifeKernel(f.config, { now: () => at });
+    const kernel = new LifeMentor(f.config, { now: () => at });
     const file = (path: string, content: string) => mkdir(join(f.vault, dirname(path)), { recursive: true }).then(() => writeFile(join(f.vault, path), content, "utf8"));
     await file("system/Method.md", fm('daily_circle_time: "21:30"\nmorning_plan_time: "08:30"\nmorning_plan_days: "weekdays"\nweekly_review_day: "sun"\nweekly_review_time: "20:00"\nquiet_hours: "23:00-08:00"\n') + "\n# Planning method\n");
     await file("daily/2026-09-29.md", fm('energy: 2\nfocus_hours: 1.5\ncircle: "done"\n') + "\n# 2026-09-29\n");
@@ -725,10 +725,10 @@ describe("config files", () => {
   it("loads a .env beside the config without overriding variables already set", async () => {
     const { root } = await fixture();
     const { loadEnvBeside } = await import("./index.js");
-    await writeFile(join(root, ".env"), "# reminders\nLIFEKERNEL_NTFY_TOPIC=lk-topic\nALREADY=from-file\nQUOTED=\"two words\"\n", "utf8");
+    await writeFile(join(root, ".env"), "# reminders\nLIFE_MENTOR_NTFY_TOPIC=lk-topic\nALREADY=from-file\nQUOTED=\"two words\"\n", "utf8");
     const env: NodeJS.ProcessEnv = { ALREADY: "from-shell" };
-    expect(await loadEnvBeside(join(root, "lifekernel.config.json"), env)).toEqual(["LIFEKERNEL_NTFY_TOPIC", "QUOTED"]);
-    expect(env).toEqual({ ALREADY: "from-shell", LIFEKERNEL_NTFY_TOPIC: "lk-topic", QUOTED: "two words" });
+    expect(await loadEnvBeside(join(root, "life-mentor.config.json"), env)).toEqual(["LIFE_MENTOR_NTFY_TOPIC", "QUOTED"]);
+    expect(env).toEqual({ ALREADY: "from-shell", LIFE_MENTOR_NTFY_TOPIC: "lk-topic", LIFEKERNEL_NTFY_TOPIC: "lk-topic", QUOTED: "two words" });
     expect(await loadEnvBeside(join(root, "elsewhere", "c.json"), {})).toEqual([]);
   });
 });

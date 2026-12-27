@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Smoke test for a deployed Life Kernel, with credentials. `lifekernel check-remote` covers what a client does
+// Smoke test for a deployed Life Mentor Agent, with credentials. `life-mentor check-remote` covers what a client does
 // before anyone signs in; this covers what happens after, through whatever sits in front of the server
 // (a reverse proxy or Cloudflare): a real MCP client over HTTPS, a long-lived stream, and the token-gated paths.
 //
-//   LIFEKERNEL_API_TOKEN=... [LIFEKERNEL_CAPTURE_TOKEN=...] [LIFEKERNEL_CALENDAR_TOKEN=...] \
-//     node scripts/remote-smoke.mjs https://lifekernel.example.com [--idle-seconds 130] [--capture]
+//   LIFE_MENTOR_API_TOKEN=... [LIFE_MENTOR_CAPTURE_TOKEN=...] [LIFE_MENTOR_CALENDAR_TOKEN=...] \
+//     node scripts/remote-smoke.mjs https://life-mentor.example.com [--idle-seconds 130] [--capture]
 //
 // Tokens are read from the environment and never printed. The capture check writes one labelled inbox item,
 // so it only runs with --capture, and should be pointed at a test vault.
@@ -19,8 +19,8 @@ if (!base) {
 }
 const flag = (name, fallback) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : fallback; };
 const idleSeconds = Number(flag("--idle-seconds", "130"));
-const token = process.env.LIFEKERNEL_API_TOKEN;
-if (!token) { process.stderr.write("Set LIFEKERNEL_API_TOKEN.\n"); process.exit(2); }
+const token = process.env.LIFE_MENTOR_API_TOKEN;
+if (!token) { process.stderr.write("Set LIFE_MENTOR_API_TOKEN.\n"); process.exit(2); }
 
 const results = [];
 const record = (name, pass, detail) => { results.push({ name, pass, detail }); process.stdout.write(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}\n`); };
@@ -108,7 +108,7 @@ await attempt("a browser Origin that is not allowed is refused", async () => {
 });
 
 // 4. The calendar feed, which calendar apps fetch with the token in the URL.
-const calendarToken = process.env.LIFEKERNEL_CALENDAR_TOKEN;
+const calendarToken = process.env.LIFE_MENTOR_CALENDAR_TOKEN;
 if (calendarToken) {
   await attempt("the ritual calendar feed serves iCalendar, and refuses a wrong token", async () => {
     const good = await fetch(`${base}/v1/rituals.ics?token=${encodeURIComponent(calendarToken)}`);
@@ -119,7 +119,7 @@ if (calendarToken) {
 }
 
 // 5. The capture token: one inbox item, and nothing else.
-const captureToken = process.env.LIFEKERNEL_CAPTURE_TOKEN;
+const captureToken = process.env.LIFE_MENTOR_CAPTURE_TOKEN;
 if (captureToken && args.includes("--capture")) {
   await attempt("the capture token adds one inbox item and cannot read anything", async () => {
     const post = await fetch(`${base}/v1/capture`, { method: "POST", headers: { authorization: `Bearer ${captureToken}`, "content-type": "application/json" }, body: JSON.stringify({ text: `Remote smoke test ${new Date().toISOString()}`, source: "remote-smoke" }) });

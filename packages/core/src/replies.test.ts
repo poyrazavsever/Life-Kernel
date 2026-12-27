@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { actionLink, actionSecret, verifyAction } from "./actions.js";
 import { createChannel, type ChannelDeps, type NudgeMessage } from "./channels.js";
-import { LifeKernel, type LifeKernelConfig } from "./index.js";
+import { LifeMentor, type LifeMentorConfig } from "./index.js";
 import { loadNudgeState, NotificationsSchema, performLinkedAction, tick } from "./nudges.js";
 import { pollTelegram, telegramChats } from "./telegram.js";
 import { formatToday, todaySummary } from "./today.js";
@@ -12,14 +12,14 @@ import { formatToday, todaySummary } from "./today.js";
 const AT = new Date("2026-10-01T18:40:00Z"); // 21:40 in Istanbul
 
 async function setup(notifications: Record<string, unknown> = {}) {
-  const root = await mkdtemp(join(tmpdir(), "lifekernel-replies-"));
+  const root = await mkdtemp(join(tmpdir(), "life-mentor-replies-"));
   const vault = join(root, "vault");
   await mkdir(join(vault, "system"), { recursive: true });
   await mkdir(join(vault, "daily"));
   const fm = "---\nid: x\ntype: note\nstatus: active\narea: life\nprivacy: personal\nai_access: context\n";
   await writeFile(join(vault, "system/Method.md"), `${fm}daily_circle_time: "21:30"\n---\n\n# Method\n`, "utf8");
   await writeFile(join(vault, "daily/2026-10-01.md"), `${fm}---\n\n# Day\n\n## Plan for today\n\n- Ship the pricing page\n`, "utf8");
-  const config: LifeKernelConfig = {
+  const config: LifeMentorConfig = {
     version: 1, stateDir: join(root, "state"), timezone: "Europe/Istanbul",
     vaults: [{ id: "personal", kind: "personal", path: vault, mode: "read-write", routes: {
       daily: { folder: "daily", type: "daily", status: "active", area: "life", policy: "auto", fields: ["circle", "morning_plan"] },
@@ -27,14 +27,14 @@ async function setup(notifications: Record<string, unknown> = {}) {
     } }],
     notifications: NotificationsSchema.parse({ channels: [{ type: "telegram" }], ...notifications })
   };
-  return { root, vault, kernel: new LifeKernel(config, { now: () => AT }) };
+  return { root, vault, kernel: new LifeMentor(config, { now: () => AT }) };
 }
 
 /** A fake Telegram Bot API that serves queued updates and records every call. */
 function fakeTelegram(updates: unknown[] = []) {
   const calls: Array<{ method: string; body: Record<string, unknown> }> = [];
   const deps: ChannelDeps = {
-    env: { LIFEKERNEL_TELEGRAM_TOKEN: "123:secret-token", LIFEKERNEL_TELEGRAM_CHAT_ID: "42" },
+    env: { LIFE_MENTOR_TELEGRAM_TOKEN: "123:secret-token", LIFE_MENTOR_TELEGRAM_CHAT_ID: "42" },
     fetch: (async (url: string, init: RequestInit) => {
       const method = url.split("/").pop()!;
       const body = JSON.parse(String(init.body)) as Record<string, unknown>;
@@ -63,8 +63,8 @@ describe("signed action links", () => {
     const first = await actionSecret(kernel, {});
     expect(first).toMatch(/^[a-f0-9]{64}$/);
     expect(await actionSecret(kernel, {})).toBe(first);
-    expect(await actionSecret(kernel, { LIFEKERNEL_ACTION_SECRET: "x".repeat(32) })).toBe("x".repeat(32));
-    await expect(actionSecret(kernel, { LIFEKERNEL_ACTION_SECRET: "short" })).rejects.toThrow(/32 characters/);
+    expect(await actionSecret(kernel, { LIFE_MENTOR_ACTION_SECRET: "x".repeat(32) })).toBe("x".repeat(32));
+    await expect(actionSecret(kernel, { LIFE_MENTOR_ACTION_SECRET: "short" })).rejects.toThrow(/32 characters/);
   });
 
   it("snooze or skip once from a reminder, and refuse reuse or an earlier day's link", async () => {
@@ -83,7 +83,7 @@ describe("signed action links", () => {
   it("are attached to ntfy reminders when actionBaseUrl is set", async () => {
     const { kernel } = await setup({ actionBaseUrl: "https://memory.example.com", channels: [{ type: "ntfy" }] });
     const bodies: Array<Record<string, unknown>> = [];
-    const deps: ChannelDeps = { env: { LIFEKERNEL_NTFY_TOPIC: "t" }, fetch: (async (_url: string, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return new Response("{}"); }) as typeof fetch, run: async () => {}, platform: "linux", now: () => AT, sendMail: async () => {} };
+    const deps: ChannelDeps = { env: { LIFE_MENTOR_NTFY_TOPIC: "t" }, fetch: (async (_url: string, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return new Response("{}"); }) as typeof fetch, run: async () => {}, platform: "linux", now: () => AT, sendMail: async () => {} };
     await tick(kernel, { at: AT, deps });
     const actions = bodies[0]!.actions as Array<{ action: string; label: string; url: string; method: string }>;
     expect(actions.map((action) => [action.label, action.method])).toEqual([["Snooze 1h", "POST"], ["Skip", "POST"]]);
@@ -154,13 +154,13 @@ describe("email", () => {
   it("sends a plain-text mail with the link and hides SMTP details on failure", async () => {
     const config = NotificationsSchema.parse({ channels: [{ type: "email", openUrl: "https://claude.ai/new?q={prompt}" }] }).channels[0]!;
     const mails: unknown[] = [];
-    const env = { LIFEKERNEL_SMTP_URL: "smtps://me:p%40ss@mail.example.com", LIFEKERNEL_EMAIL_FROM: "lk@example.com", LIFEKERNEL_EMAIL_TO: "me@example.com" };
+    const env = { LIFE_MENTOR_SMTP_URL: "smtps://me:p%40ss@mail.example.com", LIFE_MENTOR_EMAIL_FROM: "lk@example.com", LIFE_MENTOR_EMAIL_TO: "me@example.com" };
     const deps = (sendMail: ChannelDeps["sendMail"]): ChannelDeps => ({ env, fetch: globalThis.fetch, run: async () => {}, platform: "linux", now: () => AT, sendMail });
     await createChannel(config, deps(async (url, mail) => { mails.push({ url, mail }); })).send(message);
-    expect(mails).toEqual([{ url: env.LIFEKERNEL_SMTP_URL, mail: { from: "lk@example.com", to: "me@example.com", subject: "Weekly review", text: "Time to look back.\n\nhttps://claude.ai/new?q=Let's%20do%20the%20weekly%20review.\n" } }]);
-    const failure = await createChannel(config, deps(async () => { throw Object.assign(new Error(`connect to ${env.LIFEKERNEL_SMTP_URL} failed`), { code: "ECONNREFUSED" }); })).send(message).catch((caught: Error) => caught);
+    expect(mails).toEqual([{ url: env.LIFE_MENTOR_SMTP_URL, mail: { from: "lk@example.com", to: "me@example.com", subject: "Weekly review", text: "Time to look back.\n\nhttps://claude.ai/new?q=Let's%20do%20the%20weekly%20review.\n" } }]);
+    const failure = await createChannel(config, deps(async () => { throw Object.assign(new Error(`connect to ${env.LIFE_MENTOR_SMTP_URL} failed`), { code: "ECONNREFUSED" }); })).send(message).catch((caught: Error) => caught);
     expect(String(failure)).toBe("Error: Email delivery failed (ECONNREFUSED).");
-    await expect(createChannel(config, { ...deps(async () => {}), env: {} }).send(message)).rejects.toThrow(/Set LIFEKERNEL_SMTP_URL/);
+    await expect(createChannel(config, { ...deps(async () => {}), env: {} }).send(message)).rejects.toThrow(/Set LIFE_MENTOR_SMTP_URL/);
   });
 });
 

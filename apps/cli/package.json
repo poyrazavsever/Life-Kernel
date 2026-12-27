@@ -1,8 +1,9 @@
 {
-  "name": "@lifekernel/cli",
+  "name": "@life-mentor/cli",
   "version": "0.2.0-beta.0",
   "type": "module",
   "bin": {
+    "life-mentor": "dist/index.js",
     "lifekernel": "dist/index.js"
   },
   "scripts": {
@@ -12,6 +13,6 @@
     "test": "vitest run src"
   },
   "dependencies": {
-    "@lifekernel/core": "0.2.0-beta.0"
+    "@life-mentor/core": "0.2.0-beta.0"
   }
 }

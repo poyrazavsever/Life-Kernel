@@ -4,14 +4,14 @@ coverage/
 .env
 .env.*
 !.env.example
-.lifekernel-data/
+.life-mentor-data/
 private-docs/
 .agents/
 *.log
 .DS_Store
 Thumbs.db
 
-lifekernel.config.json
+life-mentor.config.json
 # Vaults created inside the checkout hold personal notes.
 vaults/
 .tmp/
@@ -21,3 +21,7 @@ skills-lock.json
 
 # Model-run sandboxes from the skill evals.
 evals/runs/
+
+# Names from before the project became Life Mentor Agent; they can still hold secrets.
+.lifekernel-data/
+lifekernel.config.json

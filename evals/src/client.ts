@@ -20,10 +20,10 @@ export async function connect(sandbox: Pick<Sandbox, "dir" | "configPath">, opti
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [stdioServer],
-    env: { ...process.env as Record<string, string>, LIFEKERNEL_CONFIG: sandbox.configPath },
+    env: { ...process.env as Record<string, string>, LIFE_MENTOR_CONFIG: sandbox.configPath },
     stderr: "ignore"
   });
-  const client = new Client({ name: "lifekernel-evals", version: "0.0.0" });
+  const client = new Client({ name: "life-mentor-evals", version: "0.0.0" });
   await client.connect(transport);
   const listed = await client.listTools();
   return {

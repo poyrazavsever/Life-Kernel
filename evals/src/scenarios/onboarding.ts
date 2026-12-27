@@ -9,7 +9,7 @@ export const onboarding: Scenario = {
   skill: "onboarding",
 
   messages: () => [
-    "Hi! I just installed Life Kernel. Please set up my vault. I'm a final-year computer engineering student and I also work part-time (20 hours a week) as a junior developer at a small studio. My responsibilities are my studies, the part-time job, my health (gym three times a week), and a side project. " +
+    "Hi! I just installed Life Mentor Agent. Please set up my vault. I'm a final-year computer engineering student and I also work part-time (20 hours a week) as a junior developer at a small studio. My responsibilities are my studies, the part-time job, my health (gym three times a week), and a side project. " +
       "Goals: short term, finish my thesis draft by 2026-12-15 and pass the Distributed Systems exam in January; medium term, graduate in June; long term, become a backend engineer at a product company. " +
       "Projects: Thesis (next action: write the related work section) and my side project Pebble, a habit tracker (next action: design the database schema). " +
       "Availability: classes Monday and Wednesday 09:00-13:00; work Tuesday, Thursday and Friday 13:00-18:00; gym Monday, Wednesday and Saturday at 19:00; Sunday is protected rest. " +

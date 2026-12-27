@@ -36,7 +36,7 @@ Conventions: goals, decisions, and sessions are never deleted; their `status` ch
 
 ## Vault kinds and templates
 
-A vault's `kind` is `personal`, `startup`, `work`, `project`, or `research`. `lifekernel init --template personal|startup|work` creates one; the startup and work templates ship their routes in `.lifekernel/routes.json`. See [one hub for your life, startup, and work](hub.md).
+A vault's `kind` is `personal`, `startup`, `work`, `project`, or `research`. `life-mentor init --template personal|startup|work` creates one; the startup and work templates ship their routes in `.life-mentor/routes.json`. See [one hub for your life, startup, and work](hub.md).
 
 A route with `"rollup": true` takes short outcomes from other vaults (at most 600 characters, with a `[[wikilink]]`, a URL, or a `vault:path.md` reference) and allows no appends or section edits. A vault with `"history": "git"` commits every applied write in its git repository.
 
@@ -46,7 +46,7 @@ Daily notes carry optional frontmatter that the daily circle fills only when the
 
 Tasks are checklist items in their project or area note, in Obsidian Tasks format: `- [ ] Draft pricing page 📅 2026-10-04 ⏫`. `- [x]` is done, `- [-]` cancelled, `- [/]` in progress.
 
-Agents change status, dates, and next actions with `set_frontmatter`, limited to the keys each route lists under `fields`. A vault made with an older layout is updated with `lifekernel migrate <vaultId>` (a report) and `lifekernel migrate <vaultId> --apply`.
+Agents change status, dates, and next actions with `set_frontmatter`, limited to the keys each route lists under `fields`. A vault made with an older layout is updated with `life-mentor migrate <vaultId>` (a report) and `life-mentor migrate <vaultId> --apply`.
 
 ## Rhythm
 

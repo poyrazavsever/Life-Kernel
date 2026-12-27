@@ -3,13 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { capture, inboxItems } from "./capture.js";
-import { LifeKernel, type LifeKernelConfig } from "./index.js";
+import { LifeMentor, type LifeMentorConfig } from "./index.js";
 
 async function setup(inbox: Record<string, unknown> = { period: "day", fields: ["status"] }) {
-  const root = await mkdtemp(join(tmpdir(), "lifekernel-capture-"));
+  const root = await mkdtemp(join(tmpdir(), "life-mentor-capture-"));
   const vault = join(root, "vault");
   await mkdir(vault);
-  const config: LifeKernelConfig = {
+  const config: LifeMentorConfig = {
     version: 1, stateDir: join(root, "state"), timezone: "Europe/Istanbul",
     vaults: [{ id: "personal", kind: "personal", path: vault, mode: "read-write", routes: {
       daily: { folder: "daily", type: "daily", status: "active", area: "life", policy: "auto" },
@@ -17,7 +17,7 @@ async function setup(inbox: Record<string, unknown> = { period: "day", fields: [
     } }]
   };
   const at = new Date("2026-10-01T18:40:00Z");
-  return { vault, kernel: new LifeKernel(config, { now: () => at }), at };
+  return { vault, kernel: new LifeMentor(config, { now: () => at }), at };
 }
 
 describe("capture", () => {

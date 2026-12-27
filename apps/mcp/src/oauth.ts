@@ -7,6 +7,7 @@ import { InvalidClientMetadataError, InvalidGrantError, InvalidTokenError, TooMa
 import type { AuthorizationParams, OAuthServerProvider } from "@modelcontextprotocol/sdk/server/auth/provider.js";
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import type { OAuthClientInformationFull, OAuthTokenRevocationRequest, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
+import { currentScopes } from "@life-mentor/core";
 import { ALL_SCOPES, SCOPE_READ, SCOPE_WRITE } from "./scopes.js";
 
 export interface OAuthOptions {
@@ -50,12 +51,12 @@ function isLoopback(hostname: string): boolean {
 
 export function validatePublicUrl(value: string): URL {
   const url = new URL(value);
-  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopback(url.hostname))) throw new Error("LIFEKERNEL_PUBLIC_URL must use https (http is allowed only for localhost).");
-  if (url.pathname !== "/" || url.search || url.hash) throw new Error("LIFEKERNEL_PUBLIC_URL must be an origin without a path, query, or fragment.");
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopback(url.hostname))) throw new Error("LIFE_MENTOR_PUBLIC_URL must use https (http is allowed only for localhost).");
+  if (url.pathname !== "/" || url.search || url.hash) throw new Error("LIFE_MENTOR_PUBLIC_URL must be an origin without a path, query, or fragment.");
   return url;
 }
 
-export class LifeKernelOAuth implements OAuthServerProvider {
+export class LifeMentorOAuth implements OAuthServerProvider {
   readonly resourceUrl: URL;
   private readonly now: () => number;
   private readonly accessTtl: number;
@@ -70,7 +71,7 @@ export class LifeKernelOAuth implements OAuthServerProvider {
   private readonly failures = new Map<string, { count: number; lockedUntil: number }>();
 
   constructor(private readonly options: OAuthOptions) {
-    if (options.ownerSecret.length < 20) throw new Error("LIFEKERNEL_OWNER_SECRET must contain at least 20 characters.");
+    if (options.ownerSecret.length < 20) throw new Error("LIFE_MENTOR_OWNER_SECRET must contain at least 20 characters.");
     this.resourceUrl = new URL("/mcp", options.publicUrl);
     this.now = options.now ?? Date.now;
     this.accessTtl = options.accessTtlSeconds ?? 3600;
@@ -83,7 +84,10 @@ export class LifeKernelOAuth implements OAuthServerProvider {
 
   private async load(): Promise<Persisted> {
     if (this.state) return this.state;
-    try { this.state = JSON.parse(await readFile(this.statePath, "utf8")) as Persisted; } catch (error: unknown) {
+    try {
+      this.state = JSON.parse(await readFile(this.statePath, "utf8")) as Persisted;
+      for (const record of Object.values(this.state.refresh)) record.scopes = currentScopes(record.scopes);
+    } catch (error: unknown) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       this.state = { clients: {}, refresh: {} };
     }
@@ -185,7 +189,7 @@ export class LifeKernelOAuth implements OAuthServerProvider {
     }
     this.failures.delete(ip);
 
-    const requested = (record.params.scopes ?? []).filter((scope) => ALL_SCOPES.includes(scope));
+    const requested = currentScopes(record.params.scopes ?? []).filter((scope) => ALL_SCOPES.includes(scope));
     const base = requested.length ? requested : [...ALL_SCOPES];
     const scopes = body.write === "1" ? base : base.filter((scope) => scope !== SCOPE_WRITE);
     if (!scopes.includes(SCOPE_READ)) scopes.unshift(SCOPE_READ);
@@ -237,7 +241,8 @@ export class LifeKernelOAuth implements OAuthServerProvider {
     return this.issue(client.client_id, record.scopes, record.resource);
   }
 
-  async exchangeRefreshToken(client: OAuthClientInformationFull, refreshToken: string, scopes?: string[], resource?: URL): Promise<OAuthTokens> {
+  async exchangeRefreshToken(client: OAuthClientInformationFull, refreshToken: string, requested?: string[], resource?: URL): Promise<OAuthTokens> {
+    const scopes = requested && currentScopes(requested);
     const state = await this.load();
     const key = hash(refreshToken);
     const record = state.refresh[key];
@@ -292,18 +297,18 @@ export class LifeKernelOAuth implements OAuthServerProvider {
   }
 
   private shell(content: string): string {
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Life Kernel</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:30rem;margin:3rem auto;padding:0 1rem;color:#17191c}h1{font-size:1.3rem}code{background:#eef0f4;padding:.1rem .3rem;border-radius:4px}input[type=password]{width:100%;padding:.5rem;margin:.4rem 0 1rem;box-sizing:border-box}button{padding:.55rem 1rem;font-size:1rem;margin-right:.5rem}.err{color:#b00020}</style></head><body>${content}</body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Life Mentor Agent</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:30rem;margin:3rem auto;padding:0 1rem;color:#17191c}h1{font-size:1.3rem}code{background:#eef0f4;padding:.1rem .3rem;border-radius:4px}input[type=password]{width:100%;padding:.5rem;margin:.4rem 0 1rem;box-sizing:border-box}button{padding:.55rem 1rem;font-size:1rem;margin-right:.5rem}.err{color:#b00020}</style></head><body>${content}</body></html>`;
   }
 
   private messageHtml(message: string): string {
-    return this.shell(`<h1>Life Kernel</h1><p>${escapeHtml(message)}</p>`);
+    return this.shell(`<h1>Life Mentor Agent</h1><p>${escapeHtml(message)}</p>`);
   }
 
   private consentHtml(id: string, client: OAuthClientInformationFull, params: AuthorizationParams, error?: string): string {
     const name = escapeHtml(client.client_name ?? "An application");
     const host = escapeHtml(new URL(params.redirectUri).host);
     return this.shell(
-      `<h1>Connect ${name} to Life Kernel?</h1>` +
+      `<h1>Connect ${name} to Life Mentor Agent?</h1>` +
       `<p>It will return to <code>${host}</code> and can read your notes that allow AI access. Only continue if you started this connection.</p>` +
       (error ? `<p class="err">${escapeHtml(error)}</p>` : "") +
       `<form method="post" action="/oauth/consent" autocomplete="off">` +

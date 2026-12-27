@@ -1,14 +1,14 @@
 import { inboxItems } from "./capture.js";
 import { periodInsights } from "./insights.js";
 import { readFrontmatter } from "./frontmatter.js";
-import type { LifeKernel } from "./index.js";
+import type { LifeMentor } from "./index.js";
 import { periodKey, periodRange, type Period } from "./periods.js";
 import type { RitualId } from "./rituals.js";
 import { readSection } from "./sections.js";
 import { parseTasks, type Task } from "./tasks.js";
 import { addDays, weekday } from "./time.js";
 
-export type Kernel = Pick<LifeKernel, "config" | "readNote" | "dailyNote" | "periodNote" | "listNotes" | "openTasks">;
+export type Kernel = Pick<LifeMentor, "config" | "readNote" | "dailyNote" | "periodNote" | "listNotes" | "openTasks">;
 
 /** A section of a note, with the note it came from so the agent can cite it. */
 export interface SourcedText { source: string; text: string }

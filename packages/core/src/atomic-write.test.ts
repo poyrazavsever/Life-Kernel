@@ -9,7 +9,7 @@ vi.mock("node:fs/promises", { spy: true });
 afterEach(() => vi.restoreAllMocks());
 
 it("preserves the original file when Windows refuses an atomic replacement", async () => {
-  const root = await mkdtemp(join(tmpdir(), "lifekernel-atomic-"));
+  const root = await mkdtemp(join(tmpdir(), "life-mentor-atomic-"));
   const path = join(root, "note.md");
   await writeFile(path, "Original complete note");
   vi.mocked(fs.rename).mockRejectedValue(Object.assign(new Error("Locked"), { code: "EPERM" }));

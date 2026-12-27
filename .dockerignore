@@ -6,9 +6,11 @@ dist
 coverage
 private-docs
 .env
-lifekernel.config.json
-.lifekernel-data
+life-mentor.config.json
+.life-mentor-data
 .tmp
 vaults
 .env.*
 skills-lock.json
+lifekernel.config.json
+.lifekernel-data

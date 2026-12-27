@@ -1,8 +1,8 @@
 # Ritual reminders
 
-Life Kernel can remind you when a ritual is due: the morning plan, the daily circle, and the weekly, monthly, and quarterly reviews. A reminder is one short message with a link that opens your AI client with the ritual's starting phrase. Each occurrence gets one reminder and at most one gentle follow-up. Nothing is sent during quiet hours, while a ritual is snoozed, or while reminders are paused.
+Life Mentor Agent can remind you when a ritual is due: the morning plan, the daily circle, and the weekly, monthly, and quarterly reviews. A reminder is one short message with a link that opens your AI client with the ritual's starting phrase. Each occurrence gets one reminder and at most one gentle follow-up. Nothing is sent during quiet hours, while a ritual is snoozed, or while reminders are paused.
 
-Reminders need two things: the rhythm in your vault, and somewhere to deliver the message. If you have no `lifekernel.config.json` yet, run `npm run cli -- init ./vaults/personal` first; it creates the vault and the config.
+Reminders need two things: the rhythm in your vault, and somewhere to deliver the message. If you have no `life-mentor.config.json` yet, run `npm run cli -- init ./vaults/personal` first; it creates the vault and the config.
 
 ## 1. Set the rhythm
 
@@ -25,7 +25,7 @@ npm run cli -- rituals personal
 
 ## 2. Choose where reminders go
 
-Channels are listed under `notifications` in `lifekernel.config.json`. Secrets never go in the config file; it only names the environment variables that hold them.
+Channels are listed under `notifications` in `life-mentor.config.json`. Secrets never go in the config file; it only names the environment variables that hold them.
 
 ```json
 "notifications": {
@@ -48,14 +48,14 @@ Channels are listed under `notifications` in `lifekernel.config.json`. Secrets n
 1. Install ntfy on your phone (Android or iOS).
 2. Make up a long, unguessable topic name, for example by running `node -e "console.log('lk-' + crypto.randomUUID())"`. The topic works like a password: anyone who knows it can read and send messages on it.
 3. In the app, tap **+** and subscribe to that topic.
-4. Create a file named `.env` next to `lifekernel.config.json` with the topic:
+4. Create a file named `.env` next to `life-mentor.config.json` with the topic:
 
    ```bash
-   LIFEKERNEL_NTFY_TOPIC=lk-your-random-topic
+   LIFE_MENTOR_NTFY_TOPIC=lk-your-random-topic
    ```
 
-   Every Life Kernel command and server reads this file, including the scheduled check, which does not see variables set in your terminal. A variable already set in the environment wins over the file. To use your own ntfy server, also set `LIFEKERNEL_NTFY_URL` (https), and `LIFEKERNEL_NTFY_TOKEN` if it requires an access token.
-5. In `lifekernel.config.json`, set `"enabled": true` under `notifications`.
+   Every Life Mentor Agent command and server reads this file, including the scheduled check, which does not see variables set in your terminal. A variable already set in the environment wins over the file. To use your own ntfy server, also set `LIFE_MENTOR_NTFY_URL` (https), and `LIFE_MENTOR_NTFY_TOKEN` if it requires an access token.
+5. In `life-mentor.config.json`, set `"enabled": true` under `notifications`.
 6. Send a test:
 
    ```bash
@@ -68,30 +68,30 @@ Channels are listed under `notifications` in `lifekernel.config.json`. Secrets n
 
 ### Webhook
 
-`{ "type": "webhook" }` posts JSON to `LIFEKERNEL_WEBHOOK_URL` (https) for n8n, Home Assistant, Slack, or your own service. When `LIFEKERNEL_WEBHOOK_SECRET` is set, each request carries `x-lifekernel-timestamp` and `x-lifekernel-signature: sha256=<HMAC-SHA256 of "<timestamp>.<body>">`. Reject requests whose signature does not match or whose timestamp is old.
+`{ "type": "webhook" }` posts JSON to `LIFE_MENTOR_WEBHOOK_URL` (https) for n8n, Home Assistant, Slack, or your own service. When `LIFE_MENTOR_WEBHOOK_SECRET` is set, each request carries `x-life-mentor-timestamp` and `x-life-mentor-signature: sha256=<HMAC-SHA256 of "<timestamp>.<body>">`. Reject requests whose signature does not match or whose timestamp is old.
 
 ### Telegram
 
 A Telegram bot sends reminders with **Start**, **Snooze 1h**, and **Skip** buttons, and it listens: anything you write to it goes to your inbox, and it answers `/today`, `/status`, `/snooze <ritual> [minutes]`, and `/skip <ritual> [reason]`. It only ever reads and answers your own chat.
 
-1. In Telegram, open **@BotFather**, send `/newbot`, and follow the steps. Copy the token it gives you into `.env` as `LIFEKERNEL_TELEGRAM_TOKEN`. Treat it like a password.
+1. In Telegram, open **@BotFather**, send `/newbot`, and follow the steps. Copy the token it gives you into `.env` as `LIFE_MENTOR_TELEGRAM_TOKEN`. Treat it like a password.
 2. Add `{ "type": "telegram" }` to `channels`.
-3. Send any message to your new bot, then run `npm run cli -- telegram setup` and put your chat's `id` in `.env` as `LIFEKERNEL_TELEGRAM_CHAT_ID`.
+3. Send any message to your new bot, then run `npm run cli -- telegram setup` and put your chat's `id` in `.env` as `LIFE_MENTOR_TELEGRAM_CHAT_ID`.
 4. Run `npm run cli -- notify test`.
 
-Replies are read by every `tick`, so locally a button press takes effect at the next check (within five minutes). With `LIFEKERNEL_SCHEDULER=on`, the server listens continuously and replies take seconds.
+Replies are read by every `tick`, so locally a button press takes effect at the next check (within five minutes). With `LIFE_MENTOR_SCHEDULER=on`, the server listens continuously and replies take seconds.
 
 ### Email
 
-`{ "type": "email", "rituals": ["weekly-review", "monthly-review", "quarterly-review"] }` suits the longer reviews. Set `LIFEKERNEL_SMTP_URL` (for example `smtps://user:password@mail.example.com`; plain `smtp://` must offer STARTTLS unless it is localhost), `LIFEKERNEL_EMAIL_FROM`, and `LIFEKERNEL_EMAIL_TO`. URL-encode special characters in the password.
+`{ "type": "email", "rituals": ["weekly-review", "monthly-review", "quarterly-review"] }` suits the longer reviews. Set `LIFE_MENTOR_SMTP_URL` (for example `smtps://user:password@mail.example.com`; plain `smtp://` must offer STARTTLS unless it is localhost), `LIFE_MENTOR_EMAIL_FROM`, and `LIFE_MENTOR_EMAIL_TO`. URL-encode special characters in the password.
 
 ### Buttons on ntfy
 
-In remote mode, set `"actionBaseUrl": "https://<your host>"` under `notifications`. ntfy reminders then carry **Snooze 1h** and **Skip** buttons. Each button is a signed link that works once, expires after a day, and does nothing for an earlier day's reminder. Because the buttons are delivered through your ntfy server, whoever can read your topic can also see the links; the worst they can do is snooze or skip that one reminder, and only once. A self-hosted ntfy server with an access token removes the exposure. The signing key is generated in the state directory, or set `LIFEKERNEL_ACTION_SECRET` (32+ characters); changing it invalidates every link already sent.
+In remote mode, set `"actionBaseUrl": "https://<your host>"` under `notifications`. ntfy reminders then carry **Snooze 1h** and **Skip** buttons. Each button is a signed link that works once, expires after a day, and does nothing for an earlier day's reminder. Because the buttons are delivered through your ntfy server, whoever can read your topic can also see the links; the worst they can do is snooze or skip that one reminder, and only once. A self-hosted ntfy server with an access token removes the exposure. The signing key is generated in the state directory, or set `LIFE_MENTOR_ACTION_SECRET` (32+ characters); changing it invalidates every link already sent.
 
 ## 3. Run the check every few minutes
 
-`lifekernel tick` checks the rituals once and sends what is due. It is safe to run as often as you like: it remembers what it sent in `nudges.json` in the state directory. Preview without sending:
+`life-mentor tick` checks the rituals once and sends what is due. It is safe to run as often as you like: it remembers what it sent in `nudges.json` in the state directory. Preview without sending:
 
 ```bash
 npm run cli -- tick --dry-run
@@ -103,9 +103,9 @@ npm run cli -- tick --dry-run
 npm run cli -- schedule install
 ```
 
-`--every 10` changes the interval in minutes; `--dry-run` shows the files and commands without changing anything; `schedule status` and `schedule uninstall` do what they say. If your computer was asleep, the next check catches up. The latest result is in `last-tick.json` in the state directory (on Linux, in `journalctl --user -u lifekernel-tick`).
+`--every 10` changes the interval in minutes; `--dry-run` shows the files and commands without changing anything; `schedule status` and `schedule uninstall` do what they say. If your computer was asleep, the next check catches up. The latest result is in `last-tick.json` in the state directory (on Linux, in `journalctl --user -u life-mentor-tick`).
 
-**Docker and remote mode.** Set `LIFEKERNEL_SCHEDULER=on` (and optionally `LIFEKERNEL_TICK_MINUTES`) and the HTTP server runs the check itself. Desktop notifications do not work in a container; use ntfy or a webhook.
+**Docker and remote mode.** Set `LIFE_MENTOR_SCHEDULER=on` (and optionally `LIFE_MENTOR_TICK_MINUTES`) and the HTTP server runs the check itself. Desktop notifications do not work in a container; use ntfy or a webhook.
 
 ## Snooze, skip, and pause
 
@@ -124,7 +124,7 @@ Anything you capture lands in today's inbox note (`inbox/2026-10-01.md`) as `- 2
 
 - **CLI:** `npm run cli -- capture Call the accountant about Q4`
 - **Telegram:** write to your bot.
-- **Phone shortcut or automation (remote mode):** set `LIFEKERNEL_CAPTURE_TOKEN` (24+ characters, different from your other tokens) and send `POST https://<your host>/v1/capture` with `Authorization: Bearer <capture token>` and JSON `{ "text": "...", "source": "shortcut" }`. That token can add to the inbox and do nothing else. Pass a unique `requestId` to make retries safe.
+- **Phone shortcut or automation (remote mode):** set `LIFE_MENTOR_CAPTURE_TOKEN` (24+ characters, different from your other tokens) and send `POST https://<your host>/v1/capture` with `Authorization: Bearer <capture token>` and JSON `{ "text": "...", "source": "shortcut" }`. That token can add to the inbox and do nothing else. Pass a unique `requestId` to make retries safe.
 
 `npm run cli -- today` prints the day at a glance: the focus, due and overdue tasks, the inbox count, and ritual states.
 
@@ -133,17 +133,17 @@ Anything you capture lands in today's inbox note (`inbox/2026-10-01.md`) as `- 2
 Your rhythm can also appear as recurring events in Google Calendar, Apple Calendar, or Outlook.
 
 - **One-time import:** `npm run cli -- ics > rituals.ics`, then import the file.
-- **Subscription (remote mode):** set `LIFEKERNEL_CALENDAR_TOKEN` to a random value of 24 or more characters that differs from your API token, and subscribe to `https://<your host>/v1/rituals.ics?token=<that value>`. The feed contains ritual names and times only, and its token cannot read or write notes.
+- **Subscription (remote mode):** set `LIFE_MENTOR_CALENDAR_TOKEN` to a random value of 24 or more characters that differs from your API token, and subscribe to `https://<your host>/v1/rituals.ics?token=<that value>`. The feed contains ritual names and times only, and its token cannot read or write notes.
 
 ## Prepared briefs (optional, off by default)
 
-Life Kernel itself never calls an AI model unless you turn this on. With briefs enabled, a reminder for a listed ritual is written by Claude from that ritual's agenda: a few plain lines about what was planned, what is due, and one question to decide.
+Life Mentor Agent itself never calls an AI model unless you turn this on. With briefs enabled, a reminder for a listed ritual is written by Claude from that ritual's agenda: a few plain lines about what was planned, what is due, and one question to decide.
 
 ```json
 "briefs": { "enabled": true, "rituals": ["morning-plan"], "model": "claude-opus-5-5", "effort": "low", "apiKeyEnv": "ANTHROPIC_API_KEY" }
 ```
 
-A brief is a few lines, so a smaller model is enough and costs less. For example, set `"model": "claude-haiku-4-5-20251001"`: Life Kernel then leaves out the `effort` setting, which Haiku 4.5 rejects. The default is `claude-opus-5-5`, and the prices of both are on the Claude pricing page.
+A brief is a few lines, so a smaller model is enough and costs less. For example, set `"model": "claude-haiku-4-5-20251001"`: Life Mentor Agent then leaves out the `effort` setting, which Haiku 4.5 rejects. The default is `claude-opus-5-5`, and the prices of both are on the Claude pricing page.
 
 Put your Claude API key in `.env` as `ANTHROPIC_API_KEY`, or rely on an `ant auth login` profile. Briefs appear only on channels with `content: "agenda"`; other channels keep the fixed text. Preview one with `npm run cli -- brief morning-plan`.
 

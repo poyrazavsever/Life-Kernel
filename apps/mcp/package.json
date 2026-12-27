@@ -1,5 +1,5 @@
 {
-  "name": "@lifekernel/mcp",
+  "name": "@life-mentor/mcp",
   "version": "0.2.0-beta.0",
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "test": "vitest run src"
   },
   "dependencies": {
-    "@lifekernel/core": "0.2.0-beta.0",
+    "@life-mentor/core": "0.2.0-beta.0",
     "@modelcontextprotocol/sdk": "1.32.3",
     "express": "^5.3.0",
     "zod": "^4.6.7"

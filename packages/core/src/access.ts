@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { replaceFile, withFileLock } from "./files.js";
+import { currentScopes } from "./legacy.js";
 
 /** Which vaults a connection may read and write. A writable vault is always readable. */
 export interface VaultGrants { read: string[]; write: string[] }
@@ -48,7 +49,7 @@ const tokensPath = (stateDir: string) => join(stateDir, "tokens.json");
 const hashToken = (value: string) => createHash("sha256").update(value, "utf8").digest("hex");
 
 async function readTokens(stateDir: string): Promise<AgentToken[]> {
-  try { return (JSON.parse(await readFile(tokensPath(stateDir), "utf8")) as { tokens: AgentToken[] }).tokens; } catch (error: unknown) {
+  try { return (JSON.parse(await readFile(tokensPath(stateDir), "utf8")) as { tokens: AgentToken[] }).tokens.map((token) => ({ ...token, scopes: currentScopes(token.scopes) })); } catch (error: unknown) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
   }
@@ -65,11 +66,11 @@ function changeTokens<T>(stateDir: string, change: (tokens: AgentToken[]) => T):
 
 /**
  * Create a bearer token for one agent. Only its SHA-256 hash is stored; the token is returned once.
- * `scopes` are the API scopes (for example lifekernel:read and lifekernel:write) plus any vault grants.
+ * `scopes` are the API scopes (for example life-mentor:read and life-mentor:write) plus any vault grants.
  */
 export async function createAgentToken(stateDir: string, name: string, scopes: string[], at: Date = new Date()): Promise<{ name: string; token: string; scopes: string[] }> {
   if (!/^[a-z0-9][a-z0-9-_]{0,39}$/.test(name)) throw new Error("Token names use 1-40 lowercase letters, digits, - and _.");
-  const token = `lk_${randomBytes(32).toString("base64url")}`;
+  const token = `lma_${randomBytes(32).toString("base64url")}`;
   await changeTokens(stateDir, (tokens) => {
     if (tokens.some((existing) => existing.name === name)) throw new Error(`A token named ${name} exists; revoke it first.`);
     tokens.push({ name, hash: hashToken(token), scopes, createdAt: at.toISOString() });

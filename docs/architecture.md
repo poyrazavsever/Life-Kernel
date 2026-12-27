@@ -1,13 +1,13 @@
 # Architecture
 
-Life Kernel separates behavior from access.
+Life Mentor Agent separates behavior from access.
 
 ```text
 AI client + skill
        |
        | MCP stdio / MCP HTTP / REST
        v
-Life Kernel server
+Life Mentor Agent server
   policy -> search/read -> preview/apply -> audit
        |
        v

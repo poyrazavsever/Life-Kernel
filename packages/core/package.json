@@ -1,5 +1,5 @@
 {
-  "name": "@lifekernel/core",
+  "name": "@life-mentor/core",
   "version": "0.2.0-beta.0",
   "type": "module",
   "main": "dist/index.js",

@@ -1,4 +1,4 @@
-import { capture } from "@lifekernel/core";
+import { capture } from "@life-mentor/core";
 import { callsTo, fmString, notesIn, oracleTools, readBeforeWrite, section, seedRhythm, skillBeforeWrite, tasksOf, writeRequestsOf } from "./helpers.js";
 import type { Scenario, SeedContext } from "../types.js";
 

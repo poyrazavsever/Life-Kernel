@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The only way a model under test reaches Life Kernel: `node tool.js <sandbox> <tool> [-|json]`.
+// The only way a model under test reaches Life Mentor Agent: `node tool.js <sandbox> <tool> [-|json]`.
 // It starts the real stdio server for the sandbox, makes one call, prints the reply, and records the call.
 import { resolve } from "node:path";
 import { connect } from "./client.js";
@@ -10,7 +10,7 @@ if (!sandboxArg || !tool) {
   process.exit(2);
 }
 const dir = resolve(sandboxArg);
-const sandbox = { dir, configPath: resolve(dir, "lifekernel.config.json") };
+const sandbox = { dir, configPath: resolve(dir, "life-mentor.config.json") };
 
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = [];

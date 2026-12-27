@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
-import { LifeKernel, loadConfig, localDate } from "@lifekernel/core";
+import { LifeMentor, loadConfig, localDate } from "@life-mentor/core";
 import { repoRoot, runsDir } from "./paths.js";
 import type { Baseline, Sandbox, Scenario } from "./types.js";
 
@@ -41,15 +41,15 @@ export async function createSandbox(scenario: Scenario, options: { baseDir?: str
   const stateDir = join(dir, "state");
   await mkdir(dir, { recursive: true });
   await cp(join(repoRoot, "templates/starter-vault"), vaultDir, { recursive: true });
-  const config = JSON.parse(await readFile(join(repoRoot, "lifekernel.config.example.json"), "utf8")) as { timezone: string; stateDir: string; vaults: Array<{ path: string }> };
+  const config = JSON.parse(await readFile(join(repoRoot, "life-mentor.config.example.json"), "utf8")) as { timezone: string; stateDir: string; vaults: Array<{ path: string }> };
   config.timezone = TIMEZONE;
   config.stateDir = "./state";
   config.vaults[0]!.path = "./personal";
-  const configPath = join(dir, "lifekernel.config.json");
+  const configPath = join(dir, "life-mentor.config.json");
   await writeFile(configPath, JSON.stringify(config, null, 2), "utf8");
 
   const today = localDate(TIMEZONE);
-  const kernel = new LifeKernel(await loadConfig(configPath));
+  const kernel = new LifeMentor(await loadConfig(configPath));
   let seeded = 0;
   await scenario.seed?.({
     kernel, vaultDir, today,

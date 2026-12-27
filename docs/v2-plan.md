@@ -53,7 +53,7 @@ flowchart LR
 ```
 
 - **Çalıştırıcı sunucuya özel değildir.** Claude Code veya Codex kurulu bir bilgisayarda da aynı oda sohbeti çalışır.
-- **Agent'ın kabuk ve dosya erişimi yoktur.** Yalnızca Life Kernel MCP araçlarını kullanır; not içindeki kötü niyetli bir metin komut çalıştıramaz.
+- **Agent'ın kabuk ve dosya erişimi yoktur.** Yalnızca Life Mentor Agent MCP araçlarını kullanır; not içindeki kötü niyetli bir metin komut çalıştıramaz.
 - **Commit ve push'u agent değil sunucu yapar.** Sonuç aynıdır, ama agent'a Git ve GitHub yetkisi vermek gerekmez.
 - **GitHub erişimi dar tutulur.** `gh` ile bir kez giriş yapılır, özel repo oluşturulur ve sunucuya yalnızca o repoya yazabilen bir anahtar bırakılır.
 - **Karakter vault'ta bir nottur.** Her cihaz ve her AI aynı yoldaşı görür.
@@ -66,7 +66,7 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 ### Faz 0: Sağlam zemin ve yeni kimlik
 - Bağımlılık açıklarını kapat, bekleyen PR'ları sonuçlandır.
 - İsim adaylarını npm, GitHub ve alan adıyla karşılaştır; birini seç.
-- Yeni marka: isim, logo, renk paleti, piksel arayüz kuralları.
+- Yeni marka: isim, logo, renk paleti, piksel arayüz kuralları. **Yapıldı:** ad Life Mentor Agent, teknik kısa ad `life-mentor`; ayrıntılar `docs/brand.md` ve `docs/upgrading.md` içinde. Repo adresi en son değişecek.
 - Repo, paket, komut ve ortam değişkeni adlarını geçir; eski adlar bir sürüm boyunca çalışsın.
 - **Bitti sayılır:** yüksek veya kritik açık yok, CI yeşil, eski kurulum yeni adla açılıyor.
 

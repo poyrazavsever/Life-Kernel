@@ -1,6 +1,6 @@
 # Quick start
 
-Life Kernel gives the AI you already talk to a memory it can read and update: a folder of Markdown notes that you own. Set it up once, then spend about fifteen minutes each evening telling your AI how the day went; it records the day, plans tomorrow, and keeps a trail of what you decided.
+Life Mentor Agent gives the AI you already talk to a memory it can read and update: a folder of Markdown notes that you own. Set it up once, then spend about fifteen minutes each evening telling your AI how the day went; it records the day, plans tomorrow, and keeps a trail of what you decided.
 
 Pick the path that fits how you use AI:
 
@@ -24,7 +24,7 @@ npm run cli -- init ./vaults/personal
 npm run cli -- doctor
 ```
 
-`init` copies a starter vault into `vaults/personal` and writes `lifekernel.config.json` next to it, with your computer's time zone. `doctor` should report `"ok": true`.
+`init` copies a starter vault into `vaults/personal` and writes `life-mentor.config.json` next to it, with your computer's time zone. `doctor` should report `"ok": true`.
 
 Open `vaults/personal` as a vault in [Obsidian](https://obsidian.md) if you use it. Any Markdown editor works too.
 
@@ -38,7 +38,7 @@ Follow the printed instruction (Claude Desktop: merge the block into its config 
 
 ## B. Reachable from the internet
 
-Claude.ai and ChatGPT connect over HTTPS from the cloud, so Life Kernel has to be reachable at a public address and sign you in with OAuth. You need a domain name. The easiest way to publish a service from your own computer is a [Cloudflare Tunnel](remote.md#run-it-from-your-own-computer-with-a-cloudflare-tunnel); a small server works too. Either way, the computer or server has to be on while your AI uses it.
+Claude.ai and ChatGPT connect over HTTPS from the cloud, so Life Mentor Agent has to be reachable at a public address and sign you in with OAuth. You need a domain name. The easiest way to publish a service from your own computer is a [Cloudflare Tunnel](remote.md#run-it-from-your-own-computer-with-a-cloudflare-tunnel); a small server works too. Either way, the computer or server has to be on while your AI uses it.
 
 You need Docker, Node.js 22 or newer, and Git.
 
@@ -49,7 +49,7 @@ You need Docker, Node.js 22 or newer, and Git.
    cd Life-Kernel
    npm install && npm run build
    npm run cli -- init ./vaults/personal
-   cp lifekernel.config.docker.example.json lifekernel.config.json
+   cp life-mentor.config.docker.example.json life-mentor.config.json
    ```
 
    The Docker config maps the vault to `/vaults/personal` inside the container and keeps state in a volume.
@@ -63,36 +63,35 @@ You need Docker, Node.js 22 or newer, and Git.
 3. **Create `.env`** next to `compose.yaml`, with your address and that secret. Keep this file out of Git; it is already ignored.
 
    ```bash
-   LIFEKERNEL_PUBLIC_URL=https://lifekernel.example.com
-   LIFEKERNEL_OWNER_SECRET=<the secret from step 2>
+   LIFE_MENTOR_PUBLIC_URL=https://life-mentor.example.com
+   LIFE_MENTOR_OWNER_SECRET=<the secret from step 2>
    ```
 
-4. **Start the server** from the published image:
+4. **Start the server.** This builds the image from the checkout:
 
    ```bash
-   docker compose pull
-   docker compose up -d
+   docker compose up -d --build
    ```
 
-   To build from the checkout instead, use `docker compose up -d --build`. On Linux, also put your user and group IDs in `.env` (`LIFEKERNEL_UID`, `LIFEKERNEL_GID`, from `id -u` and `id -g`) so the notes it writes stay editable by you.
+   Once a release newer than `0.2.0-beta.0` is out, `docker compose pull` followed by `docker compose up -d` skips the build. On Linux, also put your user and group IDs in `.env` (`LIFE_MENTOR_UID`, `LIFE_MENTOR_GID`, from `id -u` and `id -g`) so the notes it writes stay editable by you.
 
-5. **Publish it** at the address from step 3 with a [Cloudflare Tunnel](remote.md#run-it-from-your-own-computer-with-a-cloudflare-tunnel) or a reverse proxy that terminates HTTPS and forwards to `127.0.0.1:8787`. Do not put Cloudflare Access in front of it; Life Kernel's own sign-in is the gate.
+5. **Publish it** at the address from step 3 with a [Cloudflare Tunnel](remote.md#run-it-from-your-own-computer-with-a-cloudflare-tunnel) or a reverse proxy that terminates HTTPS and forwards to `127.0.0.1:8787`. Do not put Cloudflare Access in front of it; Life Mentor Agent's own sign-in is the gate.
 
 6. **Check it** before you connect anything:
 
    ```bash
-   npm run cli -- check-remote https://lifekernel.example.com
+   npm run cli -- check-remote https://life-mentor.example.com
    ```
 
    Every line should say `PASS`. A failing line says what to fix.
 
 7. **Connect your AI app.**
-   - **Claude.ai:** Settings, Connectors, add a custom connector, and enter `https://lifekernel.example.com/mcp`.
+   - **Claude.ai:** Settings, Connectors, add a custom connector, and enter `https://life-mentor.example.com/mcp`.
    - **ChatGPT:** in Settings, find Apps (Connectors) and turn on developer mode, then create a connector with the same URL and OAuth sign-in. ChatGPT has not been verified end to end yet; if it cannot connect, [open an issue](https://github.com/poyrazavsever/Life-Kernel/issues) with the error it shows.
 
    Menu names in both products change from time to time; look for "custom connector" or "developer mode".
 
-   Your browser then opens Life Kernel's consent page. Check the app's name, choose what it may do (leave "Allow writing notes" on so it can keep your vault up to date, and pick which vaults it sees), type your **owner secret**, and approve.
+   Your browser then opens Life Mentor Agent's consent page. Check the app's name, choose what it may do (leave "Allow writing notes" on so it can keep your vault up to date, and pick which vaults it sees), type your **owner secret**, and approve.
 
 Now you are ready for [your first conversation](#your-first-conversation).
 
@@ -100,7 +99,7 @@ Now you are ready for [your first conversation](#your-first-conversation).
 
 Say:
 
-> Set up my Life Kernel vault.
+> Set up my Life Mentor Agent vault.
 
 The assistant loads the onboarding skill and interviews you. Expect fifteen to thirty minutes:
 
@@ -117,15 +116,15 @@ The assistant loads the onboarding skill and interviews you. Expect fifteen to t
 - **Once a week:** say "Let's do the weekly review." It checks the week against the capacity you actually showed and sets next week's commitments.
 - **Anytime:** ask "When did I decide X, and why?" or "Where does the Pebble project stand?" Answers cite the note they came from.
 
-Life Kernel never starts a conversation on its own. If you want a nudge at the time you chose, turn on [reminders](notifications.md).
+Life Mentor Agent never starts a conversation on its own. If you want a nudge at the time you chose, turn on [reminders](notifications.md).
 
 ## If something does not work
 
-- **The connector cannot connect.** Run `check-remote` and fix the first failing line. The most common causes are an address that is not HTTPS, a tunnel that is not running, and `LIFEKERNEL_PUBLIC_URL` that differs from the address you typed.
+- **The connector cannot connect.** Run `check-remote` and fix the first failing line. The most common causes are an address that is not HTTPS, a tunnel that is not running, and `LIFE_MENTOR_PUBLIC_URL` that differs from the address you typed.
 - **The consent page rejects the secret.** Five wrong attempts from one address lock it for 15 minutes. Copy the secret from `.env` without extra spaces.
-- **The assistant does not follow the setup flow.** Add one line to its instructions (a Claude project's instructions, `CLAUDE.md`, or `AGENTS.md`): "For planning, daily circles, and reviews, use the lifekernel server and call `skill_get` first."
+- **The assistant does not follow the setup flow.** Add one line to its instructions (a Claude project's instructions, `CLAUDE.md`, or `AGENTS.md`): "For planning, daily circles, and reviews, use the life-mentor server and call `skill_get` first."
 - **Nothing is written.** A route can need your approval; the assistant shows a preview and asks. Say yes, or tell it in advance what it may do without asking (it records that in your Method note).
-- **See what was written.** Every write is recorded in `audit.jsonl` in the state folder (`.lifekernel-data/`, or the state volume under Docker). If the vault is a Git repository and its config sets `"history": "git"`, each write is also a commit, and `npm run cli -- undo <requestId>` reverses one.
+- **See what was written.** Every write is recorded in `audit.jsonl` in the state folder (`.life-mentor-data/`, or the state volume under Docker). If the vault is a Git repository and its config sets `"history": "git"`, each write is also a commit, and `npm run cli -- undo <requestId>` reverses one.
 
 ## Where to go next
 

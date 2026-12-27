@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { LifeKernel, WriteContext } from "./index.js";
+import type { LifeMentor, WriteContext } from "./index.js";
 import { readFrontmatter } from "./frontmatter.js";
 import { isoInZone } from "./time.js";
 
@@ -13,7 +13,7 @@ export interface InboxNote { path: string; sha256: string; items: string[] }
  * appended to today's inbox note as `- HH:MM text (source)`; otherwise each capture becomes its own note.
  * Pass a stable `requestId` (for example a Telegram update ID) so a redelivered message is not written twice.
  */
-export async function capture(kernel: LifeKernel, vaultId: string, text: string, options: { source: string; requestId?: string; at?: Date; route?: string; context?: WriteContext }): Promise<CaptureResult> {
+export async function capture(kernel: LifeMentor, vaultId: string, text: string, options: { source: string; requestId?: string; at?: Date; route?: string; context?: WriteContext }): Promise<CaptureResult> {
   const clean = text.replace(/\s+/g, " ").trim();
   if (!clean) throw new Error("Nothing to capture.");
   if (clean.length > MAX_CAPTURE) throw new Error(`Captures are limited to ${MAX_CAPTURE} characters.`);
@@ -60,7 +60,7 @@ export async function capture(kernel: LifeKernel, vaultId: string, text: string,
 }
 
 /** Inbox notes still waiting for triage (status equal to the route's starting status), with their items. */
-export async function inboxItems(kernel: Pick<LifeKernel, "config" | "listNotes" | "readNote">, vaultId: string, routeName = "inbox"): Promise<InboxNote[]> {
+export async function inboxItems(kernel: Pick<LifeMentor, "config" | "listNotes" | "readNote">, vaultId: string, routeName = "inbox"): Promise<InboxNote[]> {
   const route = kernel.config.vaults.find((vault) => vault.id === vaultId)?.routes[routeName];
   if (!route) return [];
   const notes: InboxNote[] = [];

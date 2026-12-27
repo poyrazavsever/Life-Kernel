@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";
 import { replaceFile, withFileLock } from "./files.js";
 
-const lockIn = async () => join(await mkdtemp(join(tmpdir(), "lifekernel-lock-")), "locks", "v.lock");
+const lockIn = async () => join(await mkdtemp(join(tmpdir(), "life-mentor-lock-")), "locks", "v.lock");
 
 describe("replaceFile", () => {
   const originalPlatform = process.platform;
@@ -18,7 +18,7 @@ describe("replaceFile", () => {
 
   it("retries transient Windows rename failures and eventually replaces the file", async () => {
     setPlatform("win32");
-    const root = await mkdtemp(join(tmpdir(), "lifekernel-files-"));
+    const root = await mkdtemp(join(tmpdir(), "life-mentor-files-"));
     const path = join(root, "note.md");
     await writeFile(path, "Original");
     let attempts = 0;
@@ -35,7 +35,7 @@ describe("replaceFile", () => {
 
   it("fails closed after Windows rename retries and removes the temporary file", async () => {
     setPlatform("win32");
-    const root = await mkdtemp(join(tmpdir(), "lifekernel-files-"));
+    const root = await mkdtemp(join(tmpdir(), "life-mentor-files-"));
     const path = join(root, "note.md");
     await writeFile(path, "Original");
     let attempts = 0;
@@ -52,7 +52,7 @@ describe("replaceFile", () => {
 
   it("does not retry non-transient rename failures", async () => {
     setPlatform("win32");
-    const root = await mkdtemp(join(tmpdir(), "lifekernel-files-"));
+    const root = await mkdtemp(join(tmpdir(), "life-mentor-files-"));
     const path = join(root, "note.md");
     await writeFile(path, "Original");
     let attempts = 0;
@@ -68,7 +68,7 @@ describe("replaceFile", () => {
 
   it("does not retry Windows lock errors on other platforms", async () => {
     setPlatform("linux");
-    const root = await mkdtemp(join(tmpdir(), "lifekernel-files-"));
+    const root = await mkdtemp(join(tmpdir(), "life-mentor-files-"));
     const path = join(root, "note.md");
     await writeFile(path, "Original");
     let attempts = 0;

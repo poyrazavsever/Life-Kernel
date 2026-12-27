@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 export interface Skill { name: string; description: string; body: string }
 
 export function defaultSkillsDir(): string {
-  if (process.env.LIFEKERNEL_SKILLS_DIR) return resolve(process.env.LIFEKERNEL_SKILLS_DIR);
+  if (process.env.LIFE_MENTOR_SKILLS_DIR) return resolve(process.env.LIFE_MENTOR_SKILLS_DIR);
   return resolve(dirname(fileURLToPath(import.meta.url)), "../../../skills");
 }
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Life Kernel is now Life Mentor Agent**, with a new icon, logo, and palette (`docs/brand.md`). The short name in commands, files, and variables is `life-mentor`. Existing installs keep working for this release: `LIFEKERNEL_*` variables, `lifekernel.config.json`, `.lifekernel-data`, a vault's `.lifekernel` folder, the `lifekernel` command, saved tokens, and connected apps are all still accepted, and webhooks carry their headers under both names. Docker needs two small steps. See `docs/upgrading.md`.
 - Dependencies: Zod 4, nodemailer 11, the Anthropic SDK 1.x, MCP SDK 1.32.3, and current development tools. `npm audit` reports no known vulnerabilities. Nodemailer 11 refuses malformed addresses that it used to repair, so check `LIFEKERNEL_EMAIL_FROM` and `LIFEKERNEL_EMAIL_TO` if email reminders stop.
 - The test suite no longer contacts the Claude API.
 - The image workflow labels the image with the commit it was built from (a manual run started from `main` had labeled it with `main`'s commit instead of the tag's), and smoke-tests the image it has just pushed. `scripts/docker-smoke.sh` accepts `SMOKE_IMAGE` to test an existing image and no longer needs a built CLI.

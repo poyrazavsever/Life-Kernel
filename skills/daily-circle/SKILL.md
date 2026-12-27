@@ -1,6 +1,6 @@
 ---
-name: lifekernel-daily-circle
-description: Run a 10-20 minute evening conversation that records the day, updates the near-term plan, and sets tomorrow's focus in a Life Kernel vault.
+name: life-mentor-daily-circle
+description: Run a 10-20 minute evening conversation that records the day, updates the near-term plan, and sets tomorrow's focus in a Life Mentor Agent vault.
 ---
 
 # Daily circle

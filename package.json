@@ -1,5 +1,5 @@
 {
-  "name": "life-kernel",
+  "name": "life-mentor-agent",
   "version": "0.2.0-beta.0",
   "private": true,
   "type": "module",
@@ -12,14 +12,14 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm --workspace @lifekernel/core run build && npm --workspace @lifekernel/cli run build && npm --workspace @lifekernel/mcp run build && npm --workspace @lifekernel/evals run build",
+    "build": "npm --workspace @life-mentor/core run build && npm --workspace @life-mentor/cli run build && npm --workspace @life-mentor/mcp run build && npm --workspace @life-mentor/evals run build",
     "lint": "eslint .",
     "coverage": "npm run test --workspaces --if-present -- --coverage --coverage.reporter=text-summary",
-    "typecheck": "npm --workspace @lifekernel/core run typecheck && npm --workspace @lifekernel/cli run typecheck && npm --workspace @lifekernel/mcp run typecheck && npm --workspace @lifekernel/evals run typecheck",
+    "typecheck": "npm --workspace @life-mentor/core run typecheck && npm --workspace @life-mentor/cli run typecheck && npm --workspace @life-mentor/mcp run typecheck && npm --workspace @life-mentor/evals run typecheck",
     "test": "npm run test --workspaces --if-present",
-    "dev:stdio": "npm --workspace @lifekernel/mcp run dev:stdio",
-    "dev:http": "npm --workspace @lifekernel/mcp run dev:http",
-    "cli": "npm --workspace @lifekernel/cli run dev --",
+    "dev:stdio": "npm --workspace @life-mentor/mcp run dev:stdio",
+    "dev:http": "npm --workspace @life-mentor/mcp run dev:http",
+    "cli": "npm --workspace @life-mentor/cli run dev --",
     "fixture": "node scripts/validate-fixture.mjs"
   },
   "devDependencies": {

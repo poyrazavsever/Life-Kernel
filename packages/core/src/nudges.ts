@@ -5,7 +5,7 @@ import { actionLink, actionSecret, verifyAction, type NudgeAction } from "./acti
 import { BriefsSchema, briefAgenda, defaultCreateMessage, prepareBrief, type CreateMessage } from "./briefs.js";
 import { ChannelSchema, createChannel, defaultDeps, type Channel, type ChannelDeps, type NudgeMessage } from "./channels.js";
 import { replaceFile, withFileLock } from "./files.js";
-import type { LifeKernel, RitualReport, WriteContext } from "./index.js";
+import type { LifeMentor, RitualReport, WriteContext } from "./index.js";
 import { RITUAL_IDS, RITUALS, type QuietHours, type RitualId, type RitualStatus } from "./rituals.js";
 import { addDays } from "./time.js";
 
@@ -35,7 +35,7 @@ export const TEXT: Record<Locale, Record<RitualId, Phrases> & { catchUp: string;
     "monthly-review": { title: "Monthly review", reminder: "Time to check the month against your goals.", followUp: "Your monthly review is waiting; another day is fine too.", prompt: "Let's do the monthly review." },
     "quarterly-review": { title: "Quarterly review", reminder: "Time to check your direction for the next quarter.", followUp: "Your quarterly review is waiting; another day is fine too.", prompt: "Let's do the quarterly review." },
     catchUp: "Yesterday's circle was not recorded; a two-minute catch-up is an option.",
-    test: { title: "Life Kernel", body: "Test notification. Ritual reminders will arrive like this." },
+    test: { title: "Life Mentor Agent", body: "Test notification. Ritual reminders will arrive like this." },
     labels: { start: "Start", snooze: "Snooze 1h", skip: "Skip" }
   },
   tr: {
@@ -45,7 +45,7 @@ export const TEXT: Record<Locale, Record<RitualId, Phrases> & { catchUp: string;
     "monthly-review": { title: "Aylık değerlendirme", reminder: "Ayı hedeflerinle karşılaştırma zamanı.", followUp: "Aylık değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Aylık değerlendirmeyi yapalım." },
     "quarterly-review": { title: "Çeyreklik değerlendirme", reminder: "Önümüzdeki çeyreğin yönünü gözden geçirme zamanı.", followUp: "Çeyreklik değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Çeyreklik değerlendirmeyi yapalım." },
     catchUp: "Dünün değerlendirmesi kaydedilmedi; istersen iki dakikalık bir telafi yapabiliriz.",
-    test: { title: "Life Kernel", body: "Deneme bildirimi. Ritüel hatırlatmaları böyle gelecek." },
+    test: { title: "Life Mentor Agent", body: "Deneme bildirimi. Ritüel hatırlatmaları böyle gelecek." },
     labels: { start: "Başla", snooze: "1 saat ertele", skip: "Atla" }
   }
 };
@@ -157,11 +157,11 @@ export function nudgeMessage(nudge: Nudge, locale: Locale, extra: { agendaLine?:
   return { ritual: nudge.ritual, kind: nudge.kind, title: phrases.title, body: lines.join("\n"), prompt: phrases.prompt, startLabel: labels.start, actions: [{ action: "snooze", label: labels.snooze }, { action: "skip", label: labels.skip }] };
 }
 
-function statePath(kernel: LifeKernel): string {
+function statePath(kernel: LifeMentor): string {
   return join(kernel.config.stateDir, "nudges.json");
 }
 
-export async function loadNudgeState(kernel: LifeKernel): Promise<NudgeState> {
+export async function loadNudgeState(kernel: LifeMentor): Promise<NudgeState> {
   try {
     const raw = JSON.parse(await readFile(statePath(kernel), "utf8")) as Partial<NudgeState>;
     return { ...raw, sent: raw.sent ?? {}, snoozed: raw.snoozed ?? {} };
@@ -171,7 +171,7 @@ export async function loadNudgeState(kernel: LifeKernel): Promise<NudgeState> {
   }
 }
 
-async function saveNudgeState(kernel: LifeKernel, state: NudgeState, now: Date): Promise<void> {
+async function saveNudgeState(kernel: LifeMentor, state: NudgeState, now: Date): Promise<void> {
   const cutoff = now.getTime() - STATE_RETENTION_DAYS * 86_400_000;
   for (const [key, entry] of Object.entries(state.sent)) if (new Date(entry.followUp ?? entry.reminder ?? 0).getTime() < cutoff) delete state.sent[key];
   for (const [ritual, until] of Object.entries(state.snoozed)) if (new Date(until).getTime() < now.getTime()) delete state.snoozed[ritual as RitualId];
@@ -179,10 +179,10 @@ async function saveNudgeState(kernel: LifeKernel, state: NudgeState, now: Date):
   await replaceFile(statePath(kernel), `${JSON.stringify(state, null, 2)}\n`);
 }
 
-const nudgeLock = (kernel: LifeKernel) => join(kernel.config.stateDir, "locks", "nudges.lock");
+const nudgeLock = (kernel: LifeMentor) => join(kernel.config.stateDir, "locks", "nudges.lock");
 
 /** Change the reminder state under the scheduler's lock. */
-export async function updateState(kernel: LifeKernel, now: Date, change: (state: NudgeState) => void): Promise<NudgeState> {
+export async function updateState(kernel: LifeMentor, now: Date, change: (state: NudgeState) => void): Promise<NudgeState> {
   return withFileLock(nudgeLock(kernel), "Another reminder check is running; try again.", async () => {
     const state = await loadNudgeState(kernel);
     change(state);
@@ -191,11 +191,11 @@ export async function updateState(kernel: LifeKernel, now: Date, change: (state:
   });
 }
 
-async function audit(kernel: LifeKernel, event: Record<string, unknown>): Promise<void> {
+async function audit(kernel: LifeMentor, event: Record<string, unknown>): Promise<void> {
   await appendFile(join(kernel.config.stateDir, "audit.jsonl"), `${JSON.stringify(event)}\n`, "utf8");
 }
 
-export function notificationsVault(kernel: LifeKernel): string {
+export function notificationsVault(kernel: LifeMentor): string {
   const configured = kernel.config.notifications?.vaultId;
   if (configured) return configured;
   return (kernel.config.vaults.find((vault) => vault.kind === "personal") ?? kernel.config.vaults[0]!).id;
@@ -216,7 +216,7 @@ export interface TickResult {
  * schedulers: a lock serializes checks and the state file remembers what was already sent.
  * The audit log records which reminders went out on which channels, never their text.
  */
-export async function tick(kernel: LifeKernel, options: { at?: Date; dryRun?: boolean; channels?: Channel[]; deps?: ChannelDeps; createMessage?: CreateMessage } = {}): Promise<TickResult> {
+export async function tick(kernel: LifeMentor, options: { at?: Date; dryRun?: boolean; channels?: Channel[]; deps?: ChannelDeps; createMessage?: CreateMessage } = {}): Promise<TickResult> {
   const now = options.at ?? new Date();
   const dryRun = options.dryRun ?? false;
   const config = kernel.config.notifications;
@@ -282,7 +282,7 @@ export async function tick(kernel: LifeKernel, options: { at?: Date; dryRun?: bo
 }
 
 /** Send a harmless test message to every configured channel, or to one by index. */
-export async function sendTestNotification(kernel: LifeKernel, options: { index?: number; deps?: ChannelDeps } = {}) {
+export async function sendTestNotification(kernel: LifeMentor, options: { index?: number; deps?: ChannelDeps } = {}) {
   const config = kernel.config.notifications;
   if (!config) throw new Error("Add a notifications section to the config first.");
   const selected = options.index === undefined ? config.channels : [config.channels[options.index]].filter((channel) => channel !== undefined);
@@ -299,7 +299,7 @@ export async function sendTestNotification(kernel: LifeKernel, options: { index?
 }
 
 /** Hold reminders for one ritual until a time. */
-export async function snoozeRitual(kernel: LifeKernel, ritual: RitualId, minutes: number, at: Date = new Date()) {
+export async function snoozeRitual(kernel: LifeMentor, ritual: RitualId, minutes: number, at: Date = new Date()) {
   if (!(RITUAL_IDS as readonly string[]).includes(ritual)) throw new Error(`Unknown ritual: ${ritual}. Known: ${RITUAL_IDS.join(", ")}.`);
   if (!(minutes > 0 && minutes <= 7 * 24 * 60)) throw new Error("Snooze between one minute and seven days.");
   const until = new Date(at.getTime() + minutes * 60_000).toISOString();
@@ -309,7 +309,7 @@ export async function snoozeRitual(kernel: LifeKernel, ritual: RitualId, minutes
 }
 
 /** Hold every reminder through a date (inclusive), or resume with `null`. */
-export async function pauseNudges(kernel: LifeKernel, until: string | null, at: Date = new Date()) {
+export async function pauseNudges(kernel: LifeMentor, until: string | null, at: Date = new Date()) {
   if (until !== null && !/^\d{4}-\d{2}-\d{2}$/.test(until)) throw new Error("Pause until a date in YYYY-MM-DD form.");
   await updateState(kernel, at, (state) => { if (until) state.pausedUntil = until; else delete state.pausedUntil; });
   await audit(kernel, { event: until ? "nudges_paused" : "nudges_resumed", ...(until ? { until } : {}), at: at.toISOString() });
@@ -320,13 +320,13 @@ export async function pauseNudges(kernel: LifeKernel, until: string | null, at: 
  * Record that the user skipped a ritual, as evidence in the vault: `morning_plan` or `circle` on the daily
  * note, or `status: skipped` on the review note, plus the reason when one is given. Writes go through routes.
  */
-export async function skipRitual(kernel: LifeKernel, vaultId: string, ritual: RitualId, reason: string, context: WriteContext = {}) {
+export async function skipRitual(kernel: LifeMentor, vaultId: string, ritual: RitualId, reason: string, context: WriteContext = {}) {
   const definition = RITUALS.find((candidate) => candidate.id === ritual);
   if (!definition) throw new Error(`Unknown ritual: ${ritual}. Known: ${RITUAL_IDS.join(", ")}.`);
   const found = definition.kind === "daily" ? await kernel.dailyNote(vaultId) : await kernel.periodNote(vaultId, { period: definition.period });
   const field = definition.kind === "daily" ? definition.field : "status";
   const label = definition.kind === "daily" ? found.date : found.key;
-  const base = { vaultId, route: found.route, source: "lifekernel skip", sourceDate: found.date, approved: true };
+  const base = { vaultId, route: found.route, source: "life-mentor skip", sourceDate: found.date, approved: true };
   const id = `skip-${ritual}-${label}`;
   const sentence = `Skipped the ${ritual.replace("-", " ")}${reason.trim() ? `: ${reason.trim()}` : "."}`;
   if (!found.exists) {
@@ -341,7 +341,7 @@ export async function skipRitual(kernel: LifeKernel, vaultId: string, ritual: Ri
  * Snooze a ritual for an hour or record a skip, on behalf of a button. Both are idempotent, so a button
  * pressed twice or delivered twice changes nothing more.
  */
-export async function applyNudgeAction(kernel: LifeKernel, ritual: RitualId, action: NudgeAction, source: string, at: Date = new Date()) {
+export async function applyNudgeAction(kernel: LifeMentor, ritual: RitualId, action: NudgeAction, source: string, at: Date = new Date()) {
   if (action === "snooze") return snoozeRitual(kernel, ritual, 60, at);
   return skipRitual(kernel, notificationsVault(kernel), ritual, "", { client: { name: source } });
 }
@@ -350,7 +350,7 @@ export async function applyNudgeAction(kernel: LifeKernel, ritual: RitualId, act
  * Perform the action behind a signed link from a notification. A link works once, until it expires, and
  * only for the reminder it came with; one from an earlier day changes nothing.
  */
-export async function performLinkedAction(kernel: LifeKernel, query: Record<string, unknown>, at: Date = new Date()) {
+export async function performLinkedAction(kernel: LifeMentor, query: Record<string, unknown>, at: Date = new Date()) {
   const verified = verifyAction(await actionSecret(kernel), query, at);
   await updateState(kernel, at, (state) => {
     state.usedActions ??= {};
