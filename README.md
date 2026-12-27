@@ -1,3 +1,5 @@
+<p align="right"><strong>English</strong> | <a href="README.tr.md">Türkçe</a></p>
+
 <p align="center">
   <img src="assets/brand/life-kernel-symbol.svg" width="116" alt="Life Kernel Context Route symbol">
 </p>

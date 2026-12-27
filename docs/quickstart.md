@@ -1,3 +1,5 @@
+**English** | [Türkçe](quickstart.tr.md)
+
 # Quick start
 
 Life Kernel gives the AI you already talk to a memory it can read and update: a folder of Markdown notes that you own. Set it up once, then spend about fifteen minutes each evening telling your AI how the day went; it records the day, plans tomorrow, and keeps a trail of what you decided.
