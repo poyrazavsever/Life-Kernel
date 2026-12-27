@@ -81,6 +81,8 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 - Temel beden, 6 kategoride toplam yaklaşık 40 parça; duruş, yürüme, okuma ve konuşma animasyonları.
 - Web temeli: sahip girişi, giydirme, kişilik çubukları, amaç seçimi, telefon düzeni.
 - **Bitti sayılır:** her parça kombinasyonu hizalı, seçimler vault'a yazılıyor ve agent'ın üslubu ayarla değişiyor.
+- **Yapıldı:** stüdyo `/studio` adresinde. Parça ekleme adımları `assets/companion/README.md` içinde, web kodu `apps/web` ve `apps/mcp/src/web.ts` içinde.
+- **Henüz denenmedi:** Docker imajında stüdyo ve gerçek bir telefon. Figtree yazı tipi pakette yok; cihazda yoksa sistem yazı tipi görünür.
 
 ### Faz 3: Yaşayan kütüphane
 - Oda, raflar, kitap açma, arama; kitapta kaynak, tarih ve yazan agent bilgisi.
