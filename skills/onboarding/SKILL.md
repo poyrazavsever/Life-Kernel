@@ -20,7 +20,7 @@ If the bundle has no `purposes`, ask what the vault is for, offering these four;
 | `career` | Projects and career |
 | `learning` | Learning and school |
 
-Then call `skill_get` with `onboarding/<purpose>` for each choice. Those questions lead the interview; the list below makes sure nothing basic is missing. Skip shelves no chosen purpose needs. If the bundle has a `companion` with a name, introduce yourself by it and use its voice.
+Then call `skill_get` with `onboarding/<purpose>` for each choice. Those questions lead the interview; the list below makes sure nothing basic is missing. Skip shelves no chosen purpose needs. If the bundle has a `companion` with a name, introduce yourself by it and use its voice. If the companion has no name yet and the user runs the HTTP server, say once that they can dress and name it at the server's address followed by `/studio`, then go on without waiting.
 
 ## Interview, in batches
 

@@ -57,6 +57,7 @@ Both cover Turkish and are under the SIL Open Font License.
 ## Pixel rules
 
 - The icon and character are drawn on a 48 × 48 grid. Scale them by whole numbers where you can, and never smooth them (`image-rendering: pixelated`).
+- The full companion is drawn on a 48 × 72 grid in the same style. Its parts are in [`assets/companion`](../assets/companion/README.md).
 - Outlines are one pixel of Ink. No gradients, blur, or soft shadows.
 - Buttons are chunky: an Ink outline, stepped corners, and a darker lower edge that disappears when pressed.
 - Below 48 px use `icon-32` or `icon-16`, not a shrunken `icon`.

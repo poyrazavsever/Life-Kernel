@@ -4,6 +4,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/cli/package.json apps/cli/
 COPY apps/mcp/package.json apps/mcp/
+COPY apps/web/package.json apps/web/
 COPY packages/core/package.json packages/core/
 RUN npm ci
 COPY . .

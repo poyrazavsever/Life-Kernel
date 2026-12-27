@@ -12,6 +12,18 @@ humor: ""
 talkativeness: ""
 accountability: ""
 outlook: ""
+skin: ""
+hair: ""
+hair_color: ""
+headwear: ""
+headwear_color: ""
+face: ""
+top: ""
+top_color: ""
+bottom: ""
+bottom_color: ""
+accessory: ""
+accessory_color: ""
 ---
 
 # Companion
@@ -30,5 +42,9 @@ Each setting is a number from 1 to 5; blank means 3, the middle.
 | `talkativeness` | a sentence or two | explains at length |
 | `accountability` | leaves follow-up to you | asks about your commitments |
 | `outlook` | practical | reflective |
+
+## Look
+
+What the companion wears. The studio (`/studio` on your server) draws it and fills in the look fields above; blank means the default.
 
 ## Things to remember about how we talk

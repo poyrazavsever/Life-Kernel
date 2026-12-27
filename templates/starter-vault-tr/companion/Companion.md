@@ -12,6 +12,18 @@ humor: ""
 talkativeness: ""
 accountability: ""
 outlook: ""
+skin: ""
+hair: ""
+hair_color: ""
+headwear: ""
+headwear_color: ""
+face: ""
+top: ""
+top_color: ""
+bottom: ""
+bottom_color: ""
+accessory: ""
+accessory_color: ""
 ---
 
 # Yoldaş
@@ -30,5 +42,9 @@ Her ayar 1 ile 5 arasında bir sayıdır; boş bırakılan 3, yani orta sayılı
 | `talkativeness` (konuşkanlık) | bir iki cümle | uzun uzun anlatır |
 | `accountability` (hesap sorma) | takibi sana bırakır | verdiğin sözleri sorar |
 | `outlook` (bakış açısı) | pratik | düşünsel |
+
+## Görünüm
+
+Yoldaşın üzerindekiler. Stüdyo (sunucundaki `/studio`) onu çizer ve yukarıdaki görünüm alanlarını doldurur; boş bırakılan varsayılan olur.
 
 ## Konuşmamız hakkında hatırlanacaklar

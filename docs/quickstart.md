@@ -95,6 +95,14 @@ You need Docker, Node.js 22 or newer, and Git.
 
 Now you are ready for [your first conversation](#your-first-conversation).
 
+## Dress your companion
+
+The HTTP server has a studio where you dress your companion, give it a name, set how it talks, and choose what it is for. Open `/studio` on your server's address (`https://…/studio`) and sign in with the owner secret.
+
+On your own computer, start the server first. Put `LIFE_MENTOR_API_TOKEN=` with a long random value in the `.env` file next to the config, run `npm run dev:http`, open `http://127.0.0.1:8787/studio`, and sign in with that token.
+
+You can skip this and come back later. Your companion works without it.
+
 ## Your first conversation
 
 Say:

@@ -99,6 +99,7 @@ apps/cli                 setup, reminders, capture, tokens, and maintenance comm
 apps/mcp                 stdio MCP, HTTP MCP, OAuth, and REST API
 packages/core            vault, search, write, policy, rituals, reminders, and audit core
 skills/                  reusable behavior instructions for agents
+apps/web/                companion studio, served by the HTTP server at /studio
 templates/               starter-vault (personal), startup-vault, and work-vault
 deploy/                  reverse proxy example for remote mode
 scripts/                 clean-install fixture and Docker smoke test

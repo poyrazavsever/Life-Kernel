@@ -32,7 +32,7 @@ export const TURKISH_HEADINGS: Record<string, string> = {
   // Method
   "Chosen approach": "Seçilen yöntem", "Daily circle": "Günlük daily", "Weekly review": "Haftalık değerlendirme", "Rhythm": "Ritim", "Plan-update rules": "Plan güncelleme kuralları", "Tone": "Üslup",
   // Companion
-  "Character": "Karakter", "Things to remember about how we talk": "Konuşmamız hakkında hatırlanacaklar",
+  "Character": "Karakter", "Look": "Görünüm", "Things to remember about how we talk": "Konuşmamız hakkında hatırlanacaklar",
   // Course, book, idea, finance
   "Why I am taking it": "Neden alıyorum", "Progress": "İlerleme", "Notes": "Notlar", "Why I am reading it": "Neden okuyorum", "Ideas worth keeping": "Saklamaya değer fikirler",
   "What I will do differently": "Neyi farklı yapacağım", "The idea": "Fikir", "Why it could matter": "Neden işe yarayabilir", "Smallest next step": "En küçük sonraki adım",

@@ -47,6 +47,8 @@ A route with `"aiAccess": "restricted"` creates restricted notes. The finance ro
 
 `companion/Companion.md` holds `name` and six settings from 1 to 5: `warmth`, `directness`, `humor`, `talkativeness`, `accountability`, and `outlook` (practical to reflective). Blank means 3. `context_bundle` turns them into fixed voice instructions from the server's own table; the note's text never becomes an instruction.
 
+The same note holds how the companion looks: `skin`, `hair`, `headwear`, `face`, `top`, `bottom`, `accessory`, and a `_color` for each part that takes one. The studio at `/studio` writes them. A blank or unknown value is drawn as the default.
+
 ## Vault kinds and templates
 
 A vault's `kind` is `personal`, `startup`, `work`, `project`, or `research`. `life-mentor init --template personal|startup|work` creates one; the startup and work templates ship their routes in `.life-mentor/routes.json`. See [one hub for your life, startup, and work](hub.md).

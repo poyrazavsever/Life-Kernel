@@ -192,7 +192,19 @@
             "humor",
             "talkativeness",
             "accountability",
-            "outlook"
+            "outlook",
+            "skin",
+            "hair",
+            "hair_color",
+            "headwear",
+            "headwear_color",
+            "face",
+            "top",
+            "top_color",
+            "bottom",
+            "bottom_color",
+            "accessory",
+            "accessory_color"
           ]
         },
         "course": {

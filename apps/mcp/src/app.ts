@@ -8,11 +8,13 @@ import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { capture, findAgentToken, grantsFromScopes, notificationsVault, performLinkedAction, type LifeMentor } from "@life-mentor/core";
+import { AttemptGuard } from "./attempts.js";
 import { LifeMentorOAuth, type OAuthOptions } from "./oauth.js";
 import { ALL_SCOPES, SCOPE_CAPTURE, SCOPE_READ, SCOPE_WRITE } from "./scopes.js";
 import { createLifeMentorMcp } from "./server.js";
 import { SessionRegistry, type SessionOptions } from "./sessions.js";
 import { VERSION } from "./version.js";
+import { mountWeb } from "./web.js";
 
 export interface HttpAppOptions {
   /** Static bearer token for trusted clients such as Claude Code. Optional when OAuth is enabled. */
@@ -39,13 +41,17 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
   if (calendarToken !== undefined && calendarToken === token) throw new Error("LIFE_MENTOR_CALENDAR_TOKEN must differ from LIFE_MENTOR_API_TOKEN.");
   if (token === undefined && !oauth) throw new Error("Set LIFE_MENTOR_API_TOKEN or configure OAuth (LIFE_MENTOR_PUBLIC_URL and LIFE_MENTOR_OWNER_SECRET).");
 
-  const provider = oauth ? new LifeMentorOAuth({ vaults: kernel.config.vaults.map((vault) => vault.id), ...oauth }) : undefined;
+  const attempts = oauth?.attempts ?? new AttemptGuard(oauth?.now);
+  const provider = oauth ? new LifeMentorOAuth({ vaults: kernel.config.vaults.map((vault) => vault.id), ...oauth, attempts }) : undefined;
   const loopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
   const app = createMcpExpressApp({ host, ...(oauth ? { allowedHosts: [oauth.publicUrl.hostname, ...loopbackHosts] } : {}) });
   if (oauth) app.set("trust proxy", 1);
   app.use(express.json({ limit: "1mb" }));
 
   app.get("/health", (_req, res) => res.json({ ok: true, service: "life-mentor", version: VERSION }));
+
+  // The web studio, behind the owner's own sign-in: the owner secret, or on a local install the API token.
+  mountWeb(app, kernel, { secret: oauth?.ownerSecret ?? token!, attempts, ...(oauth ? { publicUrl: oauth.publicUrl } : {}) });
 
   // Calendar apps cannot send headers, so the feed takes its own token in the URL. It grants nothing
   // but ritual names and times, and it is separate from every token that can read or write notes.

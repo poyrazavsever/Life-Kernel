@@ -9,6 +9,7 @@ Current controls:
 - enforced `ai_access` filtering for reads and searches;
 - named write routes whose append targets stay inside the route folder;
 - frontmatter writes limited to each route's `fields` allowlist; identity, provenance, and access keys (`id`, `type`, `created`, `updated`, `source`, `source_date`, `privacy`, `ai_access`) are protected and a config that lists them fails to load, so no agent can widen a note's AI access;
+- the web studio (`/studio`) has its own sign-in. The owner secret (or, without OAuth, the API token) opens a browser session that works only on `/web`: it cannot reach MCP or the REST API, and API tokens do not work there. The session cookie is `HttpOnly` and `SameSite=Strict`, and `Secure` on an https address; it ends after 12 idle hours, after 7 days, or when the server restarts. Five wrong secrets lock an address for 15 minutes, counted together with the consent page. A request that changes something must come from the studio's own origin. The pages load nothing from other sites. Saving goes through the `companion` and `method` routes with the hash check and audit log; the signed-in owner pressing Save counts as the approval;
 - notes created on a route with `"aiAccess": "restricted"` (finances by default) stay out of ordinary reads and searches; the companion's voice comes from a fixed table in the server, so text in its note cannot instruct an agent;
 - an `ai_access` value that is not `context`, `restricted`, or `none` counts as `restricted`, so a typo never widens access;
 - preview/apply split;

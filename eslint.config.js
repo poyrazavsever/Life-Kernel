@@ -10,6 +10,10 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    files: ["apps/web/**/*.js"],
+    languageOptions: { globals: Object.fromEntries(["URL", "addEventListener", "clearTimeout", "crypto", "document", "fetch", "localStorage", "matchMedia", "navigator", "setTimeout"].map((name) => [name, "readonly"])) }
+  },
+  {
     files: ["**/*.ts"],
     ignores: ["**/*.test.ts"],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
