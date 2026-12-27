@@ -16,8 +16,8 @@ Both use the same vault, the same skills, and the same first conversation.
 You need [Node.js](https://nodejs.org) 22 or newer and Git.
 
 ```bash
-git clone https://github.com/poyrazavsever/Life-Kernel.git
-cd Life-Kernel
+git clone https://github.com/poyrazavsever/life-mentor-agent.git
+cd life-mentor-agent
 npm install
 npm run build
 npm run cli -- init ./vaults/personal
@@ -45,8 +45,8 @@ You need Docker, Node.js 22 or newer, and Git.
 1. **Get the code and a vault.**
 
    ```bash
-   git clone https://github.com/poyrazavsever/Life-Kernel.git
-   cd Life-Kernel
+   git clone https://github.com/poyrazavsever/life-mentor-agent.git
+   cd life-mentor-agent
    npm install && npm run build
    npm run cli -- init ./vaults/personal
    cp life-mentor.config.docker.example.json life-mentor.config.json
@@ -87,7 +87,7 @@ You need Docker, Node.js 22 or newer, and Git.
 
 7. **Connect your AI app.**
    - **Claude.ai:** Settings, Connectors, add a custom connector, and enter `https://life-mentor.example.com/mcp`.
-   - **ChatGPT:** in Settings, find Apps (Connectors) and turn on developer mode, then create a connector with the same URL and OAuth sign-in. ChatGPT has not been verified end to end yet; if it cannot connect, [open an issue](https://github.com/poyrazavsever/Life-Kernel/issues) with the error it shows.
+   - **ChatGPT:** in Settings, find Apps (Connectors) and turn on developer mode, then create a connector with the same URL and OAuth sign-in. ChatGPT has not been verified end to end yet; if it cannot connect, [open an issue](https://github.com/poyrazavsever/life-mentor-agent/issues) with the error it shows.
 
    Menu names in both products change from time to time; look for "custom connector" or "developer mode".
 

@@ -1,6 +1,6 @@
 # v2 planı: piksel yoldaş ve yaşayan kütüphane
 
-Durum: onaylandı, Faz 0 sürüyor (2026-12-27). Faz 0 sonunda `docs/roadmap.md` ile birleştirilecek.
+Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0 tamamlandı, sırada Faz 1 var (2026-12-27).
 
 ## Ürün
 
@@ -23,7 +23,7 @@ Kendi sunucunda veya bilgisayarında yaşayan bir AI yoldaş. Onu sen tasarlars�
 | Hatırlatma | Kullanıcının seçtiği saatlerde. |
 | Yedek | Her değişiklik commit'lenir. İsteğe bağlı özel GitHub reposu bağlanırsa push da edilir. |
 | Dil | Türkçe ve İngilizce. |
-| Marka | İsim dahil sıfırdan. İsim "arkadaş ve yoldaş" hissi verecek. |
+| Marka | İsim dahil sıfırdan: Life Mentor Agent. Kurallar [marka rehberinde](brand.md). |
 | Çizimler | Higgsfield ile üretilip temizlenir. Referans görseller yalnızca hava için kullanılır, kopyalanmaz. |
 
 ## Kullanıcı akışı
@@ -66,7 +66,7 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 ### Faz 0: Sağlam zemin ve yeni kimlik
 - Bağımlılık açıklarını kapat, bekleyen PR'ları sonuçlandır.
 - İsim adaylarını npm, GitHub ve alan adıyla karşılaştır; birini seç.
-- Yeni marka: isim, logo, renk paleti, piksel arayüz kuralları. **Yapıldı:** ad Life Mentor Agent, teknik kısa ad `life-mentor`; ayrıntılar `docs/brand.md` ve `docs/upgrading.md` içinde. Repo adresi en son değişecek.
+- Yeni marka: isim, logo, renk paleti, piksel arayüz kuralları. **Yapıldı:** ad Life Mentor Agent, teknik kısa ad `life-mentor`; ayrıntılar `docs/brand.md` ve `docs/upgrading.md` içinde.
 - Repo, paket, komut ve ortam değişkeni adlarını geçir; eski adlar bir sürüm boyunca çalışsın.
 - **Bitti sayılır:** yüksek veya kritik açık yok, CI yeşil, eski kurulum yeni adla açılıyor.
 

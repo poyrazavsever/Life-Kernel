@@ -21,7 +21,7 @@ Underneath, it is a self-hosted context layer built on ordinary Markdown folders
 > Life Mentor Agent is an early single-user beta. Local stdio is the recommended mode. Remote HTTP, which ChatGPT and Claude.ai need, should be deployed privately behind TLS; it signs in with OAuth or a bearer token. The OAuth flow is covered by automated tests and has been used live with Claude.ai; ChatGPT has not been verified yet.
 
 > [!NOTE]
-> Life Mentor Agent was called Life Kernel until December 2026. Existing installs keep working; see [upgrading](docs/upgrading.md). The repository and image addresses still carry the old name.
+> Life Mentor Agent was called Life Kernel until December 2026. Existing installs keep working; see [upgrading](docs/upgrading.md).
 
 ## How it works
 
@@ -50,8 +50,8 @@ The [quick-start guide](docs/quickstart.md) walks through both paths: five minut
 
 Requirements: Node.js 22+ and npm.
 ```bash
-git clone https://github.com/poyrazavsever/Life-Kernel.git
-cd Life-Kernel
+git clone https://github.com/poyrazavsever/life-mentor-agent.git
+cd life-mentor-agent
 npm install
 npm run build
 npm run cli -- init ./vaults/personal

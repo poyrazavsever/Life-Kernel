@@ -1,6 +1,6 @@
 # Upgrading from Life Kernel
 
-Life Kernel became Life Mentor Agent in December 2026. In commands, files, and variables the short name is `life-mentor`. The old names keep working for one release, so you can update first and tidy up when it suits you. Nothing on your disk is renamed for you.
+Life Kernel became Life Mentor Agent in December 2026, and the repository moved to `poyrazavsever/life-mentor-agent`; GitHub forwards the old address. In commands, files, and variables the short name is `life-mentor`. The old names keep working for one release, so you can update first and tidy up when it suits you. Nothing on your disk is renamed for you.
 
 ## On your computer
 
@@ -35,7 +35,7 @@ docker compose up -d --build --remove-orphans
 
 `--remove-orphans` removes the old `lifekernel` container, which would otherwise keep port 8787. Your `.env` works unchanged. The state volume is still called `lifekernel-state`, so connected apps stay signed in.
 
-Use `--build` until a release newer than `0.2.0-beta.0` is published: that image only knows the old names.
+Use `--build` until a release newer than `0.2.0-beta.0` is published. From then on images are at `ghcr.io/poyrazavsever/life-mentor-agent`; the old `life-kernel` image stays available but no longer updates.
 
 ## Webhooks and API clients
 

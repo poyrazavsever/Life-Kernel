@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { connectSnippet, isClient } from "./connect.js";
 
-const stdio = "C:\\Life-Kernel\\apps\\mcp\\dist\\stdio.js";
-const config = "C:\\Life-Kernel\\life-mentor.config.json";
+const stdio = "C:\\life-mentor-agent\\apps\\mcp\\dist\\stdio.js";
+const config = "C:\\life-mentor-agent\\life-mentor.config.json";
 
 describe("connect snippets", () => {
   it("emits valid JSON for Claude Desktop with escaped Windows paths", () => {
