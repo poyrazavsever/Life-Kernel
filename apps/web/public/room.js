@@ -1,5 +1,6 @@
 import { normalizeLook } from "./companion.js";
 import { bind, colorOf, follow, light, news, nextMeeting, shelve, sizeOf } from "./library.js";
+import { createLinks } from "./links.js";
 import { parseMarkdown, plain } from "./markdown.js";
 import { button, call, calm, door as signInDoor, el, explain, language, play, text, toggleLanguage } from "./shared.js";
 import { createTalk, TALKS } from "./talk.js";
@@ -33,6 +34,8 @@ function monthName(month) {
 function writerName(by) {
   if (!by || by === "web-studio") return words().you;
   if (by === "static-token") return words().api;
+  // A connected computer: "link:<computer>/<project>". Neither name can contain a slash.
+  if (by.startsWith("link:")) return by.slice(5).split("/").reverse().join(", ");
   return by.replace(/^token:/, "");
 }
 
@@ -215,6 +218,8 @@ const conversation = createTalk({
   render: (blocks) => render(blocks), act: (move) => { if (!actor.busy) act(move); }, refresh: () => refresh(), name: () => state.companion?.name || words().studio,
   waiting: waitingCount, signedOut: (error) => door(explain(error))
 });
+
+const connections = createLinks({ vault: () => state.vault, moment, signedOut: (error) => door(explain(error)) });
 
 const latest = () => bind(state.books).sort((a, b) => b.touched - a.touched || a.key.localeCompare(b.key)).slice(0, 7);
 function drawArrivals() { document.querySelector(".arrivals .books")?.replaceChildren(...state.arrivals.map((item) => spine(item, "small"))); }
@@ -482,19 +487,20 @@ async function showChanges(path) {
 function route() {
   if (!state.ready) return;
   const { view, key } = address();
-  if (view !== "note" && view !== "volume") state.base = view === "changes" ? changesLink(key) : view === "talk" && TALKS.includes(key || "chat") && canTalk() ? talkLink(key || "chat") : "#/";
-  const changes = state.base.startsWith("#/changes"), talking = state.base.startsWith("#/talk");
+  if (view !== "note" && view !== "volume") state.base = view === "changes" ? changesLink(key) : view === "links" ? "#/links" : view === "talk" && TALKS.includes(key || "chat") && canTalk() ? talkLink(key || "chat") : "#/";
+  const changes = state.base.startsWith("#/changes"), talking = state.base.startsWith("#/talk"), linking = state.base === "#/links";
   document.querySelector(".room").toggleAttribute("data-talking", talking);
-  document.querySelector(".library").hidden = changes;
+  document.querySelector(".library").hidden = changes || linking;
+  document.querySelector(".links").hidden = !linking;
   document.querySelector(".changes").hidden = !changes;
-  for (const link of document.querySelectorAll(".tabs a")) link.toggleAttribute("aria-current", link.getAttribute("href") === (changes ? "#/changes" : "#/"));
+  for (const link of document.querySelectorAll(".tabs a")) link.toggleAttribute("aria-current", link.getAttribute("href") === (changes ? "#/changes" : linking ? "#/links" : "#/"));
   if (view === "note") return void showNote(key);
   if (view === "volume") return showVolume(key);
   opening += 1;
   document.querySelector("dialog")?.close();
   if (view === "talk" && !talking) { location.replace("#/"); return; }
   if (!talking) conversation.close();
-  if (changes) { void showPending(); void showChanges(key); } else if (talking) { clearTimeout(actor.timer); void conversation.open(document.querySelector(".talk"), key || "chat"); } else { live(); drawWindow(); }
+  if (changes) { void showPending(); void showChanges(key); } else if (linking) void connections.open(document.querySelector(".links")); else if (talking) { clearTimeout(actor.timer); void conversation.open(document.querySelector(".talk"), key || "chat"); } else { live(); drawWindow(); }
 }
 
 function draw() {
@@ -502,7 +508,7 @@ function draw() {
   document.title = `${words().title} · Life Mentor Agent`;
   conversation.close();
   app.replaceChildren(el("div", { class: "room" },
-    el("header", { class: "top" }, el("nav", { class: "tabs" }, el("a", { class: "tab", href: "#/" }, words().title), el("a", { class: "tab", href: "#/changes" }, words().changes, el("span", { class: "badge", hidden: true })), el("a", { class: "tab", href: "/studio/" }, words().studio))),
+    el("header", { class: "top" }, el("nav", { class: "tabs" }, el("a", { class: "tab", href: "#/" }, words().title), el("a", { class: "tab", href: "#/changes" }, words().changes, el("span", { class: "badge", hidden: true })), el("a", { class: "tab", href: "#/links" }, text().links.tab), el("a", { class: "tab", href: "/studio/" }, words().studio))),
     el("div", { class: "library" },
       el("section", { class: "hall", "aria-label": state.companion?.name || words().title },
         el("canvas", { class: "window", width: 40, height: 34, "aria-hidden": "true" }),
@@ -518,6 +524,7 @@ function draw() {
       el("section", { class: "results", hidden: true, "aria-label": words().search }),
       el("div", { class: "shelves" })),
     el("section", { class: "changes", hidden: true }, el("div", { class: "pending" }), el("div", { class: "history" })),
+    el("section", { class: "changes links", hidden: true }),
     el("footer", { class: "low" }, el("span", { class: "status", role: "status" }),
       el("button", { type: "button", class: "link", onclick: () => { toggleLanguage(); draw(); } }, text().language),
       el("button", { type: "button", class: "link", onclick: async () => { await call("POST", "logout").catch(() => {}); location.hash = "#/"; door(); } }, text().signOut))));

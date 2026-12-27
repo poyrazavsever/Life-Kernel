@@ -7,6 +7,8 @@ description: Record durable project progress, decisions, verification, and open 
 
 Use at the end of meaningful project work, or when the user asks to record what was done.
 
+A connected project files a short summary by itself when a session ends (`source` names the project, computer, and tool). If one exists for this session, add to it instead of creating a second note; do not write a session note only because a session ended.
+
 1. Read the project's context note and search for an existing session with the same external session or request ID, so you update instead of duplicating.
 2. Record only work actually completed, sources consulted, verification that really ran (with results; never claim tests you did not run), decisions the user accepted, proposals still awaiting a decision, open questions, and one next action.
 3. Keep code in the repository. Store a concise durable account in the vault on route `session`, linked from the canonical project note. Tasks stay in the project note as checklist items, not in the session; tick finished ones there and set the project's `next_action` with `set_frontmatter`.

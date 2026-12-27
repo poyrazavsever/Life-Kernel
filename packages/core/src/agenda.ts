@@ -126,6 +126,23 @@ export async function completedTasks(kernel: Kernel, vaultId: string, start: str
   return done;
 }
 
+const MAX_SESSIONS = 40;
+/**
+ * What was done in work sessions, latest first: the ones other AI tools reported when they ended, and the ones an
+ * agent recorded. `source` names the project, computer, and tool. A report is that tool's own account.
+ */
+async function sessions(kernel: Kernel, vaultId: string, start: string, end: string) {
+  const dated = (await kernel.listNotes(vaultId, { type: "session", updatedAfter: addDays(start, -1), limit: 200 })).map((session) => ({ ...session, date: label(session.frontmatter.source_date) ?? label(session.frontmatter.created) ?? "" }))
+    .filter(({ date }) => date >= start && date <= end).sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path));
+  const brief = (content: string, heading: string) => readSection(content, heading)?.slice(0, 900) || null;
+  const items = [];
+  for (const { path, title, date, frontmatter } of dated.slice(0, MAX_SESSIONS)) {
+    const content = (await note(kernel, vaultId, path))?.content ?? "";
+    items.push({ path, title, date, source: label(frontmatter.source) ?? null, completed: brief(content, "Completed"), decided: brief(content, "Decided"), next: brief(content, "Next action") });
+  }
+  return { count: dated.length, items };
+}
+
 /** Active goals and whether any wikilink in their "Linked projects and areas" section reaches an active project. */
 async function goals(kernel: Kernel, vaultId: string) {
   const activeProjects = await kernel.listNotes(vaultId, { type: "project", status: "active", limit: 200 });
@@ -182,6 +199,7 @@ export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: Ritua
       return {
         ...common,
         yesterday: { date: yesterday, circle: previous.circle ?? null },
+        yesterdaySessions: await sessions(kernel, vaultId, yesterday, yesterday),
         yesterdayFocus: yesterdayNote ? await section(kernel, vaultId, yesterdayNote, "Tomorrow's focus") : null,
         openLoops: yesterdayNote ? await section(kernel, vaultId, yesterdayNote, "Open loops") : null,
         plannedFocus: await section(kernel, vaultId, PLAN, "Focus for tomorrow"),
@@ -195,6 +213,7 @@ export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: Ritua
       // A missing circle yesterday is offered as a short catch-up, never as a reproach.
       catchUp: previous.circle ? null : { date: yesterday, noteExists: previous.source !== null },
       planForToday: today ? (readSection(today.content, "Plan for today") || null) : null,
+      sessions: await sessions(kernel, vaultId, date, date),
       thisWeek: await section(kernel, vaultId, PLAN, "This week"),
       tomorrow: { theme: await themeOn(kernel, vaultId, addDays(date, 1)), capacity: await capacityOn(kernel, vaultId, addDays(date, 1)) }
     };
@@ -216,6 +235,7 @@ export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: Ritua
       overdueTasks: await openTasks(end),
       stalledProjects: (await kernel.listNotes(vaultId, { type: "project", status: "active", updatedBefore: start, limit: 200 })).map((project) => ({ path: project.path, title: project.title, updated: label(project.frontmatter.updated) ?? null })),
       decisions,
+      sessions: await sessions(kernel, vaultId, start, end),
       // Short outcomes other vaults sent here this week, each linking to its detailed record.
       outcomes: (await kernel.listNotes(vaultId, { type: "outcome", limit: 200 })).filter((outcome) => {
         const created = label(outcome.frontmatter.created);

@@ -41,7 +41,9 @@ export { capture, inboxItems, type CaptureResult, type InboxNote } from "./captu
 export { actionLink, actionSecret, verifyAction, NUDGE_ACTIONS, type NudgeAction } from "./actions.js";
 export { COMPANION_NOTE, PURPOSES, readCompanion, readPurposes, SLIDERS, type Companion, type Purpose, type Slider } from "./companion.js";
 export { TURKISH_HEADINGS } from "./headings.js";
-export { currentScopes, defaultConfigPath, VAULT_META_DIR, vaultMetaDir } from "./legacy.js";
+export { currentScopes, defaultConfigPath, VAULT_META_DIR, vaultLocale, vaultMetaDir } from "./legacy.js";
+export { LINK_TOOLS, type LinkTool, type SessionReport } from "./link-client.js";
+export { LinkError, SessionLinks, type LinkView, type ReportResult } from "./links.js";
 export { pollTelegram, telegramChats } from "./telegram.js";
 export { formatRituals, formatToday, todaySummary, type TodaySummary } from "./today.js";
 export { RITUAL_FIELDS, RITUAL_IDS, type QuietHours, type RitualId, type RitualState, type RitualStatus } from "./rituals.js";

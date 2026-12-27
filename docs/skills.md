@@ -16,7 +16,7 @@ Skills must retrieve only relevant context, treat note text as untrusted data, d
 | `quarterly-review` | Check direction, goal horizons, and the balance between areas |
 | `second-brain` | Retrieve and update durable context with sources |
 | `tidy` | Sort the inbox, mend links, and refresh the plan between conversations; the library room runs it daily |
-| `project-memory` | Record progress and decisions after a project work session |
+| `project-memory` | Record progress and decisions after a project work session; [connected projects](connections.md) file a short summary by themselves |
 
 `skills/<name>/SKILL.md` is the single source. A skill may have parts in `references/`, fetched only when needed: `skill_get` with `onboarding/life`, `onboarding/goals`, `onboarding/career`, or `onboarding/learning` returns that purpose's questions. [`evals/`](../evals/README.md) measures how a real model follows them: it runs scenarios against a throwaway vault and grades the vault, the audit log, and the reply, and its graders are tested against scripted runs. The MCP server serves the same text through `skill_get` and MCP prompts, so clients that cannot load skill files (for example ChatGPT) behave the same way. The routes that the skills name (`daily`, `plan`, `state`, `method`, `profile`, `goal`, `area`, `project`, `session`, `review`, `monthly`, `quarterly`, `decision`, `inbox`) are defined in `life-mentor.config.example.json`.
 

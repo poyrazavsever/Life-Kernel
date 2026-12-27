@@ -41,6 +41,15 @@ export const STRINGS = {
       areas: { life: "Life", projects: "Projects", learning: "Learning", finance: "Finance", system: "How this works", work: "Work", health: "Health", career: "Career" },
       statuses: { active: "active", done: "done", archived: "archived", planned: "planned", proposed: "proposed", accepted: "accepted", new: "new", inbox: "inbox", dropped: "dropped", paused: "paused", processed: "processed", superseded: "replaced" }
     },
+    links: {
+      tab: "Connections", title: "Your other work", help: "Connect a project, and when an AI session in it ends, a short note arrives here: what was done, what was decided, and the next step. Your companion brings it up in your meetings.",
+      stays: "The note is written on that computer, with your own Claude Code or Codex. Code and keys stay there, and the connection cannot read your library.",
+      connect: "Connect a computer", another: "New code", run: "On that computer, run this in the project's folder:", once: (time) => `It works once, until ${time}.`, copy: "Copy", copied: "Copied",
+      here: "This address only works on this computer. For another one, open the library at its public address.", plainHttp: "This address is not encrypted. Use it only on a network you trust.",
+      none: "No computer is connected yet.", more: "For another project on a connected computer, run this in its folder:", since: (day) => `Connected ${day}`,
+      last: (n, when) => `${n} ${n === 1 ? "session" : "sessions"}, last one ${when}`, waiting: "No session yet", noProjects: "No project is connected.",
+      removeProject: "Remove project", removeDevice: "Remove computer", remove: "Remove", sure: "Remove it?", sureHelp: "It can no longer send notes. The ones already here stay.", keep: "Keep it"
+    },
     talk: {
       open: "Let's talk", chat: "Talk", chatHelp: "Ask about your notes, think out loud, or say what happened. Your companion reads the library and writes down what is worth keeping.",
       onboarding: "Getting to know you", onboardingHelp: "I will ask about your days, goals, and projects, a few questions at a time. It takes 15 to 30 minutes. You can stop whenever you like and carry on another day.", onboardingPhrase: "Set up my vault with me.",
@@ -59,6 +68,7 @@ export const STRINGS = {
       agent_timeout: "The answer took too long and was stopped.", agent_unsafe: "The agent had tools it must not have, so it was stopped. Update it on the server.", agent_failed: "The answer did not arrive. Try again; the server's log says why.",
       wrong_secret: "That secret is not right.", locked: "Too many wrong tries. Try again in 15 minutes.", signed_out: "You were signed out. Sign in again; your changes are still here.",
       changed: "Your companion was changed somewhere else. Reload the page to see it.", invalid: "The name can contain letters, numbers, spaces, and . ' -", no_companion: "This vault has no companion yet. Run \"life-mentor migrate\" for it and restart the server.",
+      no_session_route: "This vault cannot take session notes. Its session route must be writable with the policy \"auto\".",
       not_undoable: "This change can no longer be undone: the note changed after it.", not_found: "This book is not on the shelf any more.",
       origin: "Open this page from its own address.", offline: "The server did not answer. Your changes are still here; try again.", failed: "That did not work. Try again."
     }
@@ -104,6 +114,15 @@ export const STRINGS = {
       areas: { life: "Hayat", projects: "Projeler", learning: "Öğrenme", finance: "Finans", system: "Burası nasıl işliyor", work: "İş", health: "Sağlık", career: "Kariyer" },
       statuses: { active: "aktif", done: "bitti", archived: "arşivde", planned: "planlandı", proposed: "önerildi", accepted: "kabul edildi", new: "yeni", inbox: "gelen kutusunda", dropped: "bırakıldı", paused: "beklemede", processed: "işlendi", superseded: "yerini yenisi aldı" }
     },
+    links: {
+      tab: "Bağlantılar", title: "Diğer işlerin", help: "Bir projeyi bağla; oradaki AI oturumu bitince buraya kısa bir not gelsin: ne yapıldı, ne karar verildi, sıradaki adım ne. Yoldaşın bunları toplantılarda hatırlatır.",
+      stays: "Not o bilgisayarda, senin kendi Claude Code ya da Codex'inle yazılır. Kod ve anahtarlar orada kalır; bu bağlantı kütüphaneni okuyamaz.",
+      connect: "Bilgisayar bağla", another: "Yeni kod", run: "O bilgisayarda, projenin klasöründe şunu çalıştır:", once: (time) => `Bir kez çalışır, ${time} saatine kadar geçerli.`, copy: "Kopyala", copied: "Kopyalandı",
+      here: "Bu adres yalnızca bu bilgisayarda çalışır. Başka bir bilgisayar için kütüphaneyi genel adresinden aç.", plainHttp: "Bu adres şifreli değil. Yalnızca güvendiğin bir ağda kullan.",
+      none: "Henüz bağlı bilgisayar yok.", more: "Bağlı bir bilgisayardaki başka bir proje için, onun klasöründe şunu çalıştır:", since: (day) => `Bağlandı: ${day}`,
+      last: (n, when) => `${n} oturum, sonuncusu ${when}`, waiting: "Henüz oturum yok", noProjects: "Bağlı proje yok.",
+      removeProject: "Projeyi kaldır", removeDevice: "Bilgisayarı kaldır", remove: "Kaldır", sure: "Kaldırılsın mı?", sureHelp: "Artık not gönderemez. Buradaki notlar kalır.", keep: "Kalsın"
+    },
     talk: {
       open: "Konuşalım", chat: "Sohbet", chatHelp: "Notlarını sor, sesli düşün ya da neler olduğunu anlat. Yoldaşın kütüphaneyi okur ve saklamaya değer olanı yazar.",
       onboarding: "Tanışma", onboardingHelp: "Sana günlerini, hedeflerini ve projelerini soracağım; her seferinde birkaç soru. 15-30 dakika sürer. İstediğin yerde bırakıp başka bir gün devam edebilirsin.", onboardingPhrase: "Vault'umu benimle birlikte kur.",
@@ -122,6 +141,7 @@ export const STRINGS = {
       agent_timeout: "Cevap çok uzun sürdü ve durduruldu.", agent_unsafe: "Agent'ta olmaması gereken araçlar vardı, bu yüzden durduruldu. Sunucuda güncelle.", agent_failed: "Cevap gelmedi. Tekrar dene; nedeni sunucu günlüğünde yazıyor.",
       wrong_secret: "Bu parola doğru değil.", locked: "Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.", signed_out: "Oturumun kapandı. Tekrar giriş yap; değişikliklerin duruyor.",
       changed: "Yoldaşın başka bir yerden değiştirildi. Görmek için sayfayı yenile.", invalid: "Adda harf, rakam, boşluk ve . ' - kullanılabilir.", no_companion: "Bu vault'ta henüz yoldaş yok. Vault için \"life-mentor migrate\" komutunu çalıştırıp sunucuyu yeniden başlat.",
+      no_session_route: "Bu vault oturum notu alamıyor. Oturum rotası yazılabilir ve kuralı \"auto\" olmalı.",
       not_undoable: "Bu değişiklik artık geri alınamıyor: not ondan sonra değişmiş.", not_found: "Bu kitap artık rafta değil.",
       origin: "Bu sayfayı kendi adresinden aç.", offline: "Sunucu cevap vermedi. Değişikliklerin duruyor; tekrar dene.", failed: "Bu olmadı. Tekrar dene."
     }

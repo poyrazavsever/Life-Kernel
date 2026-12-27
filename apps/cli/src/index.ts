@@ -3,7 +3,7 @@ import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AgentSchema, briefAgenda, checkAgent, RUNNER_NAMES, RUNNERS, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, sendTestNotification, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultMetaDir, type RitualId } from "@life-mentor/core";
+import { AgentSchema, briefAgenda, checkAgent, RUNNER_NAMES, RUNNERS, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, SessionLinks, sendTestNotification, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultLocale, vaultMetaDir, type RitualId } from "@life-mentor/core";
 import { CLIENTS, connectSnippet, isClient } from "./connect.js";
 import { addLayoutRoutes } from "./routes.js";
 import { checkRemote } from "./remote-check.js";
@@ -166,6 +166,22 @@ ${content}
     }
     throw new Error("Usage: life-mentor token <create <name> [--vaults startup:write,personal:read] [--read-only]|list|revoke <name>>");
   }
+  if (command === "link") {
+    const links = new SessionLinks(kernel);
+    if (args[0] === "list") return output(await links.list());
+    if (args[0] === "code") {
+      const { code, expiresAt } = await links.createCode(flag("--vault") ?? notificationsVault(kernel));
+      const address = process.env.LIFE_MENTOR_PUBLIC_URL ?? `http://127.0.0.1:${process.env.LIFE_MENTOR_PORT ?? "8787"}`;
+      return output({ code, expiresAt, run: linkCommand(address, code), next: "Run this in the project's folder on the computer you want to connect. The server must be running." });
+    }
+    if (args[0] === "remove") {
+      const device = (await links.list()).find(({ name }) => name === args[1]);
+      const project = args[2] === undefined ? undefined : device?.projects.find(({ name }) => name === args[2]);
+      if (!device || (args[2] !== undefined && !project)) throw new Error("No such computer or project. See life-mentor link list.");
+      return output({ removed: await links.remove({ deviceId: device.id, ...(project ? { projectId: project.id } : {}) }) });
+    }
+    throw new Error("Usage: life-mentor link <code [--vault id]|list|remove <device> [project]>");
+  }
   if (command === "telegram") {
     if (args[0] === "setup") return output({ chats: await telegramChats(kernel), next: "Put your chat's id in LIFE_MENTOR_TELEGRAM_CHAT_ID in the .env beside the config." });
     if (args[0] === "poll") return output(await pollTelegram(kernel));
@@ -194,7 +210,7 @@ ${content}
     const request = JSON.parse(await readFile(resolve(invocationRoot, args[0] ?? ""), "utf8"));
     return output(command === "preview" ? await kernel.previewWrite(request) : await kernel.applyWrite(request, { client: { name: "life-mentor-cli" } }));
   }
-  process.stderr.write("Usage: life-mentor <init|connect|check-remote|doctor|validate|vaults|search|read|list|tasks|rituals|agenda|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|capture|today|telegram|token|undo|insights|brief|agent> [...args] [--config path]\n");
+  process.stderr.write("Usage: life-mentor <init|connect|check-remote|doctor|validate|vaults|search|read|list|tasks|rituals|agenda|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|capture|today|telegram|token|link|undo|insights|brief|agent> [...args] [--config path]\n");
   process.exitCode = 1;
 }
 
@@ -256,14 +272,6 @@ async function setAgent(runner: string) {
 
 const starterFolder = (lang: string) => lang === "tr" ? "starter-vault-tr" : "starter-vault";
 
-/** The template language of the vault in a folder, or null when the folder holds none. Vaults from before the choice are English. */
-async function vaultLocale(vault: string): Promise<string | null> {
-  try { return (JSON.parse(await readFile(resolve(vault, vaultMetaDir(vault), "vault.json"), "utf8")) as { locale?: string }).locale ?? "en"; } catch (error: unknown) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
-}
-
 /** Add the routes and writable fields that layout 4 needs to a personal vault in the config. */
 async function extendRoutes(id: string, apply: boolean) {
   const path = resolve(configPath);
@@ -278,6 +286,9 @@ async function extendRoutes(id: string, apply: boolean) {
   }
   return added;
 }
+
+/** The one command that connects a computer: it runs the server's own link program. */
+const linkCommand = (address: string, code: string) => `curl -fsSL ${new URL("/link.mjs", address).href} | node --input-type=module - connect --server ${new URL(address).origin} --code ${code}`;
 
 function ritualArg(value: string | undefined): RitualId {
   if (!value || !(RITUAL_IDS as readonly string[]).includes(value)) throw new Error(`Name a ritual: ${RITUAL_IDS.join(", ")}.`);

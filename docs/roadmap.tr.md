@@ -1,6 +1,6 @@
 # v2 planı: piksel yoldaş ve yaşayan kütüphane
 
-Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0, 1, 2, 3 ve 4 tamamlandı, sırada Faz 5 var (2026-12-27).
+Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0, 1, 2, 3, 4 ve 5 tamamlandı, sırada Faz 6 var (2026-12-27).
 
 ## Ürün
 
@@ -106,6 +106,8 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 - Seçilen projelerde otomatik kısa özet: ne yapıldı, ne karar verildi, sıradaki adım. Kod ve gizli anahtar taşınmaz.
 - Yoldaşın bu kayıtları daily ve haftalıkta kullanması.
 - **Bitti sayılır:** iki bilgisayarda iki projeden gelen özetler bir kez kaydediliyor ve haftalık toplantıda kaynağıyla anılıyor.
+- **Yapıldı:** bağlanan bilgisayardaki program `packages/core/src/link-client.ts`, sunucu tarafı `packages/core/src/links.ts` ve `apps/mcp/src/link.ts`, sayfa `apps/web/public/links.js` içinde; kullanım `docs/connections.md` içinde. Tek bilgisayarda, ayrı klasör ve anahtarlarla iki bilgisayar gibi kurulan iki projede gerçek Codex oturumlarıyla denendi; odadaki haftalık toplantı ikisini de proje ve bilgisayar adıyla andı.
+- **Henüz denenmedi:** gerçekten ayrı iki bilgisayar, Claude Code ile gerçek bir oturum (taklit programla test edildi), masaüstü uygulamalarında oturum sonu kancası, Codex'in `/hooks` onay ekranı ve Windows.
 
 ### Faz 6: Kur ve unut
 - Bilgisayar ve sunucu için tek komutluk kurulum, açılışta otomatik başlama, güncelleme, sağlık kontrolü.

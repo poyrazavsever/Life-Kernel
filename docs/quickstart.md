@@ -128,6 +128,10 @@ What your companion may do on its own is limited. Goals, your profile, decisions
 
 The settings live under `agent` in the config: `dailyTurns` (answers a day, 80 by default), `tidyTime` (when it sorts the inbox and mends links, `05:00` by default; remove the line to turn it off), `model`, `command` (the program's path, if it is not found; on Windows it has to be the `.exe`, not the `.cmd` that npm installs), and `vaults`. To pay by API key instead of a subscription, set `LIFE_MENTOR_AGENT_API_KEY`. The Docker image does not contain either program yet, so for now this works when the server runs directly on a machine.
 
+## Bring in your other work
+
+Under **Connections** in the library, press **Connect a computer** and run the command it shows in a project's folder. From then on, each Claude Code or Codex session there leaves a short note in the library. Details: [memory from your other sessions](connections.md).
+
 ## Your first conversation
 
 Say:

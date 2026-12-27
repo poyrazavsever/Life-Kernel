@@ -13,7 +13,7 @@
           "folder": "sessions",
           "type": "session",
           "status": "active",
-          "area": "system",
+          "area": "projects",
           "policy": "auto",
           "fields": [
             "status"

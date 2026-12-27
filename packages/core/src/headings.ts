@@ -13,7 +13,7 @@ export const TURKISH_HEADINGS: Record<string, string> = {
   "Tasks": "Görevler", "Sessions": "Oturumlar",
   // Decisions and sessions
   "Decision": "Karar", "Why": "Neden", "Alternatives considered": "Değerlendirilen seçenekler", "Revisit when": "Ne zaman yeniden bakılmalı",
-  "Completed": "Tamamlanan", "Verified": "Doğrulanan", "Decided": "Karar verilen", "Open questions": "Açık sorular", "Next action": "Sıradaki adım",
+  "Completed": "Tamamlanan", "Verified": "Doğrulanan", "Decided": "Karar verilen", "Open questions": "Açık sorular", "Next action": "Sıradaki adım", "Session summary": "Oturum özeti",
   // Daily note
   "Plan for today": "Bugünün planı", "Day summary": "Günün özeti", "Energy": "Enerji", "Done": "Yapılanlar", "Not done and why": "Yapılmayanlar ve nedeni",
   "Learned": "Öğrendiklerim", "Open loops": "Aklımda kalanlar", "Tomorrow's focus": "Yarının odağı",

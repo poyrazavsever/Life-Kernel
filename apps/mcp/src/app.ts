@@ -10,6 +10,7 @@ import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { capture, findAgentToken, grantsFromScopes, notificationsVault, performLinkedAction, type LifeMentor } from "@life-mentor/core";
 import type { RoomAgent } from "./agent/room.js";
 import { AttemptGuard } from "./attempts.js";
+import { mountLinks } from "./link.js";
 import { LifeMentorOAuth, type OAuthOptions } from "./oauth.js";
 import { ALL_SCOPES, SCOPE_CAPTURE, SCOPE_READ, SCOPE_WRITE } from "./scopes.js";
 import { createLifeMentorMcp } from "./server.js";
@@ -55,6 +56,8 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
 
   // The web studio, behind the owner's own sign-in: the owner secret, or on a local install the API token.
   mountWeb(app, kernel, { secret: oauth?.ownerSecret ?? token!, attempts, ...(options.agent ? { agent: options.agent } : {}), ...(oauth ? { publicUrl: oauth.publicUrl } : {}) });
+
+  mountLinks(app, kernel, attempts);
 
   // Calendar apps cannot send headers, so the feed takes its own token in the URL. It grants nothing
   // but ritual names and times, and it is separate from every token that can read or write notes.
