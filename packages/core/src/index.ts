@@ -52,7 +52,7 @@ const RouteSchema = z.object({
    */
   rollup: z.boolean().optional(),
   /** Frontmatter keys that `create` and `set_frontmatter` may set on this route (default none). */
-  fields: z.array(z.string().regex(FIELD_NAME).refine((key) => !(PROTECTED_FIELDS as readonly string[]).includes(key), (key) => ({ message: `${key} is a protected field and cannot be writable.` }))).optional()
+  fields: z.array(z.string().regex(FIELD_NAME).refine((key) => !(PROTECTED_FIELDS as readonly string[]).includes(key), { error: ({ input }) => `${String(input)} is a protected field and cannot be writable.` })).optional()
 });
 
 export type RoutePolicy = z.infer<typeof RouteSchema>["policy"];
@@ -63,7 +63,7 @@ const VaultSchema = z.object({
   kind: z.enum(["personal", "project", "research", "startup", "work"]),
   path: z.string().min(1),
   mode: z.enum(["read-only", "read-write"]),
-  routes: z.record(RouteSchema).default({}),
+  routes: z.record(z.string(), RouteSchema).default({}),
   bundle: z.array(z.string().min(1)).optional(),
   /** The note whose frontmatter holds the planning method and ritual schedule (default `system/Method.md`). */
   methodNote: z.string().min(1).optional(),
