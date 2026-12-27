@@ -1,8 +1,8 @@
 // Everything the studio says, in both languages.
 export const STRINGS = {
   en: {
-    toRoom: "Library", title: "Companion studio", language: "Türkçe", signOut: "Sign out",
-    signInTitle: "Meet your companion", signInHelp: "Enter the owner secret of this server. On your own computer that can be the API token.", secret: "Owner secret", signIn: "Sign in",
+    toRoom: "Library", goOn: "Go to the library", title: "Companion studio", language: "Türkçe", signOut: "Sign out",
+    signInTitle: "Meet your companion", signInHelp: "Enter the password the installer showed. If this server has its own address, that is the owner secret.", secret: "Password", signIn: "Sign in",
     steps: { look: "Look", personality: "Personality", purpose: "Purpose" },
     name: "Name", namePlaceholder: "Give them a name", skin: "Skin", color: "Color", none: "None", shuffle: "Surprise me", reset: "Start over",
     categories: { hair: "Hair", headwear: "Head", face: "Face", top: "Top", bottom: "Bottom", accessory: "Extra" },
@@ -76,7 +76,7 @@ export const STRINGS = {
     },
     errors: {
       busy: "Your companion is still answering. Wait a moment.", daily_limit: "Today's limit of answers is used up. It starts again tomorrow; you can raise it with \"dailyTurns\" in the config.", no_agent: "No agent is set up for this room.",
-      agent_missing: "The agent's program was not found on the server. Install it and restart the server.", agent_signed_out: "The agent is not signed in on the server. Sign in to it there, then try again.", agent_limit: "Your AI plan's usage limit is reached. Try again later.",
+      agent_missing: "The agent's program was not found on the server. Install it there, then run: life-mentor service install", agent_signed_out: "The agent is not signed in on the server. Sign in to it there, then try again.", agent_limit: "Your AI plan's usage limit is reached. Try again later.",
       agent_timeout: "The answer took too long and was stopped.", agent_unsafe: "The agent had tools it must not have, so it was stopped. Update it on the server.", agent_failed: "The answer did not arrive. Try again; the server's log says why.",
       wrong_secret: "That secret is not right.", locked: "Too many wrong tries. Try again in 15 minutes.", signed_out: "You were signed out. Sign in again; your changes are still here.",
       changed: "Your companion was changed somewhere else. Reload the page to see it.", invalid: "The name can contain letters, numbers, spaces, and . ' -", no_companion: "This vault has no companion yet. Run \"life-mentor migrate\" for it and restart the server.",
@@ -87,8 +87,8 @@ export const STRINGS = {
     }
   },
   tr: {
-    toRoom: "Kütüphane", title: "Karakter stüdyosu", language: "English", signOut: "Çıkış yap",
-    signInTitle: "Yoldaşınla tanış", signInHelp: "Bu sunucunun sahip parolasını yaz. Kendi bilgisayarında bu, API anahtarın olabilir.", secret: "Sahip parolası", signIn: "Giriş yap",
+    toRoom: "Kütüphane", goOn: "Kütüphaneye geç", title: "Karakter stüdyosu", language: "English", signOut: "Çıkış yap",
+    signInTitle: "Yoldaşınla tanış", signInHelp: "Kurulumun sonunda gösterilen parolayı yaz. Sunucunun kendi adresi varsa bu, sahip parolasıdır (owner secret).", secret: "Parola", signIn: "Giriş yap",
     steps: { look: "Görünüm", personality: "Kişilik", purpose: "Amaç" },
     name: "Adı", namePlaceholder: "Ona bir ad ver", skin: "Ten", color: "Renk", none: "Yok", shuffle: "Şaşırt beni", reset: "Baştan başla",
     categories: { hair: "Saç", headwear: "Başlık", face: "Yüz", top: "Üst", bottom: "Alt", accessory: "Aksesuar" },
@@ -162,7 +162,7 @@ export const STRINGS = {
     },
     errors: {
       busy: "Yoldaşın hâlâ cevap yazıyor. Biraz bekle.", daily_limit: "Bugünkü cevap sınırı doldu. Yarın yeniden başlar; ayar dosyasındaki \"dailyTurns\" ile yükseltebilirsin.", no_agent: "Bu oda için agent kurulmamış.",
-      agent_missing: "Agent programı sunucuda bulunamadı. Kurup sunucuyu yeniden başlat.", agent_signed_out: "Agent sunucuda giriş yapmamış. Orada giriş yapıp tekrar dene.", agent_limit: "AI planının kullanım sınırı doldu. Daha sonra tekrar dene.",
+      agent_missing: "Agent programı sunucuda bulunamadı. Orada kur, sonra şunu çalıştır: life-mentor service install", agent_signed_out: "Agent sunucuda giriş yapmamış. Orada giriş yapıp tekrar dene.", agent_limit: "AI planının kullanım sınırı doldu. Daha sonra tekrar dene.",
       agent_timeout: "Cevap çok uzun sürdü ve durduruldu.", agent_unsafe: "Agent'ta olmaması gereken araçlar vardı, bu yüzden durduruldu. Sunucuda güncelle.", agent_failed: "Cevap gelmedi. Tekrar dene; nedeni sunucu günlüğünde yazıyor.",
       wrong_secret: "Bu parola doğru değil.", locked: "Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.", signed_out: "Oturumun kapandı. Tekrar giriş yap; değişikliklerin duruyor.",
       changed: "Yoldaşın başka bir yerden değiştirildi. Görmek için sayfayı yenile.", invalid: "Adda harf, rakam, boşluk ve . ' - kullanılabilir.", no_companion: "Bu vault'ta henüz yoldaş yok. Vault için \"life-mentor migrate\" komutunu çalıştırıp sunucuyu yeniden başlat.",

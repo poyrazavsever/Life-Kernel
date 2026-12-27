@@ -1,6 +1,6 @@
 # v2 planı: piksel yoldaş ve yaşayan kütüphane
 
-Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0, 1, 2, 3, 4, 5 ve 6 tamamlandı, sırada Faz 7 var (2026-12-28).
+Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0-6 tamamlandı. Faz 7'nin yapılabilen kısmı bitti; gerçek bir kullanıcının denemesi ve yayın adımları bekliyor (2026-12-28).
 
 ## Ürün
 
@@ -82,7 +82,7 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 - Web temeli: sahip girişi, giydirme, kişilik çubukları, amaç seçimi, telefon düzeni.
 - **Bitti sayılır:** her parça kombinasyonu hizalı, seçimler vault'a yazılıyor ve agent'ın üslubu ayarla değişiyor.
 - **Yapıldı:** stüdyo `/studio` adresinde. Parça ekleme adımları `assets/companion/README.md` içinde, web kodu `apps/web` ve `apps/mcp/src/web.ts` içinde.
-- **Henüz denenmedi:** Docker imajında stüdyo ve gerçek bir telefon. Figtree yazı tipi pakette yok; cihazda yoksa sistem yazı tipi görünür.
+- **Henüz denenmedi:** Docker imajında stüdyo ve gerçek bir telefon. Figtree yazı tipi Faz 7'de pakete eklendi.
 
 ### Faz 3: Yaşayan kütüphane
 - Oda, raflar, kitap açma, arama; kitapta kaynak, tarih ve yazan agent bilgisi.
@@ -119,7 +119,18 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 ### Faz 7: Uçtan uca test ve lansman
 - Sıfırdan tam akış: gerçek kullanıcı testi, bulunan sorunların düzeltilmesi.
 - İki dilde dokümantasyon, canlı demo, tanıtım videosu, katkı rehberi (yeni kıyafet ve raf ekleme).
-- **Bitti sayılır:** yardım almadan kuran biri ilk daily'sini tamamlıyor.
+- **Bitti sayılır:** yardım almadan kuran biri ilk daily'sini tamamlıyor. **Henüz sağlanmadı:** bunu gerçek bir kişi denemeli.
+- **Yapıldı:** sıfırdan akış uydurma bir kişiyle, yalnızca web'den ve gerçek Codex cevaplarıyla denendi: tek komutla kurulum, giydirme, tanışma, 11 değişikliğin onayı, ilk daily. Kurulum sayfası ilk kez gören gözüyle okunup düzeltildi. Demo `scripts/build-demo.mjs` ve `demo/`, film `demo/film`, Türkçe belgeler `README.tr.md` ve `docs/*.tr.md`, katkı rehberi `CONTRIBUTING.md` içinde.
+- **Henüz denenmedi:** gerçek bir kullanıcı, `main` üzerindeki kurulum adresi ve GitHub Pages'te demo. Önceki fazların "Henüz denenmedi" satırları da geçerli.
+
+**Lansman listesi (sırayla):**
+1. Bu dalı `main` ile birleştir; kurulum komutu kodu oradan alıyor.
+2. GitHub'da Settings, Pages, Source: GitHub Actions seç; sonra Actions altında Demo'yu çalıştır. README'deki demo bağlantısı o zaman açılır.
+3. Kurulum komutunu temiz bir macOS, Windows ve Linux makinesinde çalıştır, makineyi yeniden başlat, `life-mentor status` ile bak.
+4. `life-mentor backup connect` ile gerçek bir özel GitHub reposu bağla ve ikinci bir klasöre geri yükle.
+5. Projeyi bilmeyen birine yalnızca README'yi ver; ilk daily'sine kadar izle, takıldığı yerleri düzelt.
+6. Sürümü yayınla; Docker imajı da o zaman oluşur.
+7. Filmi paylaş.
 
 ### Sonrası
 Yeni odalar ve kıyafet paketleri, sesli konuşma, Telegram sohbeti, ChatGPT ve Claude geçmişini içe aktarma, topluluk eklentileri.
@@ -129,7 +140,7 @@ Yeni odalar ve kıyafet paketleri, sesli konuşma, Telegram sohbeti, ChatGPT ve 
 | Risk | Yaklaşım |
 | --- | --- |
 | Claude Code abonelik kuralları | Anthropic, kullanıcının değiştirilmemiş Claude Code'a kendi hesabıyla girmesine izin veriyor; geliştiricinin bu kimlik bilgisini toplamasına veya saklamasına vermiyor. Ürüne gömmek ticari şartlara bağlı. Bu yüzden imajın içine koymuyoruz: sahibi resmî yoldan kurup giriş yapar, biz anahtarı görmeyiz. |
-| Zamanlanmış çalıştırmanın abonelikte "olağan bireysel kullanım" sayılıp sayılmadığı | Belgelerde net değil. Kullanım sınırı koyulur, API anahtarı seçeneği hep açık kalır, lansmandan önce yeniden kontrol edilir. |
+| Zamanlanmış çalıştırmanın abonelikte "olağan bireysel kullanım" sayılıp sayılmadığı | 2026-12-28'de yeniden bakıldı: belgeler kullanıcının değiştirilmemiş Claude Code'a kendi aboneliğiyle girmesini engellemiyor, plan sınırlarını olağan bireysel kullanıma göre tanımlıyor; sunucuda zamanlanmış çalıştırma için açık bir hüküm yok. Bu yüzden günlük sınır ve API anahtarı seçeneği kalıyor, düzenleme kapatılabiliyor. |
 | Codex otomasyonu | OpenAI belgeleri otomasyon için API anahtarı öneriyor, hesapla girişi ileri düzey yol sayıyor. Kurulumda açıkça söylenir. |
 | Otomatik özetin garantisi | Claude Code gibi kanca destekleyen araçlarda güvenilir; Claude.ai ve ChatGPT'de modelin talimata uymasına bağlı. |
 | Web odasının internete açılması | Sahip girişi, deneme sınırı, kısa oturumlar ve tehdit modeli güncellemesi Faz 2'de, özelliklerle birlikte gelir. |

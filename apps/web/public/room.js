@@ -155,7 +155,7 @@ function drawInvite() {
   place.replaceChildren(...[
     state.interview ? el("p", {}, talk.unmet) : null,
     state.interview ? button(talk.meet, () => showMeeting({ id: "onboarding" }), { class: "button primary" }) : canTalk() ? button(talk.open, () => { location.hash = talkLink("chat"); }, { class: "button primary" }) : null,
-    unnamed ? el("p", {}, words().dress, " ", el("a", { href: "/studio/" }, words().dressLink)) : null,
+    unnamed ? el("p", {}, words().dress, " ", el("a", { href: "../studio/" }, words().dressLink)) : null,
     count > 0 ? el("p", {}, el("a", { href: "#/changes" }, talk.waiting(count))) : null
   ].filter(Boolean));
 }
@@ -509,7 +509,7 @@ function draw() {
   document.title = `${words().title} · Life Mentor Agent`;
   conversation.close();
   app.replaceChildren(el("div", { class: "room" },
-    el("header", { class: "top" }, el("nav", { class: "tabs" }, el("a", { class: "tab", href: "#/" }, words().title), el("a", { class: "tab", href: "#/changes" }, words().changes, el("span", { class: "badge", hidden: true })), el("a", { class: "tab", href: "#/links" }, text().links.tab, el("span", { class: "badge", hidden: true }, "!")), el("a", { class: "tab", href: "/studio/" }, words().studio))),
+    el("header", { class: "top" }, el("nav", { class: "tabs" }, el("a", { class: "tab", href: "#/" }, words().title), el("a", { class: "tab", href: "#/changes" }, words().changes, el("span", { class: "badge", hidden: true })), el("a", { class: "tab", href: "#/links" }, text().links.tab, el("span", { class: "badge", hidden: true }, "!")), el("a", { class: "tab", href: "../studio/" }, words().studio))),
     el("div", { class: "library" },
       el("section", { class: "hall", "aria-label": state.companion?.name || words().title },
         el("canvas", { class: "window", width: 40, height: 34, "aria-hidden": "true" }),

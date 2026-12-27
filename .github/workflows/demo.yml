@@ -1,0 +1,56 @@
+name: Demo
+
+# Builds the live demo and puts it on GitHub Pages. It publishes nothing until the owner turns Pages on:
+# Settings, Pages, Source: GitHub Actions. The weekly run keeps the dates in the demo recent.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: read
+
+concurrency:
+  group: demo
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.pages.outputs.on }}
+    steps:
+      - id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "on=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.pages.outputs.on == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.pages.outputs.on == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.pages.outputs.on == 'true'
+        run: npm ci && npm run build && npm run demo
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.pages.outputs.on == 'true'
+        with:
+          path: demo/dist
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

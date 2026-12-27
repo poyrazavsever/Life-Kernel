@@ -81,7 +81,7 @@ ${content}
   }
   if (command === "agent" && args[0] === "set") {
     if (args[1] !== "off" && !(RUNNERS as readonly string[]).includes(args[1] ?? "")) throw new Error(`Usage: life-mentor agent set <${RUNNERS.join("|")}|off>`);
-    return output({ agent: await setAgent(args[1]!), next: args[1] === "off" ? "Restart the server." : `Sign in with "${args[1] === "claude" ? "claude auth login" : "codex login"}" as the user that runs the server, then restart the server.` });
+    return output({ agent: await setAgent(args[1]!), next: args[1] === "off" ? "Restart the server: life-mentor service restart" : `Sign in with "${args[1] === "claude" ? "claude auth login" : "codex login"}" as the user that runs the server, then run "life-mentor service install", which also restarts it. A server you start by hand only needs a restart.` });
   }
   if (command === "setup") return setup();
   if (command === "update") {
@@ -439,7 +439,10 @@ async function setup() {
     // Shown once, in the owner's own terminal. A log of an unattended install only learns where it is.
     say(`${words.password}: ${secrets.made && process.stdout.isTTY ? secrets.secret : words.kept(envFile)}`);
     if (process.env.LIFE_MENTOR_PUBLIC_URL) say(words.tunnel);
-    if (chosen && !(await checkAgent(chosen)).signedIn) say(words.signIn(chosen.runner === "claude" ? "claude auth login" : "codex login"));
+    if (chosen) {
+      const found = await checkAgent(chosen), signIn = chosen.runner === "claude" ? "claude auth login" : "codex login";
+      if (!found.installed) say(words.install(RUNNER_NAMES[chosen.runner], signIn)); else if (!found.signedIn) say(words.signIn(signIn));
+    }
     say(`\n${words.later}\n  ${name} status          ${words.status}\n  ${name} update          ${words.update}${backedUp ? "" : `\n  ${name} backup connect  ${words.backupLater}`}`);
     if (missing) say(`\n${words.path(missing)}`);
   } finally { questions.close(); }

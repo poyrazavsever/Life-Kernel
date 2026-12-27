@@ -6,12 +6,16 @@ import tseslint from "typescript-eslint";
 // Type-aware rules need each file in a tsconfig project, and the core project leaves its tests out of the
 // build, so tests get the plain recommended rules.
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", "**/coverage/**", "vaults/**", "private-docs/**", ".agents/**", ".tmp/**", "templates/**", "scripts/**"] },
+  { ignores: ["**/dist/**", "**/node_modules/**", "**/coverage/**", "vaults/**", "private-docs/**", ".agents/**", ".tmp/**", "templates/**", "scripts/**", "demo/dist/**", "demo/film/assets/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
     files: ["apps/web/**/*.js"],
     languageOptions: { globals: Object.fromEntries(["CSS", "URL", "addEventListener", "clearTimeout", "crypto", "document", "fetch", "AbortController", "TextDecoderStream", "scrollTo", "scrollY", "innerHeight", "innerWidth", "localStorage", "location", "matchMedia", "navigator", "performance", "setTimeout"].map((name) => [name, "readonly"])) }
+  },
+  {
+    files: ["demo/**/*.js"],
+    languageOptions: { globals: Object.fromEntries(["ReadableStream", "Response", "TextEncoder", "document", "location", "sessionStorage", "setInterval", "setTimeout", "window"].map((name) => [name, "readonly"])) }
   },
   {
     files: ["apps/mcp/src/agent/fake-cli.mjs"],

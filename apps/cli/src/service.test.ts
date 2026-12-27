@@ -4,7 +4,7 @@ import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { addDeployKey, ensureRepo, type Gh } from "./github.js";
 import { guardedFolder, servicePlan, stableNode } from "./service.js";
-import { publicOrigin, systemLang, writeSecrets, WORDS } from "./setup.js";
+import { addToPath, publicOrigin, systemLang, writeSecrets, WORDS } from "./setup.js";
 import { update, type Exec } from "./update.js";
 
 const paths = { node: "/usr/bin/node", server: "/home/u/life mentor/apps/mcp/dist/http.js", config: "/home/u/a&b/100%/life-mentor.config.json", stateDir: "/home/u/state", home: "/home/u", path: "/usr/bin:/home/u/.local/bin", uid: 501, user: "u" };
@@ -123,5 +123,12 @@ describe("the GitHub repository", () => {
     await addDeployKey("me/notes", "ssh-ed25519 AAAA life-mentor-backup", known.run);
     expect([fresh.calls.length, known.calls.length]).toEqual([2, 1]);
     expect(fresh.calls[1]).toContain("read_only=false");
+  });
+});
+
+describe("the line for the PATH", () => {
+  it("fits the shell", () => {
+    expect(addToPath("/home/me/.local/bin", "/bin/zsh")).toBe(`echo 'export PATH="/home/me/.local/bin:$PATH"' >> ~/.zshrc`);
+    expect(addToPath("/home/me/.local/bin", "/usr/bin/fish")).toBe('fish_add_path "/home/me/.local/bin"');
   });
 });

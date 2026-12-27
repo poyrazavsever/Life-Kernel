@@ -9,6 +9,9 @@ export type Lang = "en" | "tr";
 /** The language of the computer, which decides what the first question is asked in. */
 export const systemLang = (locale = process.env.LC_ALL || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale): Lang => /^tr/i.test(locale) ? "tr" : "en";
 
+/** The line that puts a folder on the PATH in the shell the person uses. */
+export const addToPath = (dir: string, shell = process.env.SHELL ?? "") => shell.endsWith("/fish") ? `fish_add_path "${dir}"` : `echo 'export PATH="${dir}:$PATH"' >> ~/${shell.endsWith("/zsh") ? ".zshrc" : shell.endsWith("/bash") && process.platform !== "darwin" ? ".bashrc" : ".profile"}`;
+
 export const WORDS = {
   en: {
     lang: "Language / Dil: en or tr?", restore: "Do you have a backup to bring back? Type its repository (owner/name), or press Enter to start fresh.",
@@ -17,8 +20,8 @@ export const WORDS = {
     agent: (found: string) => `Who should answer in your library: claude, codex, or none?${found ? ` Found here: ${found}.` : ""}`, backup: "Keep a backup in a private GitHub repository? (y/n)",
     vault: "Preparing your library...", key: (where: string) => `The repository does not let this machine in yet. Add this key to it${where} with permission to write (it opens only that repository), then run this again:`, service: "Starting the server, now and whenever this machine starts...", up: "It is running.", down: (log: string) => `The server did not answer. Its messages are in ${log}`,
     noService: "The server was not set to start by itself. Start it with: npm run dev:http",
-    open: "Open", password: "Password", kept: (file: string) => `it is in ${file}`, signIn: (command: string) => `So that your companion can answer, sign in once: ${command}`,
-    later: "Later:", status: "is everything all right?", update: "get the newest version", backupLater: "keep a private copy of your notes", path: (dir: string) => `The command "life-mentor" is in ${dir}. Add that folder to your PATH to use it anywhere.`,
+    open: "Open", password: "Password", kept: (file: string) => `it is in ${file}`, signIn: (command: string) => `So that your companion can answer, sign in once: ${command}`, install: (program: string, command: string) => `${program} is not installed here yet (its desktop app is not enough). Install its command-line program, sign in with "${command}", then run: life-mentor service install`,
+    later: "Later:", status: "is everything all right?", update: "get the newest version", backupLater: "keep a private copy of your notes", path: (dir: string) => `The command "life-mentor" is in ${dir}. To use it anywhere, run this once and open a new terminal:\n  ${addToPath(dir)}`,
     tunnel: "The address must lead to this machine over https. See docs/remote.md for a Cloudflare Tunnel or a reverse proxy.",
     guarded: (folder: string) => `macOS keeps background programs out of ${folder}. Move the folder somewhere else, for example ~/life-mentor, and run this again.`,
     backupOff: (reason: string) => `The backup is not connected yet: ${reason}`, backupOn: "Your notes are backed up."
@@ -30,8 +33,8 @@ export const WORDS = {
     agent: (found: string) => `Kütüphanende sana kim cevap versin: claude, codex ya da none (hiçbiri)?${found ? ` Burada kurulu: ${found}.` : ""}`, backup: "Notların özel bir GitHub reposuna yedeklensin mi? (e/h)",
     vault: "Kütüphanen hazırlanıyor...", key: (where: string) => `Repo bu makineyi henüz içeri almıyor. Bu anahtarı yazma izniyle ona ekle${where} (yalnızca o repoyu açar), sonra bunu yeniden çalıştır:`, service: "Sunucu başlatılıyor; bundan sonra makineyle birlikte açılacak...", up: "Çalışıyor.", down: (log: string) => `Sunucu cevap vermedi. Mesajları burada: ${log}`,
     noService: "Sunucu kendiliğinden başlayacak şekilde kurulmadı. Başlatmak için: npm run dev:http",
-    open: "Aç", password: "Parola", kept: (file: string) => `${file} içinde`, signIn: (command: string) => `Yoldaşının cevap verebilmesi için bir kez giriş yap: ${command}`,
-    later: "Sonrası için:", status: "her şey yolunda mı?", update: "en yeni sürümü al", backupLater: "notlarının özel bir kopyasını tut", path: (dir: string) => `"life-mentor" komutu ${dir} içinde. Her yerden kullanmak için bu klasörü PATH'e ekle.`,
+    open: "Aç", password: "Parola", kept: (file: string) => `${file} içinde`, signIn: (command: string) => `Yoldaşının cevap verebilmesi için bir kez giriş yap: ${command}`, install: (program: string, command: string) => `${program} burada henüz kurulu değil (masaüstü uygulaması yetmez). Komut satırı programını kur, "${command}" ile giriş yap, sonra şunu çalıştır: life-mentor service install`,
+    later: "Sonrası için:", status: "her şey yolunda mı?", update: "en yeni sürümü al", backupLater: "notlarının özel bir kopyasını tut", path: (dir: string) => `"life-mentor" komutu ${dir} içinde. Her yerden kullanmak için şunu bir kez çalıştır ve yeni bir terminal aç:\n  ${addToPath(dir)}`,
     tunnel: "Bu adres https ile bu makineye gelmeli. Cloudflare Tunnel ya da ters vekil için docs/remote.md dosyasına bak.",
     guarded: (folder: string) => `macOS arka plan programlarını ${folder} klasörüne sokmaz. Klasörü başka yere taşı, örneğin ~/life-mentor, ve yeniden çalıştır.`,
     backupOff: (reason: string) => `Yedek henüz bağlı değil: ${reason}`, backupOn: "Notların yedekleniyor."

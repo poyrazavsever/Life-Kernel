@@ -20,7 +20,8 @@
     "dev:stdio": "npm --workspace @life-mentor/mcp run dev:stdio",
     "dev:http": "npm --workspace @life-mentor/mcp run dev:http",
     "cli": "npm --workspace @life-mentor/cli run dev --",
-    "fixture": "node scripts/validate-fixture.mjs"
+    "fixture": "node scripts/validate-fixture.mjs",
+    "demo": "node scripts/build-demo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

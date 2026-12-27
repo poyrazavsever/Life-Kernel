@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[{"id":"lang","type":"string","label":"Language (en or tr)","default":"en"}]'>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Life Mentor Agent</title>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<script src="assets/companion.js"></script>
+<style>
+@font-face { font-family: "Jersey 15"; src: url("assets/fonts/Jersey15-Regular.ttf") format("truetype"); }
+@font-face { font-family: Figtree; src: url("assets/fonts/figtree-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 300 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Figtree; src: url("assets/fonts/figtree-latin-wght-normal.woff2") format("woff2"); font-weight: 300 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+:root { --page: #F7FAFF; --ink: #1D2440; --quiet: #525B8C; --sky: #CFE3FB; --coral: #E8475B; --coral-deep: #B02A45; --mark: #FFC73B; --wood: #B9794A; --wood-deep: #96582F;
+  --steps: polygon(0 16px, 8px 16px, 8px 8px, 16px 8px, 16px 0, calc(100% - 16px) 0, calc(100% - 16px) 8px, calc(100% - 8px) 8px, calc(100% - 8px) 16px, 100% 16px, 100% calc(100% - 16px), calc(100% - 8px) calc(100% - 16px), calc(100% - 8px) calc(100% - 8px), calc(100% - 16px) calc(100% - 8px), calc(100% - 16px) 100%, 16px 100%, 16px calc(100% - 8px), 8px calc(100% - 8px), 8px calc(100% - 16px), 0 calc(100% - 16px)); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--sky); }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; font: 36px/1.4 Figtree, sans-serif; color: var(--ink); }
+.scene { position: absolute; inset: 0; overflow: hidden; }
+canvas { image-rendering: pixelated; display: block; position: absolute; }
+h2 { position: absolute; font: 400 148px/.92 "Jersey 15"; letter-spacing: .005em; white-space: pre-line; }
+.speech { position: absolute; padding: 26px 38px; background: #fff; box-shadow: 0 0 0 8px var(--ink); font-size: 52px; line-height: 1.35; }
+.mine { background: var(--sky); }
+.book { position: absolute; width: 74px; height: 250px; border: 6px solid var(--ink); background: var(--c); box-shadow: inset -10px 0 var(--e); }
+.book::after { content: ""; position: absolute; left: 10px; right: 20px; top: 22px; bottom: 22px; background: #FFFDF6; }
+.board { position: absolute; height: 34px; background: var(--wood); border-top: 6px solid var(--ink); border-bottom: 10px solid var(--wood-deep); }
+.wall { background: var(--sky) url("assets/shelves.png") center bottom 200px / 576px repeat; image-rendering: pixelated; }
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 200px; background: repeating-linear-gradient(90deg, var(--wood) 0 180px, var(--wood-deep) 180px 192px); border-top: 12px solid var(--ink); }
+.card { position: absolute; width: 248px; height: 226px; background: #fff; border: 6px solid var(--sky); }
+.pick { position: absolute; width: 248px; height: 226px; border: 8px solid var(--ink); background: #FFF3CF; }
+.panel { position: absolute; background: var(--page); border-left: 8px solid var(--ink); }
+.button { position: absolute; clip-path: var(--steps); background: var(--ink); padding: 8px; }
+.button span { clip-path: var(--steps); display: flex; align-items: center; height: 88px; padding: 0 44px 6px; background: var(--coral); color: #fff; box-shadow: inset 0 -8px var(--coral-deep); font: 400 56px/1 "Jersey 15"; }
+.page { position: absolute; background: #FFFDF6; box-shadow: 0 0 0 8px var(--ink); padding: 48px 64px; }
+.page h3, .diff h3 { font: 400 76px/1 "Jersey 15"; margin-bottom: 26px; }
+.page p { font-size: 44px; } .page h4 { font: 400 50px/1 "Jersey 15"; margin: 26px 0 8px; }
+.page .line { padding: 8px 26px 8px 62px; position: relative; font-size: 42px; }
+.line::before { position: absolute; left: 22px; font-weight: 700; }
+.gone { background: #FCE1E5; text-decoration: line-through; } .gone::before { content: "\2212"; }
+.new { background: #DDF3EC; } .new::before { content: "+"; }
+code { font: 42px/1.3 "JetBrains Mono", monospace; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="34" data-width="1920" data-height="1080">
+
+  <section id="hook" class="scene clip" data-start="0" data-duration="8.8" data-track-index="0">
+    <h2 id="t1" style="left:120px;top:110px"></h2>
+    <h2 id="t2" style="left:120px;top:110px"></h2>
+    <div class="speech" id="q1" style="left:1090px;top:110px"></div>
+    <div class="speech" id="q2" style="left:1000px;top:290px"></div>
+    <div class="speech" id="q3" style="left:1180px;top:470px"></div>
+    <div class="speech" id="q4" style="left:930px;top:650px"></div>
+    <div id="shelf1"><div class="board" style="left:880px;top:826px;width:1040px"></div></div>
+    <div class="floor" style="height:120px"></div>
+    <canvas id="walker" width="48" height="72" style="left:0;top:384px;width:432px;height:648px"></canvas>
+  </section>
+
+  <section id="dress" class="scene wall clip" data-start="8.8" data-duration="5.7" data-track-index="0">
+    <div class="floor"></div>
+    <canvas id="model" width="48" height="72" style="left:330px;top:240px;width:528px;height:792px"></canvas>
+    <div class="panel" style="left:1010px;top:0;width:910px;height:1080px">
+      <h2 id="t3" style="left:64px;top:150px;font-size:128px"></h2>
+      <div id="cards" style="position:absolute;left:64px;top:460px"><div class="pick" id="pick"></div></div>
+    </div>
+  </section>
+
+  <section id="talk" class="scene clip" data-start="14.5" data-duration="7.2" data-track-index="0" style="background:var(--page)">
+    <div style="position:absolute;inset:0 0 auto;height:470px;background:#4A5587;overflow:hidden">
+      <div class="floor" style="height:130px"></div>
+      <canvas id="window" width="40" height="34" style="left:90px;top:56px;width:280px;height:238px"></canvas>
+      <canvas id="talker" width="48" height="72" style="left:520px;top:58px;width:240px;height:360px"></canvas>
+      <h2 id="t4" style="left:880px;top:36px;color:#fff;font-size:106px"></h2>
+    </div>
+    <div style="position:absolute;left:0;right:0;top:470px;height:8px;background:var(--ink)"></div>
+    <div class="speech" id="s1" style="left:130px;top:530px"></div>
+    <div class="speech mine" id="s2" style="right:130px;top:680px"></div>
+    <div class="speech" id="s3" style="left:130px;top:830px;max-width:1660px"></div>
+  </section>
+
+  <section id="shelve" class="scene clip" data-start="21.7" data-duration="4.6" data-track-index="0" style="background:#4A5587">
+    <div class="floor"></div>
+    <h2 id="t5" style="left:120px;top:110px;color:#fff"></h2>
+    <div class="board" style="left:1180px;top:520px;width:640px"></div>
+    <div id="row"></div>
+    <div class="book" id="today" style="left:1196px;top:276px;--c:#FFC73B;--e:#E0A21F"></div>
+    <canvas id="carrier" width="48" height="72" style="left:0;top:384px;width:432px;height:648px"></canvas>
+    <div id="carried" style="position:absolute;left:171px;top:786px;width:90px;height:120px;background:#FFC73B;border:8px solid var(--ink);box-shadow:inset -14px 0 #E0A21F"></div>
+    <div class="page" id="page" style="left:960px;top:120px;width:840px;height:700px"><h3 id="p0"></h3><h4 id="p1"></h4><p id="p2"></p><h4 id="p3"></h4><p id="p4"></p><h4 id="p5"></h4><p id="p6"></p></div>
+  </section>
+
+  <section id="yes" class="scene clip" data-start="26.3" data-duration="3.4" data-track-index="0" style="background:var(--mark)">
+    <h2 id="t6" style="left:120px;top:110px"></h2>
+    <div class="page diff" id="change" style="left:760px;top:400px;width:1040px;height:560px"><h3 id="c0"></h3><p class="line" id="c1"></p><p class="line gone" id="c2"></p><p class="line new" id="c3"></p></div>
+    <div class="button" id="accept" style="left:824px;top:806px"><span id="c4"></span></div>
+    <svg id="cursor" viewBox="0 0 12 18" style="position:absolute;left:1000px;top:870px;width:84px;height:126px" shape-rendering="crispEdges"><path d="M0 0h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v2H7v1h1v2h1v2H7v-2H6v-2H5v1H4v1H3v1H2v1H0z" fill="#1D2440"/><path d="M1 2h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1H6v2h1v2h1v2H7v-2H6v-2H5v-1H4v1H3v1H2v1H1z" fill="#fff"/></svg>
+  </section>
+
+  <section id="end" class="scene wall clip" data-start="29.7" data-duration="4.3" data-track-index="0">
+    <div class="floor"></div>
+    <div id="plate" style="position:absolute;left:360px;top:130px;width:1200px;height:700px;background:var(--page);box-shadow:0 0 0 12px var(--ink)">
+      <img src="assets/logo-stacked.svg" alt="Life Mentor Agent" id="logo" style="position:absolute;left:340px;top:50px;width:520px;height:380px;object-fit:contain">
+      <p id="e1" style="position:absolute;left:0;right:0;top:460px;text-align:center;font:400 68px/1 'Jersey 15'"></p>
+      <p style="position:absolute;left:0;right:0;top:572px;text-align:center"><code>github.com/poyrazavsever/life-mentor-agent</code></p>
+    </div>
+    <canvas id="waver" width="48" height="72" style="left:60px;top:618px;width:288px;height:432px"></canvas>
+  </section>
+
+  <audio id="sound" src="assets/sound.wav" data-start="0" data-duration="34" data-track-index="5" data-volume="1"></audio>
+</div>
+<script>
+const COPY = {
+  en: { t1: "Every AI chat\nstarts from\nzero", t2: "Give yours\na memory\nyou own", q: ["So, what do you do?", "Can you give me some context?", "Which project is that?", "What did we decide last time?"], t3: "Dress your\ncompanion", t4: "Talk for a\nfew minutes\neach evening",
+    s: ["Evening, Deniz. How did the sketch go?", "Finished it! I slept badly, though.", "Saved. Tomorrow has one focus: choose the type."], t5: "Your day\ngoes on\nthe shelf",
+    p: ["Daily circle", "Done", "Sketched the home page", "Energy", "Low, after a bad night", "Tomorrow's focus", "Choose the type"],
+    t6: "Important notes\nwait for your yes", c: ["Portfolio site", "Write a paragraph for each project", "[ ] Sketch the home page", "[x] Sketch the home page", "Accept"], e1: "Plain Markdown, on your own machine" },
+  tr: { t1: "Her AI sohbeti\nsıfırdan\nbaşlıyor", t2: "Seninkine\nsana ait bir\nhafıza ver", q: ["Peki, ne iş yapıyorsun?", "Biraz bağlam verir misin?", "Hangi projeydi bu?", "Geçen sefer ne karar vermiştik?"], t3: "Yoldaşını\ngiydir", t4: "Her akşam\nbirkaç dakika\nkonuş",
+    s: ["İyi akşamlar Deniz. Çizim nasıl gitti?", "Bitirdim! Ama kötü uyumuştum.", "Kaydettim. Yarının tek odağı var: yazı tipini seçmek."], t5: "Günün\nrafa\nkonsun",
+    p: ["Günlük değerlendirme", "Yapılanlar", "Ana sayfayı çizdim", "Enerji", "Düşük, gece kötü uyudum", "Yarının odağı", "Yazı tipini seç"],
+    t6: "Önemli notlar\nonayını bekler", c: ["Portfolyo sitesi", "Her proje için bir paragraf yaz", "[ ] Ana sayfayı çiz", "[x] Ana sayfayı çiz", "Onayla"], e1: "Düz Markdown, kendi makinende" }
+};
+const lang = (window.__hyperframes?.getVariables?.() ?? {}).lang === "tr" ? "tr" : "en", copy = COPY[lang], $ = (id) => document.getElementById(id);
+document.documentElement.lang = lang;
+for (const id of ["t1", "t2", "t3", "t4", "t5", "t6", "e1"]) $(id).textContent = copy[id];
+copy.q.forEach((line, i) => { $(`q${i + 1}`).textContent = line; });
+copy.s.forEach((line, i) => { $(`s${i + 1}`).textContent = line; });
+copy.p.forEach((line, i) => { $(`p${i}`).textContent = line; });
+copy.c.forEach((line, i) => { $(`c${i}`).textContent = line; });
+
+const HUES = [["#3D6FD8", "#2B52A8"], ["#E8475B", "#B02A45"], ["#2E9E83", "#207562"], ["#F08A4B", "#CB6A30"], ["#7A55B0", "#573A86"], ["#FFC73B", "#E0A21F"]];
+const book = (parent, id, left, top, [main, edge], height = 250) => { const node = document.createElement("div"); node.className = "book"; node.id = id; node.style.cssText = `left:${left}px;top:${top + 250 - height}px;height:${height}px;--c:${main};--e:${edge}`; parent.append(node); return node; };
+[0, 1, 2, 3, 4, 5, 0, 2, 1, 3].forEach((hue, i) => book($("shelf1"), `b${i}`, 1000 + i * 84, 578, HUES[hue], [250, 226, 240, 250, 214, 250, 236, 222, 250, 230][i]));
+[1, 0, 2, 4, 3, 0].forEach((hue, i) => book($("row"), `r${i}`, 1286 + i * 84, 276, HUES[hue], [250, 226, 240, 250, 214, 236][i]));
+
+// ---- the companion, drawn with the product's own code ----
+const { compose, paint, ANIMATIONS, DEFAULT_LOOK } = Companion, base = DEFAULT_LOOK;
+const LOOKS = [base,
+  { ...base, hair: "bob", hair_color: "chestnut", skin: "tan", top_color: "green", headwear: "beanie", headwear_color: "blue" },
+  { ...base, hair: "afro", hair_color: "ink", skin: "deep", face: "round-glasses", top: "striped-tee", top_color: "yellow", accessory: "none" },
+  { ...base, hair: "buns", hair_color: "pink", skin: "fair", top: "cardigan", top_color: "purple", accessory_color: "blue" },
+  { ...base, hair: "long", hair_color: "blonde", skin: "light", top: "dungarees", top_color: "blue", accessory: "none", bottom_color: "brown" },
+  { ...base, hair: "ponytail", hair_color: "ginger", skin: "brown", face: "round-glasses", top: "sweater", top_color: "orange", accessory_color: "green" }];
+const HAIR = ["tousled", "bob", "afro", "buns", "long", "ponytail"], CHANGE = [10, 10.6, 11.2, 11.8, 12.4, 13];
+function frame(move, time) {
+  const frames = ANIMATIONS[move], total = frames.reduce((sum, { ms }) => sum + ms, 0);
+  let left = ((time * 1000) % total + total) % total;
+  for (const item of frames) { if (left < item.ms) return item; left -= item.ms; }
+  return frames[0];
+}
+const show = (id, look, move, time) => paint($(id), compose(PARTS, look, frame(move, time)));
+HAIR.forEach((hair, i) => {
+  const card = document.createElement("div"); card.className = "card"; card.style.cssText = `left:${(i % 3) * 266}px;top:${Math.floor(i / 3) * 246}px;background:transparent`;
+  const thumb = document.createElement("canvas"); thumb.width = 48; thumb.height = 36; thumb.style.cssText = "left:-2px;top:14px;width:240px;height:180px";
+  const rows = compose(PARTS, { ...base, hair }), brush = thumb.getContext("2d");
+  rows.slice(7, 43).forEach((row, y) => row.forEach((color, x) => { if (color) { brush.fillStyle = color; brush.fillRect(x, y, 1, 1); } }));
+  card.append(thumb); $("cards").append(card);
+});
+{ // the window of the room at night
+  const brush = $("window").getContext("2d"), box = (color, x, y, w, h) => { brush.fillStyle = color; brush.fillRect(x, y, w, h); };
+  box("#1D2440", 0, 0, 40, 34); for (const [x, y] of [[6, 7], [13, 12], [24, 6], [33, 11], [29, 18], [9, 19]]) box("#F7FAFF", x, y, 1, 1);
+  box("#F4E3C5", 15, 7, 5, 7); box("#F4E3C5", 14, 8, 7, 5); box("#1D2440", 17, 7, 4, 4);
+  box("#202F4D", 0, 27, 40, 7); box("#202F4D", 5, 25, 11, 2); box("#202F4D", 25, 24, 12, 3);
+  for (const [color, inset, size] of [["#1D2440", 0, 1], ["#B9794A", 1, 2]]) { box(color, inset, inset, 40 - 2 * inset, size); box(color, inset, 34 - inset - size, 40 - 2 * inset, size); box(color, inset, inset, size, 34 - 2 * inset); box(color, 40 - inset - size, inset, size, 34 - 2 * inset); }
+  box("#B9794A", 19, 1, 2, 32); box("#B9794A", 1, 16, 38, 2);
+}
+const within = (time, from, to) => time >= from && time < to;
+function draw(time) {
+  if (time < 8.8) show("walker", base, within(time, 5.1, 7.1) ? "walk" : "idle", time);
+  if (within(time, 8.8, 14.5)) show("model", LOOKS[Math.max(0, CHANGE.filter((at) => at <= time).length - 1)], "idle", time);
+  if (within(time, 14.5, 21.7)) show("talker", base, within(time, 14.8, 16.2) || within(time, 19, 20.8) ? "talk" : within(time, 18, 19) ? "read" : "idle", time);
+  if (within(time, 21.7, 26.3)) show("carrier", base, time < 23.5 || within(time, 23.95, 24.65) ? "walk" : "idle", time);
+  if (time >= 29.7) show("waver", base, within(time, 30.2, 31.4) ? "talk" : "idle", time);
+}
+
+// ---- movement: things land in a few steps, as in the product ----
+const tl = gsap.timeline({ paused: true }), land = "back.out(1.6)", move = "power3.inOut";
+["#q2", "#q3", "#q4"].forEach((id, i) => tl.fromTo(id, { y: -120, scale: 0 }, { y: 0, scale: 1, duration: .35, ease: land, transformOrigin: "20% 50%" }, .7 + i * .75));
+tl.set("#t2", { opacity: 0 }, 0).set("#walker", { x: -520 }, 0).fromTo("#shelf1 .board", { x: 1100 }, { x: 0, duration: .5, ease: "power3.out" }, 3.9);
+tl.set("#shelf1 .book", { scale: 0, transformOrigin: "50% 100%" }, 0);
+["#q1", "#q2", "#q3", "#q4"].forEach((id, i) => {
+  const at = 4.2 + i * .14;
+  tl.to(id, { scaleX: .1, scaleY: .7, y: 500 - i * 130, x: -60 + i * 40, duration: .3, ease: "power2.in" }, at).set(id, { opacity: 0 }, at + .3).fromTo(`#b${i}`, { scale: 0 }, { scale: 1, duration: .25, ease: land }, at + .28);
+});
+[4, 5, 6, 7, 8, 9].forEach((n, i) => tl.fromTo(`#b${n}`, { scale: 1, y: -700 }, { scale: 1, y: 0, duration: .35, ease: "power2.in", immediateRender: false }, 5.3 + i * .16));
+tl.to("#t1", { x: -1100, duration: .45, ease: "power3.in" }, 4.5).fromTo("#t2", { opacity: 1, x: -1100 }, { opacity: 1, x: 0, duration: .5, ease: "power3.out", immediateRender: false }, 5.2);
+tl.to("#walker", { x: 560, duration: 2, ease: "none" }, 5.1);
+tl.fromTo("#dress .panel", { x: 920 }, { x: 0, duration: .5, ease: "power3.out" }, 8.8).fromTo("#model", { y: -900 }, { y: 0, duration: .45, ease: "bounce.out" }, 8.85);
+CHANGE.forEach((at, i) => { tl.set("#pick", { x: (i % 3) * 266, y: Math.floor(i / 3) * 246 }, i ? at : 8.8); if (i) tl.fromTo("#model", { scaleY: .92, transformOrigin: "50% 100%" }, { scaleY: 1, duration: .25, ease: land, immediateRender: false }, at); });
+tl.fromTo("#s1", { scale: 0 }, { scale: 1, duration: .3, ease: land, transformOrigin: "0% 0%" }, 14.9).fromTo("#s2", { scale: 0 }, { scale: 1, duration: .3, ease: land, transformOrigin: "100% 0%" }, 16.9).fromTo("#s3", { scale: 0 }, { scale: 1, duration: .3, ease: land, transformOrigin: "0% 0%" }, 19);
+tl.fromTo("#carrier", { x: -440 }, { x: 820, duration: 1.8, ease: "none" }, 21.7).fromTo("#carried", { x: -440 }, { x: 820, duration: 1.8, ease: "none" }, 21.7).to("#carried", { x: 1010, y: -426, scaleY: 1.6, scaleX: .7, duration: .3, ease: "power2.out" }, 23.5).set("#carried", { opacity: 0 }, 23.8).to("#carrier", { x: 500, duration: .7, ease: "none" }, 23.95);
+tl.fromTo("#today", { scale: 0 }, { scale: 1, duration: .2, ease: land, immediateRender: true }, 23.78).fromTo("#page", { scaleX: .08, scaleY: .28, x: -147, y: -69, opacity: 0 }, { opacity: 1, duration: .01 }, 24).to("#page", { scaleX: 1, scaleY: 1, x: 0, y: 0, duration: .4, ease: move }, 24.01);
+tl.fromTo("#change", { y: 760 }, { y: 0, duration: .45, ease: "power3.out" }, 26.3).fromTo("#accept", { y: 760 }, { y: 0, duration: .45, ease: "power3.out" }, 26.3).fromTo("#cursor", { x: 900, y: 200 }, { x: 0, y: 0, duration: .8, ease: move }, 27).to("#accept", { y: 8, duration: .06 }, 28).to("#accept", { y: 0, duration: .1 }, 28.1).to(["#change", "#accept"], { scale: .06, x: 700, y: -500, duration: .4, ease: "power3.in" }, 29.2).to("#cursor", { opacity: 0, duration: .1 }, 29.1);
+tl.fromTo("#plate", { y: -900 }, { y: 0, duration: .5, ease: "bounce.out" }, 29.7).fromTo("#waver", { x: -380 }, { x: 0, duration: .5, ease: "power2.out" }, 30.1);
+window.__timelines = window.__timelines || {};
+window.__timelines.main = tl;
+addEventListener("hf-seek", (event) => draw(event.detail.time));
+tl.eventCallback("onUpdate", () => draw(tl.time()));
+draw(0);
+</script>
+</body>
+</html>

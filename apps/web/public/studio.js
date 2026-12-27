@@ -170,7 +170,9 @@ function drawFoot() {
   const status = state.saving ? text().saving : state.status || (state.dirty ? text().unsaved : "");
   foot.replaceChildren(
     el("span", { class: `status${state.status && state.failed ? " error" : ""}`, role: "status" }, status),
-    button(text().save, save, { class: "button primary", "data-focus": "save", disabled: state.saving || !state.dirty }));
+    // Once saved, the way on is the library, so the button leads there.
+    state.status && !state.failed && !state.dirty && !state.saving ? el("a", { class: "button primary", href: "../room/", "data-focus": "save" }, el("span", {}, text().goOn))
+      : button(text().save, save, { class: "button primary", "data-focus": "save", disabled: state.saving || !state.dirty }));
 }
 
 function draw() {
@@ -181,7 +183,7 @@ function draw() {
   app.replaceChildren(el("div", { class: "studio" }, stage(), el("section", { class: "panel" },
     el("header", { class: "bar" },
       el("h1", {}, text().title),
-      el("a", { class: "link", href: "/room/" }, text().toRoom),
+      el("a", { class: "link", href: "../room/" }, text().toRoom),
       el("button", { type: "button", class: "link", "data-focus": "language", onclick: () => { toggleLanguage(); state.status = ""; draw(); } }, text().language),
       el("button", { type: "button", class: "link", onclick: async () => { await call("POST", "logout").catch(() => {}); state.server = null; state.dirty = false; door(); } }, text().signOut)),
     el("div", { class: "tabs", role: "tablist" }, Object.entries(text().steps).map(([id, label]) => el("button", { type: "button", role: "tab", class: "tab", "data-focus": `tab-${id}`, "aria-selected": String(state.tab === id), onclick: () => { clearTimeout(quiet); state.tab = id; state.move = "idle"; draw(); document.querySelector(".body").scrollTop = 0; } }, label))),

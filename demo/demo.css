@@ -1,0 +1,7 @@
+/* The line at the top of the live demo. The studio fills the window, so it gives this line its room. */
+body { display: flex; flex-direction: column; min-height: 100%; }
+body > main { flex: 1; min-height: 0; }
+.demo-note { flex: none; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; justify-content: center; padding: 8px 16px; background: var(--ink); color: #fff; font-size: 15px; }
+.demo-note a, .demo-note button { color: #fff; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; padding: 0; cursor: pointer; min-height: 24px; }
+.demo-note a:focus-visible, .demo-note button:focus-visible { outline: 3px solid var(--bookmark, #FFC73B); outline-offset: 2px; }
+body:has(.studio) { height: 100dvh; }

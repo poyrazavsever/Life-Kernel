@@ -1,5 +1,7 @@
 # Self-hosting
 
+*[Türkçe](self-hosting.tr.md)*
+
 Life Mentor Agent is designed for a small single-user host. A 1–2 GB VPS is sufficient for the current text-only service; actual disk use is dominated by the user's vault and backups.
 
 ## Directly on a server

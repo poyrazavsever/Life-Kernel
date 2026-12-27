@@ -1,5 +1,7 @@
 # Memory from your other sessions
 
+*[Türkçe](connections.tr.md)*
+
 Connect a project, and when a Claude Code or Codex session in it ends, a short note arrives in your library: what was done, what was decided, and the next step. Your companion brings these up in the morning plan, the daily circle, and the weekly review, and names the project and computer each came from.
 
 ## Connect a computer

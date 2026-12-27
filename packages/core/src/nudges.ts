@@ -43,7 +43,7 @@ export const TEXT: Record<Locale, Record<RitualId, Phrases> & { catchUp: string;
     "daily-circle": { title: "Günlük değerlendirme", reminder: "Günü kapatmak için 10-20 dakika.", followUp: "Bu akşam günü kapatmak için hâlâ zaman var; istersen atlayabilirsin.", prompt: "Günlük değerlendirmeyi yapalım." },
     "weekly-review": { title: "Haftalık değerlendirme", reminder: "Haftaya geri bakıp gelecek haftanın taahhütlerini seçme zamanı.", followUp: "Haftalık değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Haftalık değerlendirmeyi yapalım." },
     "monthly-review": { title: "Aylık değerlendirme", reminder: "Ayı hedeflerinle karşılaştırma zamanı.", followUp: "Aylık değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Aylık değerlendirmeyi yapalım." },
-    "quarterly-review": { title: "Çeyreklik değerlendirme", reminder: "Önümüzdeki çeyreğin yönünü gözden geçirme zamanı.", followUp: "Çeyreklik değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Çeyreklik değerlendirmeyi yapalım." },
+    "quarterly-review": { title: "Üç aylık değerlendirme", reminder: "Önümüzdeki çeyreğin yönünü gözden geçirme zamanı.", followUp: "Üç aylık değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Üç aylık değerlendirmeyi yapalım." },
     catchUp: "Dünün değerlendirmesi kaydedilmedi; istersen iki dakikalık bir telafi yapabiliriz.",
     test: { title: "Life Mentor Agent", body: "Deneme bildirimi. Ritüel hatırlatmaları böyle gelecek." },
     labels: { start: "Başla", snooze: "1 saat ertele", skip: "Atla" }

@@ -1,5 +1,7 @@
 # Backup
 
+*[Türkçe](backup.tr.md)*
+
 Your notes can keep a copy in a private Git repository. If the machine is lost, a new one is set up from that copy alone.
 
 ## Connect it

@@ -5,7 +5,13 @@
   </picture>
 </h1>
 
-<p align="center"><strong>Your life and project context, owned by you and usable by any AI agent.</strong></p>
+<p align="center"><strong>A pixel companion that remembers your life, in a library you own.</strong></p>
+
+<p align="center">
+  <a href="https://poyrazavsever.github.io/life-mentor-agent/">Try the demo</a> ·
+  <a href="docs/quickstart.md">Quick start</a> ·
+  <a href="README.tr.md">Türkçe</a>
+</p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-E8475B"></a>
@@ -13,12 +19,21 @@
   <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-FFC73B">
 </p>
 
-Life Mentor Agent turns a folder of Markdown notes into the shared memory behind your planning with AI. You talk to Claude, ChatGPT, or Codex for about fifteen minutes each evening; the agent records how the day went, updates tomorrow's plan, and keeps a trail of what you decided and when. Once a week it reviews the week against the capacity you actually showed, and monthly and quarterly reviews keep the larger goals honest. You choose the planning method during onboarding; nothing is imposed.
+<p align="center"><img src="assets/screenshots/library-en.png" width="860" alt="The library: a pixel companion in front of a window, the latest books on a shelf, a sign for the daily circle, and a shelf of notes for each area of life"></p>
 
-Underneath, it is a self-hosted context layer built on ordinary Markdown folders and an Obsidian-compatible starter vault. Agents get a small, auditable interface for finding notes, reading source-backed context, and recording completed work through constrained write routes, without unrestricted filesystem access. MCP (local or remote), REST, and a CLI reach the same vault, and reusable skills carry the behavior to every client. Your Markdown remains the source of truth.
+Every AI chat starts from zero. Life Mentor Agent gives yours a memory: a library of plain Markdown notes on your own computer or server, looked after by a companion you design.
+
+- **Dress it and set its character.** Hair, hats, clothes, and how warm, direct, or funny it is.
+- **Get to know each other.** It asks about your days, goals, and projects, and the shelves fill while you talk.
+- **Meet for a few minutes each evening.** It records the day, plans tomorrow, and once a week looks at what really fitted. You choose the planning method; nothing is imposed.
+- **Bring your other work.** Connected projects leave a short note after each Claude Code or Codex session.
+- **Use it from any AI.** Claude, ChatGPT, Codex, Cursor, and others reach the same memory over MCP.
+- **Stay in charge.** Goals, your profile, and decisions change only when you accept. Every change can be seen, and undone.
+
+Claude Code or Codex does the thinking, with your own subscription. The notes stay yours: open them in Obsidian or any editor, and leave whenever you like.
 
 > [!IMPORTANT]
-> Life Mentor Agent is an early single-user beta. Local stdio is the recommended mode. Remote HTTP, which ChatGPT and Claude.ai need, should be deployed privately behind TLS; it signs in with OAuth or a bearer token. The OAuth flow is covered by automated tests and has been used live with Claude.ai; ChatGPT has not been verified yet.
+> Life Mentor Agent is an early beta for one person per install. Running it on your own computer is the recommended way. Reaching it from the internet, which ChatGPT and Claude.ai need, should be deployed privately behind TLS; it signs in with OAuth or a bearer token. The OAuth flow is covered by automated tests and has been used live with Claude.ai; ChatGPT has not been verified yet.
 
 > [!NOTE]
 > Life Mentor Agent was called Life Kernel until December 2026. Existing installs keep working; see [upgrading](docs/upgrading.md).
@@ -74,13 +89,15 @@ Start a local MCP server:
 LIFE_MENTOR_CONFIG=./life-mentor.config.json npm run dev:stdio
 ```
 
-Connect Claude Desktop, Claude Code, or Codex with `npm run cli -- connect <client>` (see [clients](docs/clients.md)).
+Connect Claude Desktop, Claude Code, or Codex with `life-mentor connect <client>` (see [clients](docs/clients.md)).
 
 Start the authenticated HTTP server:
 
 ```bash
-LIFE_MENTOR_API_TOKEN='use-a-long-random-token' npm run dev:http
+LIFE_MENTOR_API_TOKEN="$(openssl rand -hex 24)" npm run dev:http
 ```
+
+Put the value in `.env` instead if you want to keep it; it is also the password for the library.
 
 The HTTP server exposes `/mcp` and a small REST surface under `/v1`. Continue with [agent integration](docs/agent-integration.md) or [self-hosting](docs/self-hosting.md).
 
@@ -110,7 +127,8 @@ skills/                  reusable behavior instructions for agents
 apps/web/                library room and companion studio, served by the HTTP server at /room and /studio
 templates/               starter-vault (personal), startup-vault, and work-vault
 deploy/                  reverse proxy example for remote mode
-scripts/                 clean-install fixture and Docker smoke test
+demo/                    live demo and launch film, made from the real web app
+scripts/                 clean-install fixture, demo build, and Docker smoke test
 docs/                    architecture, operations, and brand guides
 assets/brand             canonical visual identity assets
 ```

@@ -1,5 +1,7 @@
 # Ritual reminders
 
+*[Türkçe](notifications.tr.md)*
+
 Life Mentor Agent can remind you when a ritual is due: the morning plan, the daily circle, and the weekly, monthly, and quarterly reviews. A reminder is one short message with a link that opens your AI client with the ritual's starting phrase. Each occurrence gets one reminder and at most one gentle follow-up. Nothing is sent during quiet hours, while a ritual is snoozed, or while reminders are paused.
 
 Reminders need two things: the rhythm in your vault, and somewhere to deliver the message. If you have no `life-mentor.config.json` yet, run `npm run cli -- init ./vaults/personal` first; it creates the vault and the config.

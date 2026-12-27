@@ -5,7 +5,7 @@ const BYDAY = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 const MINUTES: Record<RitualId, number> = { "morning-plan": 10, "daily-circle": 20, "weekly-review": 45, "monthly-review": 45, "quarterly-review": 60 };
 const TITLES: Record<"en" | "tr", Record<RitualId, string>> = {
   en: { "morning-plan": "Morning plan", "daily-circle": "Daily circle", "weekly-review": "Weekly review", "monthly-review": "Monthly review", "quarterly-review": "Quarterly review" },
-  tr: { "morning-plan": "Sabah planı", "daily-circle": "Günlük değerlendirme", "weekly-review": "Haftalık değerlendirme", "monthly-review": "Aylık değerlendirme", "quarterly-review": "Çeyreklik değerlendirme" }
+  tr: { "morning-plan": "Sabah planı", "daily-circle": "Günlük değerlendirme", "weekly-review": "Haftalık değerlendirme", "monthly-review": "Aylık değerlendirme", "quarterly-review": "Üç aylık değerlendirme" }
 };
 
 function escapeText(value: string): string {
