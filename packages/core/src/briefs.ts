@@ -65,7 +65,10 @@ export async function prepareBrief(create: CreateMessage, config: BriefsConfig, 
       system: SYSTEM,
       messages: [{ role: "user", content: `Ritual: ${ritual}\nWrite the brief in ${LANGUAGE[locale]}.\n\n<agenda>\n${JSON.stringify(agenda)}\n</agenda>` }]
     });
-    if (response.stop_reason === "refusal") return { ok: false, error: `The model declined (${response.stop_details?.category ?? "no category"}).` };
+    if (response.stop_reason === "refusal") {
+      const category = response.stop_details?.type === "refusal" ? response.stop_details.category : null;
+      return { ok: false, error: `The model declined (${category ?? "no category"}).` };
+    }
     const text = response.content.flatMap((block) => block.type === "text" ? [block.text] : []).join("").trim();
     if (!text) return { ok: false, error: `The model returned no text (stop reason ${response.stop_reason}).` };
     return { ok: true, text: text.length > MAX_BRIEF_CHARS ? `${text.slice(0, MAX_BRIEF_CHARS - 1)}…` : text, model: response.model };

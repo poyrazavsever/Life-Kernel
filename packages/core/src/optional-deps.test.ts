@@ -1,11 +1,13 @@
 import { readdir, readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultDeps } from "./channels.js";
 import { BriefsSchema, defaultCreateMessage, prepareBrief } from "./briefs.js";
 
 const OPTIONAL = ["@anthropic-ai/sdk", "nodemailer"];
 
 describe("optional dependencies", () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
+
   it("are never imported statically, so a vault that does not use them does not load them", async () => {
     const dir = new URL("./", import.meta.url);
     const files = (await readdir(dir)).filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"));
@@ -21,11 +23,13 @@ describe("optional dependencies", () => {
   it("still load on demand: nodemailer for email, the Anthropic SDK for briefs", async () => {
     // Nothing listens on port 1, so reaching a connection error proves nodemailer was imported and ran.
     await expect(defaultDeps().sendMail("smtp://127.0.0.1:1", { from: "a@example.com", to: "b@example.com", subject: "s", text: "t" })).rejects.toMatchObject({ code: expect.stringMatching(/ECONNREFUSED|ESOCKET|ETIMEDOUT|ECONNECTION/) });
+    // The same closed port stands in for the Claude API, so the test never leaves this machine.
+    vi.stubEnv("ANTHROPIC_BASE_URL", "http://127.0.0.1:1");
     const create = defaultCreateMessage(BriefsSchema.parse({ enabled: true, apiKeyEnv: "LK_TEST_KEY_NOT_SET" }), { LK_TEST_KEY_NOT_SET: "sk-test-not-real" });
-    // The SDK constructs and fails at the network or auth layer, not with a missing-module error.
+    // The SDK constructs and fails at the network layer, not with a missing-module error.
     const result = await prepareBrief(create, BriefsSchema.parse({ enabled: true }), "morning-plan", {}, "en");
-    expect(result.ok).toBe(false);
-    expect((result as { error: string }).error).not.toMatch(/Cannot find|ERR_MODULE_NOT_FOUND/);
+    expect(result).toEqual({ ok: false, error: "The Claude API could not be reached." });
+    await expect(create({} as Parameters<typeof create>[0])).rejects.toThrow(/connection/i);
   }, 30_000);
 });
 
