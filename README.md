@@ -58,7 +58,7 @@ npm run cli -- init ./vaults/personal
 npm run cli -- doctor
 ```
 
-Add `--lang tr` for a Turkish vault, and `--purpose` with any of `life`, `goals`, `career`, `learning` (comma-separated) to say what it is for. `init` copies the starter vault and, when no `life-mentor.config.json` exists, writes one for it with your computer's time zone. Secrets such as tokens and the ntfy topic go in a `.env` file next to the config (see `.env.example`); every entry point reads it.
+`init` also keeps the history of the new vault with git, so agent writes can be undone; `--no-history` turns that off. Add `--lang tr` for a Turkish vault, and `--purpose` with any of `life`, `goals`, `career`, `learning` (comma-separated) to say what it is for. `init` copies the starter vault and, when no `life-mentor.config.json` exists, writes one for it with your computer's time zone. Secrets such as tokens and the ntfy topic go in a `.env` file next to the config (see `.env.example`); every entry point reads it.
 
 Start a local MCP server:
 
@@ -99,7 +99,7 @@ apps/cli                 setup, reminders, capture, tokens, and maintenance comm
 apps/mcp                 stdio MCP, HTTP MCP, OAuth, and REST API
 packages/core            vault, search, write, policy, rituals, reminders, and audit core
 skills/                  reusable behavior instructions for agents
-apps/web/                companion studio, served by the HTTP server at /studio
+apps/web/                library room and companion studio, served by the HTTP server at /room and /studio
 templates/               starter-vault (personal), startup-vault, and work-vault
 deploy/                  reverse proxy example for remote mode
 scripts/                 clean-install fixture and Docker smoke test

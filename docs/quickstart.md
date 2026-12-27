@@ -103,6 +103,12 @@ On your own computer, start the server first. Put `LIFE_MENTOR_API_TOKEN=` with 
 
 You can skip this and come back later. Your companion works without it.
 
+## Visit the library
+
+`/room` on the same address is your companion's library. Each area of your life is a shelf and each note is a book; daily notes are bound into one volume a month. You can open and search every book, see who wrote it and from which source, and follow links between books. When an agent writes something, your companion carries the book to the shelf while you watch. A sign shows the next meeting.
+
+**Changes** lists what agents wrote, line by line, and can undo the latest change to a book. Notes are only read here; you edit them in Obsidian or any editor. Books with a lock are notes that agents cannot open, or only with your permission.
+
 ## Your first conversation
 
 Say:
@@ -132,7 +138,7 @@ Life Mentor Agent never starts a conversation on its own. If you want a nudge at
 - **The consent page rejects the secret.** Five wrong attempts from one address lock it for 15 minutes. Copy the secret from `.env` without extra spaces.
 - **The assistant does not follow the setup flow.** Add one line to its instructions (a Claude project's instructions, `CLAUDE.md`, or `AGENTS.md`): "For planning, daily circles, and reviews, use the life-mentor server and call `skill_get` first."
 - **Nothing is written.** A route can need your approval; the assistant shows a preview and asks. Say yes, or tell it in advance what it may do without asking (it records that in your Method note).
-- **See what was written.** Every write is recorded in `audit.jsonl` in the state folder (`.life-mentor-data/`, or the state volume under Docker). If the vault is a Git repository and its config sets `"history": "git"`, each write is also a commit, and `npm run cli -- undo <requestId>` reverses one.
+- **See what was written.** Every write is recorded in `audit.jsonl` in the state folder (`.life-mentor-data/`, or the state volume under Docker). A vault made by `init` also keeps each write as a commit (`"history": "git"` in the config), so you can compare and undo changes in the library room or with `npm run cli -- undo <requestId>`.
 
 ## Where to go next
 

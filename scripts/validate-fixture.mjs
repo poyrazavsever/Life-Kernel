@@ -43,6 +43,7 @@ async function brokenLinks(vault) {
 
 try {
   const init = run("init", "vaults/personal");
+  if (!init.history) throw new Error("init should keep the history of a new vault");
   if (!init.config.created) throw new Error(`init should create a config: ${JSON.stringify(init)}`);
   const generated = run("doctor");
   if (!generated.ok || !generated.checks[0].path.replaceAll("\\", "/").endsWith("vaults/personal")) throw new Error(`the generated config does not point at the vault: ${JSON.stringify(generated)}`);

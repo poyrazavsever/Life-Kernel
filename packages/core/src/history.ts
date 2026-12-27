@@ -30,6 +30,16 @@ export async function commitPaths(vaultPath: string, paths: string[], subject: s
   }
 }
 
+/** Make a vault folder a git repository with its current notes as the first commit. Returns false when git is not available. */
+export async function startHistory(vaultPath: string): Promise<boolean> {
+  try {
+    await git(vaultPath, ["init", "--quiet"]);
+    await git(vaultPath, ["add", "--all"]);
+    await git(vaultPath, [...IDENTITY, "commit", "--quiet", "-m", "life-mentor: start the vault"]);
+    return true;
+  } catch { return false; }
+}
+
 /** The commit that recorded a request, and the note's content just before it. */
 export async function requestCommit(vaultPath: string, path: string, requestId: string): Promise<string | undefined> {
   // --grep matches substrings, so "request: abc-1" would also find a commit for "abc-12". Keep only commits

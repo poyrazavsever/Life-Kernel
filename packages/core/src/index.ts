@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
-import { lstatSync } from "node:fs";
 import { appendFile, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { parseEnv } from "node:util";
 import { z } from "zod";
 import { detectEol, frontmatterBlock, frontmatterEnd, readFrontmatter, setFrontmatter, type FieldValue } from "./frontmatter.js";
@@ -17,6 +16,7 @@ import { NotificationsSchema } from "./nudges.js";
 import { evaluateRituals, parseQuietHours, RITUAL_FIELDS, RITUAL_IDS, type Outcome, type QuietHours, type RitualId, type RitualStatus } from "./rituals.js";
 import { rankNotes, type Candidate } from "./ranking.js";
 import { COMPANION_NOTE, readCompanion, readPurposes, type Companion, type Purpose } from "./companion.js";
+import { aiAccessFor, isInside, markdownFiles, noteTitle, resolveMarkdownPath, vaultNotes } from "./notes.js";
 import { replaceSection } from "./sections.js";
 import { fold } from "./text.js";
 import { parseTasks, PRIORITY_RANK, type Task } from "./tasks.js";
@@ -25,6 +25,9 @@ import { isoInZone } from "./time.js";
 export { periodKey, periodRange, PERIODS, type Period } from "./periods.js";
 export { parseTasks, type Task, type TaskPriority, type TaskStatus } from "./tasks.js";
 export { readFrontmatter, setFrontmatter, type FieldValue } from "./frontmatter.js";
+export { startHistory } from "./history.js";
+export { OwnerLibrary, type Book, type Change, type ChangeDetail } from "./library.js";
+export { resolveMarkdownPath } from "./notes.js";
 export { readSection, replaceSection } from "./sections.js";
 export type { Insights, RitualConsistency } from "./insights.js";
 export { BriefsSchema, briefAgenda, defaultCreateMessage, prepareBrief, type BriefsConfig, type BriefResult, type CreateMessage } from "./briefs.js";
@@ -243,27 +246,6 @@ function yamlValue(value: string): string {
   return JSON.stringify(value);
 }
 
-type AiAccess = "context" | "restricted" | "none";
-const AI_ACCESS = ["context", "restricted", "none"];
-
-/** A note's ai_access. An unrecognized value counts as restricted, so a typo never widens access. */
-function aiAccessFor(content: string): AiAccess | null {
-  const data = readFrontmatter(content);
-  if (data) {
-    const value = data.ai_access;
-    if (value === undefined || value === null || value === "") return null;
-    return AI_ACCESS.includes(String(value)) ? value as AiAccess : "restricted";
-  }
-  // Frontmatter that is not valid YAML still honors a recognizable ai_access line.
-  const match = frontmatterBlock(content).match(/^ai_access:\s*["']?([A-Za-z]+)["']?\s*(?:#.*)?$/m);
-  if (!match) return null;
-  return AI_ACCESS.includes(match[1]!) ? match[1] as AiAccess : "restricted";
-}
-
-function noteTitle(content: string, path: string): string {
-  return content.match(/^#\s+(.+?)\s*#*\s*$/m)?.[1] ?? basename(path, extname(path));
-}
-
 /** The route that holds daily notes: the one typed `daily`, or else the only route that keeps one note per day. */
 function dailyRouteOf(vault: VaultConfig): [string, RouteConfig] | undefined {
   const entries = Object.entries(vault.routes);
@@ -282,12 +264,6 @@ function assertReadable(content: string, includeRestricted: boolean): void {
   const access = aiAccessFor(content);
   if (access === "none") throw new Error("This note is excluded from AI access.");
   if (access === "restricted" && !includeRestricted) throw new Error("This note requires explicit restricted access.");
-}
-
-function isInside(root: string, candidate: string): boolean {
-  const resolvedRoot = resolve(root);
-  const resolvedCandidate = resolve(candidate);
-  return resolvedCandidate === resolvedRoot || resolvedCandidate.startsWith(`${resolvedRoot}${sep}`);
 }
 
 async function readReceipt(path: string): Promise<Receipt | null> {
@@ -310,39 +286,6 @@ function bumpUpdated(content: string, today: string): string {
   return content;
 }
 
-
-export function resolveMarkdownPath(root: string, relativePath: string): string {
-  if (isAbsolute(relativePath)) throw new Error("Absolute note paths are not allowed.");
-  const candidate = resolve(root, relativePath);
-  if (!isInside(root, candidate)) throw new Error("Path escapes the configured vault root.");
-  if (extname(candidate).toLowerCase() !== ".md") throw new Error("Only Markdown notes are allowed.");
-  // The owner chooses the root; no descendant may redirect an agent through a symlink or junction.
-  let current = resolve(root);
-  for (const part of relative(current, candidate).split(sep)) {
-    current = join(current, part);
-    try {
-      if (lstatSync(current).isSymbolicLink()) throw new Error("Symbolic links and junctions are not allowed in note paths.");
-    } catch (error: unknown) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") break;
-      throw error;
-    }
-  }
-  return candidate;
-}
-
-async function markdownFiles(root: string): Promise<string[]> {
-  const output: string[] = [];
-  const walk = async (dir: string): Promise<void> => {
-    for (const entry of await readdir(dir, { withFileTypes: true })) {
-      if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) await walk(full);
-      else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) output.push(full);
-    }
-  };
-  await walk(root);
-  return output;
-}
 
 /**
  * Read `KEY=value` lines from a `.env` file beside the config into `process.env`, without overriding
@@ -437,14 +380,6 @@ export class LifeMentor {
     return { vaultId, path: relative(vault.path, absolute).replaceAll("\\", "/"), content, sha256: sha256(content) };
   }
 
-  /** Markdown notes in a vault, minus its ignored folders, with vault-relative paths. */
-  private async notes(vault: VaultConfig): Promise<Array<{ file: string; path: string }>> {
-    const ignored = (vault.ignore ?? ["_templates"]).map((folder) => `${folder.replace(/^\/+|\/+$/g, "")}/`);
-    return (await markdownFiles(vault.path))
-      .map((file) => ({ file, path: relative(vault.path, file).replaceAll("\\", "/") }))
-      .filter(({ path }) => !ignored.some((prefix) => path.startsWith(prefix)));
-  }
-
   /**
    * Find the notes that answer a query, best match first, with up to three lines from each. Every term must appear
    * in the note, in any order; when no note has them all, the closest ones are returned and marked `partial`.
@@ -455,7 +390,7 @@ export class LifeMentor {
     if (terms === 0) throw new Error("Search query cannot be empty.");
     const candidates: Array<Candidate & { vaultId: string }> = [];
     for (const vault of vaultId ? [this.vault(vaultId)] : this.config.vaults) {
-      for (const { file, path } of await this.notes(vault)) {
+      for (const { file, path } of await vaultNotes(vault)) {
         const content = await readFile(file, "utf8");
         const access = aiAccessFor(content);
         if (access === "none" || (access === "restricted" && !includeRestricted)) continue;
@@ -598,7 +533,7 @@ export class LifeMentor {
     const limit = Math.min(Math.max(filter.limit ?? 50, 1), 200);
     const folder = filter.folder ? `${filter.folder.replace(/^\/+|\/+$/g, "")}/` : undefined;
     const notes: Array<{ path: string; title: string; frontmatter: Record<string, unknown>; sha256: string }> = [];
-    for (const { file, path } of await this.notes(vault)) {
+    for (const { file, path } of await vaultNotes(vault)) {
       if (folder && !path.startsWith(folder)) continue;
       const content = await readFile(file, "utf8");
       const access = aiAccessFor(content);
@@ -628,7 +563,7 @@ export class LifeMentor {
     for (const vault of vaults) {
       const files = filter.path
         ? [{ file: resolveMarkdownPath(vault.path, filter.path), path: relative(vault.path, resolveMarkdownPath(vault.path, filter.path)).replaceAll("\\", "/") }]
-        : await this.notes(vault);
+        : await vaultNotes(vault);
       for (const { file, path } of files) {
         const content = await readFile(file, "utf8");
         const access = aiAccessFor(content);

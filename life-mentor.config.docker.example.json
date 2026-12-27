@@ -8,6 +8,7 @@
       "kind": "personal",
       "path": "/vaults/personal",
       "mode": "read-write",
+      "history": "git",
       "routes": {
         "session": {
           "folder": "sessions",

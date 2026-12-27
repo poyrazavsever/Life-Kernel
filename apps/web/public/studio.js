@@ -1,81 +1,42 @@
-import { ANIMATIONS, CATEGORIES, COLORED, COLORS, compose, DEFAULT_LOOK, HAIR_COLORS, normalizeLook, paint, SKINS } from "./companion.js";
-import { sampleSpeech, STRINGS } from "./strings.js";
+import { CATEGORIES, COLORED, COLORS, compose, DEFAULT_LOOK, HAIR_COLORS, normalizeLook, paint, SKINS } from "./companion.js";
+import { button, call, door as signInDoor, el, explain, language, play, text, toggleLanguage } from "./shared.js";
+import { sampleSpeech } from "./strings.js";
 
 const SLIDERS = ["warmth", "directness", "humor", "talkativeness", "accountability", "outlook"];
 const PURPOSES = ["life", "goals", "career", "learning"];
 /** The part of the drawing a thumbnail shows for each category. */
 const CROPS = { hair: [0, 7, 48, 36], headwear: [0, 7, 48, 36], face: [4, 18, 40, 26], top: [4, 36, 40, 26], bottom: [4, 50, 40, 22], accessory: [0, 34, 48, 34] };
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const app = document.getElementById("app");
 
-const stored = (() => { try { return localStorage.getItem("language"); } catch { return null; } })();
 const state = {
-  language: stored === "tr" || stored === "en" ? stored : navigator.language.toLowerCase().startsWith("tr") ? "tr" : "en",
   catalog: null, server: null, name: "", look: { ...DEFAULT_LOOK }, settings: {}, purposes: [], tab: "look", category: "hair", move: "idle", dirty: false, saving: false, status: "", failed: false, requestId: null
 };
-const text = () => STRINGS[state.language];
-
-/** Build an element: attributes, `on…` handlers, and children. Text is always set as text, never as HTML. */
-function el(tag, attributes = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attributes)) {
-    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-    else if (key === "style") for (const [name, setting] of Object.entries(value)) node.style.setProperty(name, setting);
-    else if (value !== false && value !== null && value !== undefined) node.setAttribute(key, value === true ? "" : value);
-  }
-  node.append(...children.flat().filter((child) => child !== null && child !== undefined));
-  return node;
-}
-const button = (label, onclick, attributes = {}) => el("button", { type: "button", class: "button", onclick, ...attributes }, el("span", {}, label));
-
-async function call(method, path, body) {
-  let response;
-  try {
-    response = await fetch(`/web/${path}`, { method, headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
-  } catch { throw Object.assign(new Error("offline"), { code: "offline" }); }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.message ?? "failed"), { code: data.error ?? "failed" });
-  return data;
-}
-const explain = (error) => text().errors[error.code] ?? text().errors.failed;
-
 // ---- the moving companion ----
 
-let timer;
 function animate() {
-  clearTimeout(timer);
   const canvas = document.querySelector(".figure canvas");
-  if (!canvas || !state.catalog) return;
-  const frames = ANIMATIONS[state.move];
-  let index = 0;
-  const step = () => {
-    const frame = frames[index % frames.length];
-    paint(canvas, compose(state.catalog, state.look, frame));
-    index += 1;
-    if (!calm.matches && canvas.isConnected) timer = setTimeout(step, frame.ms);
-  };
-  step();
+  if (canvas && state.catalog) play(canvas, state.catalog, state.look, state.move);
 }
 
 /** Talk for a moment, then go back to what the companion was doing. */
 let quiet;
 function speak() {
   const bubble = document.querySelector(".bubble");
-  if (bubble) bubble.textContent = sampleSpeech(state.language, state.settings);
+  if (bubble) bubble.textContent = sampleSpeech(language(), state.settings);
   clearTimeout(quiet);
   if (state.move !== "talk") { state.move = "talk"; animate(); }
   quiet = setTimeout(() => { state.move = "idle"; animate(); }, 1800);
 }
 
-function stage(moves = true) {
-  const talking = moves && state.tab === "personality";
+function stage() {
+  const talking = state.tab === "personality";
   return el("section", { class: `stage${talking ? " speaking" : ""}`, "aria-label": state.name || text().title },
-    talking ? el("p", { class: "bubble", "aria-live": "polite" }, sampleSpeech(state.language, state.settings)) : null,
+    talking ? el("p", { class: "bubble", "aria-live": "polite" }, sampleSpeech(language(), state.settings)) : null,
     el("div", { class: "figure" }, el("canvas", { width: 48, height: 72, "aria-hidden": "true" })),
-    moves ? el("div", { class: "moves" }, Object.entries(text().moves).map(([id, label]) => el("button", {
+    el("div", { class: "moves" }, Object.entries(text().moves).map(([id, label]) => el("button", {
       type: "button", class: "move", "aria-pressed": String(state.move === id),
       onclick: (event) => { state.move = id; for (const other of event.target.parentNode.children) other.setAttribute("aria-pressed", String(other === event.target)); animate(); }
-    }, label))) : null);
+    }, label))));
 }
 
 // ---- changing things ----
@@ -167,7 +128,7 @@ function lookPanel() {
       el("label", { class: "field" }, text().name, el("input", { value: state.name, maxlength: 40, placeholder: text().namePlaceholder, autocomplete: "off", oninput: (event) => { state.name = event.target.value; changed(false); } })),
       swatches(text().skin, "skin", SKINS)),
     el("div", { class: "kinds", role: "tablist" }, CATEGORIES.map((id) => el("button", { type: "button", role: "tab", class: "kind", "data-focus": `kind-${id}`, "aria-selected": String(id === category), onclick: () => { state.category = id; draw(); } }, text().categories[id]))),
-    radios(text().categories[category], "parts", [...(optional ? [choice("none", text().none)] : []), ...Object.entries(parts).map(([id, part]) => choice(id, part.name[state.language]))]),
+    radios(text().categories[category], "parts", [...(optional ? [choice("none", text().none)] : []), ...Object.entries(parts).map(([id, part]) => choice(id, part.name[language()]))]),
     category === "hair" || (category === "face" && state.look.face === "beard") ? swatches(text().color, "hair_color", HAIR_COLORS) : chosen?.color ? swatches(text().color, `${category}_color`, COLORS) : null,
     el("div", { class: "tools" },
       el("button", { type: "button", class: "link", "data-focus": "shuffle", onclick: shuffle }, text().shuffle),
@@ -212,21 +173,16 @@ function drawFoot() {
     button(text().save, save, { class: "button primary", "data-focus": "save", disabled: state.saving || !state.dirty }));
 }
 
-function setLanguage() {
-  state.language = state.language === "tr" ? "en" : "tr";
-  state.status = "";
-  try { localStorage.setItem("language", state.language); } catch { /* private mode: the choice lasts until reload */ }
-}
-
 function draw() {
-  document.documentElement.lang = state.language;
+  document.documentElement.lang = language();
   document.title = `${text().title} · Life Mentor Agent`;
   const focus = document.activeElement?.dataset?.focus, scroll = document.querySelector(".body")?.scrollTop ?? 0;
   const panels = { look: lookPanel, personality: personalityPanel, purpose: purposePanel };
   app.replaceChildren(el("div", { class: "studio" }, stage(), el("section", { class: "panel" },
     el("header", { class: "bar" },
       el("h1", {}, text().title),
-      el("button", { type: "button", class: "link", "data-focus": "language", onclick: () => { setLanguage(); draw(); } }, text().language),
+      el("a", { class: "link", href: "/room/" }, text().toRoom),
+      el("button", { type: "button", class: "link", "data-focus": "language", onclick: () => { toggleLanguage(); state.status = ""; draw(); } }, text().language),
       el("button", { type: "button", class: "link", onclick: async () => { await call("POST", "logout").catch(() => {}); state.server = null; state.dirty = false; door(); } }, text().signOut)),
     el("div", { class: "tabs", role: "tablist" }, Object.entries(text().steps).map(([id, label]) => el("button", { type: "button", role: "tab", class: "tab", "data-focus": `tab-${id}`, "aria-selected": String(state.tab === id), onclick: () => { clearTimeout(quiet); state.tab = id; state.move = "idle"; draw(); document.querySelector(".body").scrollTop = 0; } }, label))),
     el("div", { class: "body" }, panels[state.tab]()),
@@ -238,28 +194,13 @@ function draw() {
 }
 
 function door(message = "") {
-  document.documentElement.lang = state.language;
-  document.title = `${text().signInTitle} · Life Mentor Agent`;
   state.move = "idle";
-  const error = el("p", { class: "error", role: "alert" }, message);
-  const input = el("input", { type: "password", name: "secret", required: true, autocomplete: "current-password" });
-  const submit = el("button", { type: "submit", class: "button primary" }, el("span", {}, text().signIn));
-  app.replaceChildren(el("div", { class: "door" }, stage(false), el("form", { onsubmit: async (event) => {
-    event.preventDefault();
-    submit.disabled = true;
-    try {
-      await call("POST", "login", { secret: input.value });
-      const server = await call("GET", "companion");
-      // Signing back in after a timeout keeps what was being edited.
-      if (state.dirty && state.server) Object.assign(state, { status: "" }); else adopt(server);
-      draw();
-    } catch (failure) { error.textContent = explain(failure); submit.disabled = false; input.select(); }
-  } },
-    el("h1", {}, text().signInTitle), el("p", {}, text().signInHelp),
-    el("label", { class: "field" }, text().secret, input), error,
-    el("div", { class: "row" }, submit, el("button", { type: "button", class: "link", onclick: () => { setLanguage(); door(); } }, text().language)))));
-  input.focus();
-  animate();
+  signInDoor({ app, catalog: state.catalog, look: state.look, message, signedIn: async () => {
+    const server = await call("GET", "companion");
+    // Signing back in after a timeout keeps what was being edited.
+    if (state.dirty && state.server) state.status = ""; else adopt(server);
+    draw();
+  } });
 }
 
 addEventListener("beforeunload", (event) => { if (state.dirty) event.preventDefault(); });

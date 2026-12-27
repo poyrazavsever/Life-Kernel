@@ -1,10 +1,12 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
+import express from "express";
 import { describe, expect, it } from "vitest";
+import { startHistory } from "@life-mentor/core";
 import { createHttpApp, type HttpAppOptions } from "./app.js";
 import { session } from "./testkit.js";
-import { LOOK_FIELDS } from "./web.js";
+import { LOOK_FIELDS, mountWeb } from "./web.js";
 
 const token = "static-token-for-the-web-tests";
 const ownerSecret = "owner-secret-for-the-web-tests";
@@ -34,7 +36,7 @@ describe("web sign-in", () => {
   it("serves the pages to anyone but no data without a session", async () => {
     const s = await studio();
     try {
-      expect((await s.send("GET", "/")).headers.get("location")).toBe("/studio/");
+      expect((await s.send("GET", "/")).headers.get("location")).toBe("/room/");
       const page = await s.send("GET", "/studio/");
       expect(page.status).toBe(200);
       expect(page.headers.get("content-security-policy")).toContain("default-src 'none'");
@@ -129,5 +131,83 @@ describe("companion studio", () => {
       const config = JSON.parse(await readFile(new URL(file, repo), "utf8"));
       expect(config.vaults[0].routes.companion.fields).toEqual(expect.arrayContaining([...LOOK_FIELDS]));
     }
+  });
+});
+
+describe("library room", () => {
+  const secretNote = "---\nid: s\ntype: note\nstatus: active\narea: life\nprivacy: private\nai_access: none\n---\n\n# Sealed letter\n\nneedle in the letter\n";
+
+  it("shows closed notes to the signed-in owner only", async () => {
+    const s = await studio();
+    try {
+      await writeFile(join(s.root, "personal/state/Letter.md"), secretNote, "utf8");
+      const asks: Array<[string, unknown]> = [["library", {}], ["note", { path: "state/Letter.md" }], ["search", { query: "needle" }], ["changes", {}], ["change", { requestId: "12345678" }], ["undo", { requestId: "12345678" }]];
+      for (const [path, body] of asks) {
+        expect((await s.send("POST", `/web/${path}`, body)).status, path).toBe(401);
+        expect((await s.send("POST", `/web/${path}`, body, { authorization: `Bearer ${token}` })).status, path).toBe(401);
+      }
+      const { cookie } = await s.signIn();
+      const ask = async (path: string, body: unknown) => { const response = await s.send("POST", `/web/${path}`, body, { cookie }); return { status: response.status, body: await response.json() }; };
+      const { body: room } = await ask("library", {});
+      expect(room.books).toContainEqual(expect.objectContaining({ path: "state/Letter.md", locked: "none" }));
+      expect(room).toMatchObject({ vault: "personal", companion: { name: "" }, now: expect.any(String) });
+      expect((await ask("library", { version: room.version, quiet: true })).body.books).toBeUndefined();
+      expect((await ask("note", { path: "state/Letter.md" })).body).toMatchObject({ locked: "none", body: expect.stringContaining("needle") });
+      expect((await ask("search", { query: "needle" })).body).toMatchObject([{ path: "state/Letter.md", locked: "none" }]);
+      expect((await ask("note", { path: "state/Nothing.md" })).status).toBe(404);
+      expect((await ask("note", { path: "../life-mentor.config.json" })).status).toBe(400);
+      expect((await ask("library", { vault: "nobody" })).status).toBe(404);
+
+      // The same text stays closed on every agent path.
+      const agent = { authorization: `Bearer ${token}` };
+      const found = await fetch(`${s.base}/v1/search`, { method: "POST", headers: { "content-type": "application/json", ...agent }, body: JSON.stringify({ query: "needle", includeRestricted: true }) });
+      expect(await found.json()).toEqual([]);
+    } finally { await s.close(); }
+  });
+
+  it("undoes a change for the owner once, and says no when the note moved on", async () => {
+    const s = await studio();
+    try {
+      const vault = join(s.root, "personal");
+      expect(await startHistory(vault)).toBe(true);
+      s.kernel.config.vaults[0]!.history = "git";
+      const write = async (requestId: string, body: string) => {
+        const note = await s.kernel.readNote("personal", "state/Current State.md");
+        const section = /^## (.+)$/m.exec(note.content)![1]!;
+        await s.kernel.applyWrite({ requestId, vaultId: "personal", operation: "update_section", route: "state", targetPath: note.path, section, expectedSha256: note.sha256, body, source: "test", sourceDate: "2026-10-01" });
+      };
+      await write("room-undo-0001", "Alpha.");
+      await write("room-undo-0002", "Beta.");
+      const { cookie } = await s.signIn();
+      const undo = (requestId: string, headers = {}) => s.send("POST", "/web/undo", { requestId }, { cookie, ...headers });
+      expect((await undo("room-undo-0002", { origin: "https://evil.example" })).status).toBe(403);
+      expect((await undo("room-undo-0001")).status).toBe(409);
+      const done = await undo("room-undo-0002");
+      expect(done.status).toBe(200);
+      expect(await done.json()).toMatchObject({ undone: true, undoable: false });
+      expect(await readFile(join(vault, "state/Current State.md"), "utf8")).toContain("Alpha.");
+      expect((await undo("room-undo-0002")).status).toBe(409);
+      expect((await undo("room-undo-9999")).status).toBe(404);
+    } finally { await s.close(); }
+  });
+});
+
+describe("web session", () => {
+  it("ends after half a day without use, even while a forgotten tab keeps refreshing", async () => {
+    let now = Date.parse("2026-10-01T08:00:00Z");
+    const { kernel } = await session();
+    const app = express();
+    app.use(express.json());
+    mountWeb(app, kernel, { secret: token, now: () => now });
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once("listening", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const post = (path: string, body: unknown, cookie = "") => fetch(`${base}/web/${path}`, { method: "POST", headers: { "content-type": "application/json", origin: base, cookie }, body: JSON.stringify(body) });
+    try {
+      const cookie = (await post("login", { secret: token })).headers.get("set-cookie")!.split(";")[0]!;
+      for (let hour = 0; hour < 12; hour += 1) { now += 3_600_000; expect((await post("library", { quiet: true }, cookie)).status).toBe(200); }
+      now += 1000;
+      expect((await post("library", { quiet: true }, cookie)).status).toBe(401);
+    } finally { await new Promise((resolve) => server.close(resolve)); }
   });
 });

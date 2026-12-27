@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { briefAgenda, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, sendTestNotification, setFrontmatter, skipRitual, snoozeRitual, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultMetaDir, type RitualId } from "@life-mentor/core";
+import { briefAgenda, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, sendTestNotification, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultMetaDir, type RitualId } from "@life-mentor/core";
 import { CLIENTS, connectSnippet, isClient } from "./connect.js";
 import { addLayoutRoutes } from "./routes.js";
 import { checkRemote } from "./remote-check.js";
@@ -37,6 +37,7 @@ async function main() {
     if (template !== "personal" && (lang !== "en" || purposes.length > 0)) throw new Error("--lang tr and --purpose are for the personal template.");
     if (existingLocale && existingLocale !== lang) throw new Error(`${target} already holds a vault in ${existingLocale}; use another folder for ${lang}.`);
     await mkdir(target, { recursive: true });
+    const fresh = (await readdir(target)).length === 0;
     // A vault from before the rename keeps its own marker folder, so its layout version stays true.
     const skipMeta = vaultMetaDir(target) !== VAULT_META_DIR;
     await cp(resolve(here, "../../../templates", template === "personal" ? starterFolder(lang) : `${template}-vault`), target, { recursive: true, errorOnExist: false, force: false, filter: (source) => !(skipMeta && basename(source) === VAULT_META_DIR) });
@@ -44,7 +45,9 @@ async function main() {
       const method = resolve(target, "system/Method.md");
       await writeFile(method, setFrontmatter(await readFile(method, "utf8"), { purposes }), "utf8");
     }
-    output({ ok: true, target, template, ...(template === "personal" ? { lang, purposes } : {}), config: await registerVault(target, template, id, lang) });
+    // A new vault keeps its history, which is what makes "undo" possible. A folder that already held files is left as it was.
+    const history = fresh && !args.includes("--no-history") && await startHistory(target);
+    output({ ok: true, target, template, history, ...(template === "personal" ? { lang, purposes } : {}), config: await registerVault(target, template, id, lang, history) });
     return;
   }
   if (command === "connect") {
@@ -201,11 +204,11 @@ type ConfigFile = { timezone?: string; vaults: Array<{ id: string; kind: string;
  * Add the new vault to the config, or write a config if none exists (from the example for a personal
  * vault). An existing vault with the same ID or path is left alone. Returns what happened.
  */
-async function registerVault(vault: string, template: Template, id: string, lang: string) {
+async function registerVault(vault: string, template: Template, id: string, lang: string, history: boolean) {
   const path = resolve(configPath);
   const example = JSON.parse(await readFile(resolve(here, "../../../life-mentor.config.example.json"), "utf8")) as ConfigFile;
   const routes = template === "personal" ? example.vaults[0]!.routes : JSON.parse(await readFile(resolve(vault, vaultMetaDir(vault), "routes.json"), "utf8")) as Record<string, unknown>;
-  const entry = { id, kind: template, path: `./${relative(dirname(path), vault).replaceAll("\\", "/")}`, mode: "read-write", routes };
+  const entry = { id, kind: template, path: `./${relative(dirname(path), vault).replaceAll("\\", "/")}`, mode: "read-write", ...(history ? { history: "git" } : {}), routes };
   let existing: ConfigFile | null = null;
   try { existing = JSON.parse(await readFile(path, "utf8")) as ConfigFile; } catch (error: unknown) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;

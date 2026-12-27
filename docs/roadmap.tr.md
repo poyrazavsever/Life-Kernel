@@ -1,6 +1,6 @@
 # v2 planı: piksel yoldaş ve yaşayan kütüphane
 
-Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0, 1 ve 2 tamamlandı, sırada Faz 3 var (2026-12-27).
+Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0, 1, 2 ve 3 tamamlandı, sırada Faz 4 var (2026-12-27).
 
 ## Ürün
 
@@ -89,6 +89,8 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 - "Neyi değiştirdi?" görünümü ve geri alma.
 - Yeni not yazılınca karakterin kitabı rafa koyması; gün ışığı, toplantı zamanı işareti.
 - **Bitti sayılır:** 1.000 notluk vault telefonda akıcı, agent'a kapalı notlar yalnızca sahibine kilitli görünüyor.
+- **Yapıldı:** oda `/room` adresinde ve sunucunun ana sayfası. Sayfa kodu `apps/web/public/room.js` ve `library.js`, sahibin okuma yolu `packages/core/src/library.ts` içinde. `init` yeni vault'un geçmişini Git ile tutar.
+- **Henüz denenmedi:** gerçek bir telefon ve Docker imajı. 1.000 not, telefon boyutundaki tarayıcı penceresinde denendi.
 
 ### Faz 4: Odadaki agent
 - Claude Code ve Codex çalıştırıcısı, odada akan sohbet, kaldığı yerden devam.
