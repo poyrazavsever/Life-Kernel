@@ -1,4 +1,6 @@
-import { checkAgent, defaultConfigPath, LifeMentor, loadConfig, loadEnvBeside, pollTelegram, tick } from "@life-mentor/core";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { Backups, checkAgent, replaceFile, defaultConfigPath, LifeMentor, loadConfig, loadEnvBeside, pollTelegram, tick } from "@life-mentor/core";
 import { RoomAgent } from "./agent/room.js";
 import { createHttpApp } from "./app.js";
 import { validatePublicUrl } from "./oauth.js";
@@ -59,4 +61,11 @@ if (process.env.LIFE_MENTOR_SCHEDULER === "on") {
     void listen();
   }
 }
-app.listen(port, host, () => process.stderr.write(`Life Mentor Agent listening on http://${host}:${port}${publicUrl ? ` (OAuth issuer ${publicUrl})` : ""}\n`));
+// Vaults with a backup are committed and pushed every few minutes.
+new Backups(kernel).start((message) => process.stderr.write(`Backup failed: ${message}\n`));
+
+app.listen(port, host, (error?: Error) => {
+  if (error) { process.stderr.write(`The server could not start: ${error.message}\n`); process.exit(1); }
+  void mkdir(kernel.config.stateDir, { recursive: true }).then(() => replaceFile(join(kernel.config.stateDir, "server.json"), `${JSON.stringify({ pid: process.pid, port })}\n`)).catch(() => undefined);
+  process.stderr.write(`Life Mentor Agent listening on http://${host}:${port}${publicUrl ? ` (OAuth issuer ${publicUrl})` : ""}\n`);
+});

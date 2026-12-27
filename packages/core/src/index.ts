@@ -27,6 +27,7 @@ export { periodKey, periodRange, PERIODS, type Period } from "./periods.js";
 export { parseTasks, type Task, type TaskPriority, type TaskStatus } from "./tasks.js";
 export { readFrontmatter, setFrontmatter, type FieldValue } from "./frontmatter.js";
 export { startHistory } from "./history.js";
+export { BACKUP_SETTINGS, BackupError, backupKey, Backups, parseRemote, restoreBackup, type BackupProblem, type BackupView, type Remote, type RestoredSettings } from "./backup.js";
 export { AgentSchema, agentEnv, checkAgent, RUNNER_NAMES, RUNNERS, type AgentCheck, type AgentConfig, type Runner } from "./agent.js";
 export { diffLines, type DiffLine } from "./diff.js";
 export { replaceFile } from "./files.js";
@@ -41,14 +42,14 @@ export { capture, inboxItems, type CaptureResult, type InboxNote } from "./captu
 export { actionLink, actionSecret, verifyAction, NUDGE_ACTIONS, type NudgeAction } from "./actions.js";
 export { COMPANION_NOTE, PURPOSES, readCompanion, readPurposes, SLIDERS, type Companion, type Purpose, type Slider } from "./companion.js";
 export { TURKISH_HEADINGS } from "./headings.js";
-export { currentScopes, defaultConfigPath, VAULT_META_DIR, vaultLocale, vaultMetaDir } from "./legacy.js";
+export { currentScopes, defaultConfigPath, defaultStateDir, VAULT_META_DIR, vaultLocale, vaultMetaDir } from "./legacy.js";
 export { LINK_TOOLS, type LinkTool, type SessionReport } from "./link-client.js";
 export { LinkError, SessionLinks, type LinkView, type ReportResult } from "./links.js";
 export { pollTelegram, telegramChats } from "./telegram.js";
 export { formatRituals, formatToday, todaySummary, type TodaySummary } from "./today.js";
 export { RITUAL_FIELDS, RITUAL_IDS, type QuietHours, type RitualId, type RitualState, type RitualStatus } from "./rituals.js";
 export { ChannelSchema, createChannel, desktopCommand, type Channel, type ChannelConfig, type ChannelDeps, type NudgeMessage } from "./channels.js";
-export { applyNudgeAction, performLinkedAction, decideNudges, loadNudgeState, notificationsVault, NotificationsSchema, nudgeMessage, pauseNudges, sendTestNotification, skipRitual, snoozeRitual, tick, type NotificationsConfig, type NudgeState, type TickResult } from "./nudges.js";
+export { applyNudgeAction, performLinkedAction, decideNudges, loadNudgeState, notificationsVault, NotificationsSchema, nudgeMessage, pauseNudges, sendNotice, sendTestNotification, skipRitual, snoozeRitual, tick, type NotificationsConfig, type NudgeState, type TickResult } from "./nudges.js";
 
 /** Keys no route may change: identity, provenance, and access. Lowering ai_access stays a human action. */
 export const PROTECTED_FIELDS = ["id", "type", "created", "updated", "source", "source_date", "privacy", "ai_access"] as const;
@@ -860,7 +861,8 @@ export class LifeMentor {
     }
   }
 
-  private withVaultLock<T>(vaultId: string, work: () => Promise<T>): Promise<T> {
+  /** Run work while no write to the vault is under way, in this process or another. */
+  withVaultLock<T>(vaultId: string, work: () => Promise<T>): Promise<T> {
     return withFileLock(join(this.config.stateDir, "locks", `${vaultId}.lock`), `Vault ${vaultId} is busy with another write; try again.`, work);
   }
 

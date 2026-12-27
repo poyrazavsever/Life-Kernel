@@ -30,6 +30,7 @@ services:
       LIFE_MENTOR_CAPTURE_TOKEN: ${LIFE_MENTOR_CAPTURE_TOKEN:-${LIFEKERNEL_CAPTURE_TOKEN:-}}
       LIFE_MENTOR_ACTION_SECRET: ${LIFE_MENTOR_ACTION_SECRET:-${LIFEKERNEL_ACTION_SECRET:-}}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LIFE_MENTOR_AGENT_API_KEY: ${LIFE_MENTOR_AGENT_API_KEY:-}
     volumes:
       - ${LIFE_MENTOR_CONFIG_FILE:-./life-mentor.config.json}:/config/life-mentor.config.json:ro
       - ./vaults:/vaults

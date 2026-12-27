@@ -1,6 +1,6 @@
 # v2 planı: piksel yoldaş ve yaşayan kütüphane
 
-Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0, 1, 2, 3, 4 ve 5 tamamlandı, sırada Faz 6 var (2026-12-27).
+Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0, 1, 2, 3, 4, 5 ve 6 tamamlandı, sırada Faz 7 var (2026-12-28).
 
 ## Ürün
 
@@ -99,7 +99,7 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 - Arka planda düzenleme ve onay bekleyenler listesi; günlük kullanım sınırı.
 - **Bitti sayılır:** sıfırdan kurulan sistemde tanışma ve ilk daily yalnızca web'den tamamlanıyor; kötü niyetli not testi geçiyor.
 - **Yapıldı:** çalıştırıcı, özel MCP kapısı ve sohbet `apps/mcp/src/agent` içinde, onay listesi `packages/core/src/pending.ts` içinde, sohbet ekranı `apps/web/public/talk.js` içinde. Yeni Türkçe bir vault'ta tanışma, ilk daily, kötü niyetli not ve arka plan düzenlemesi Codex ile gerçekten denendi.
-- **Henüz denenmedi:** Claude Code ile gerçek bir konuşma (yalnızca başlangıcı ve araç listesi denendi, cevaplar taklit programla test edildi), haftalık ve daha uzun toplantılar, gerçek telefon ve gerçek bildirim. Docker imajında agent programı yok; Faz 6'da çözülecek.
+- **Henüz denenmedi:** Claude Code ile gerçek bir konuşma (yalnızca başlangıcı ve araç listesi denendi, cevaplar taklit programla test edildi), haftalık ve daha uzun toplantılar, gerçek telefon ve gerçek bildirim. Docker imajına agent programı Faz 6'dan beri kurulabiliyor.
 
 ### Faz 5: Diğer oturumlardan hafıza
 - Cihaz ve proje başına bağlantı anahtarı, tek komutla bağlama.
@@ -113,6 +113,8 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 - Bilgisayar ve sunucu için tek komutluk kurulum, açılışta otomatik başlama, güncelleme, sağlık kontrolü.
 - GitHub yedeği: bağlama, düzenli push, geri yükleme. Uzak repoda çakışma olursa üzerine yazmaz, kullanıcıya sorar.
 - **Bitti sayılır:** yeniden başlatmadan sonra her şey ayakta; boş bir makine yalnızca yedekten geri kurulabiliyor.
+- **Yapıldı:** kurulum `install.sh` ve `install.ps1`, `setup`, `service`, `status` ve `update` komutları `apps/cli/src` içinde; yedek `packages/core/src/backup.ts` ve `apps/web/public/backup.js` içinde; kullanım `docs/backup.md` içinde. Docker imajına agent programını sahibi kuruyor. Kapsayıcı içinde systemd çalıştıran boş Linux makinelerinde denendi: tek komutla kurulum, çökme ve yeniden başlatma sonrası açılış, SSH ile yedek, ikinci boş makinenin yalnızca yedekten kurulması, iki tarafta değişen notun sorulması, güncelleme ve bozuk sürümden geri dönüş.
+- **Henüz denenmedi:** gerçek bir GitHub reposu (yalnızca GitHub'ın SSH kapısına kadar gidildi), macOS ve Windows'ta açılışta başlama, `install.ps1`, fiziksel bir sunucu, Docker'da agent ile gerçek bir konuşma.
 
 ### Faz 7: Uçtan uca test ve lansman
 - Sıfırdan tam akış: gerçek kullanıcı testi, bulunan sorunların düzeltilmesi.

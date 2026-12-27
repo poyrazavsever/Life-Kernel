@@ -49,7 +49,14 @@ flowchart LR
 
 The [quick-start guide](docs/quickstart.md) walks through both paths: five minutes on your computer for Claude Desktop, Claude Code, Codex, and other desktop clients, or about thirty minutes to reach Claude.ai or ChatGPT, and then what the first conversation and each day look like. The short version, on your computer:
 
-Requirements: Node.js 22+ and npm.
+Requirements: Node.js 22+ and Git. On macOS or Linux (for Windows, see the guide):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh
+```
+
+It asks a few questions, starts the server now and whenever the machine starts, and shows the address of your library. `life-mentor status` checks it, `life-mentor update` updates it, and `life-mentor backup connect` keeps a copy in a private GitHub repository. To do the steps by hand instead:
+
 ```bash
 git clone https://github.com/poyrazavsever/life-mentor-agent.git
 cd life-mentor-agent
@@ -114,6 +121,7 @@ Life Mentor Agent itself sends nothing anywhere unless you turn a feature on:
 
 - **Your AI client.** Whatever you discuss with Claude, ChatGPT, or Codex, and every note the agent fetches to answer you, goes to that provider. Life Mentor Agent does not prevent this; it controls which notes an agent can fetch (`ai_access: none` notes are never returned, `restricted` ones only on explicit request) and which vaults a connection can see.
 - **Reminders.** With the default `minimal` content, a reminder carries only a ritual's name. The `agenda` content adds counts and one line from your plan, which goes to the channel's provider (ntfy.sh, Telegram, or your mail server). Use a self-hosted ntfy server if that matters.
+- **Backup** (off by default). The notes and their history go to the private repository you connect, unencrypted; secrets do not. See [backup](docs/backup.md).
 - **Prepared briefs** (off by default). The ritual's agenda goes to the Claude API under your own key.
 
 See [Ritual reminders](docs/notifications.md#what-is-sent-where) and the [security model](docs/security-model.md).
@@ -128,6 +136,7 @@ See [Ritual reminders](docs/notifications.md#what-is-sent-where) and the [securi
 - [Self-hosting](docs/self-hosting.md)
 - [Upgrading from Life Kernel](docs/upgrading.md)
 - [Memory from your other sessions](docs/connections.md)
+- [Backup and a new machine](docs/backup.md)
 - [Remote mode for ChatGPT and Claude.ai](docs/remote.md)
 - [Security model](docs/security-model.md)
 - [Skills](docs/skills.md)

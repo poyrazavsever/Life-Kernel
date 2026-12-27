@@ -52,7 +52,8 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
   if (oauth) app.set("trust proxy", 1);
   app.use(express.json({ limit: "1mb" }));
 
-  app.get("/health", (_req, res) => res.json({ ok: true, service: "life-mentor", version: VERSION }));
+  const startedAt = new Date().toISOString();
+  app.get("/health", (_req, res) => res.json({ ok: true, service: "life-mentor", version: VERSION, startedAt }));
 
   // The web studio, behind the owner's own sign-in: the owner secret, or on a local install the API token.
   mountWeb(app, kernel, { secret: oauth?.ownerSecret ?? token!, attempts, ...(options.agent ? { agent: options.agent } : {}), ...(oauth ? { publicUrl: oauth.publicUrl } : {}) });

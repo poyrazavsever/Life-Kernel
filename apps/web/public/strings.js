@@ -41,6 +41,18 @@ export const STRINGS = {
       areas: { life: "Life", projects: "Projects", learning: "Learning", finance: "Finance", system: "How this works", work: "Work", health: "Health", career: "Career" },
       statuses: { active: "active", done: "done", archived: "archived", planned: "planned", proposed: "proposed", accepted: "accepted", new: "new", inbox: "inbox", dropped: "dropped", paused: "paused", processed: "processed", superseded: "replaced" }
     },
+    backup: {
+      title: "Backup", off: "Your notes are only on this machine. A private GitHub repository can keep a copy that brings everything back on a new one. Run this on the server:",
+      on: "Every change is copied within a few minutes.", where: (name) => `Copy: ${name}.`, last: (when) => `Last copied ${when}.`, now: "Copy now", again: "Try again",
+      diverged: (n) => n === 1 ? "The copy has a change that is not here." : `The copy has ${n} changes that are not here.`, clean: "Nothing was overwritten. The changes do not touch the same lines, so they can be brought together.",
+      clash: "Nothing was overwritten. These notes were changed on both sides. Everything else comes together by itself; for these, choose which side to keep. The other stays in the history.",
+      combine: "Bring together", keepHere: "Keep the ones here", keepBackup: "Keep the copy's", stopped: "The copy is not being updated. Your notes here are safe.",
+      problems: {
+        denied: "The repository does not accept the server's key. It may have been removed, or the repository renamed. Run \"life-mentor backup connect\" on the server again.", public: "The repository is public, so nothing more is sent. Make it private on GitHub, then try again.",
+        unrelated: "The repository now holds something else. Connect another one.", too_large: "GitHub refuses files over 100 MB. Move the large file out of the vault.", offline: "The repository cannot be reached right now. It is tried again every few minutes.",
+        busy: "Another Git operation in the vault is not finished.", failed: "Git could not finish."
+      }
+    },
     links: {
       tab: "Connections", title: "Your other work", help: "Connect a project, and when an AI session in it ends, a short note arrives here: what was done, what was decided, and the next step. Your companion brings it up in your meetings.",
       stays: "The note is written on that computer, with your own Claude Code or Codex. Code and keys stay there, and the connection cannot read your library.",
@@ -68,6 +80,7 @@ export const STRINGS = {
       agent_timeout: "The answer took too long and was stopped.", agent_unsafe: "The agent had tools it must not have, so it was stopped. Update it on the server.", agent_failed: "The answer did not arrive. Try again; the server's log says why.",
       wrong_secret: "That secret is not right.", locked: "Too many wrong tries. Try again in 15 minutes.", signed_out: "You were signed out. Sign in again; your changes are still here.",
       changed: "Your companion was changed somewhere else. Reload the page to see it.", invalid: "The name can contain letters, numbers, spaces, and . ' -", no_companion: "This vault has no companion yet. Run \"life-mentor migrate\" for it and restart the server.",
+      backup_changed: "The copy changed again in the meantime. Look at it once more.", backup_busy: "The notes are being changed right now. Try again in a moment.",
       no_session_route: "This vault cannot take session notes. Its session route must be writable with the policy \"auto\".",
       not_undoable: "This change can no longer be undone: the note changed after it.", not_found: "This book is not on the shelf any more.",
       origin: "Open this page from its own address.", offline: "The server did not answer. Your changes are still here; try again.", failed: "That did not work. Try again."
@@ -114,6 +127,18 @@ export const STRINGS = {
       areas: { life: "Hayat", projects: "Projeler", learning: "Öğrenme", finance: "Finans", system: "Burası nasıl işliyor", work: "İş", health: "Sağlık", career: "Kariyer" },
       statuses: { active: "aktif", done: "bitti", archived: "arşivde", planned: "planlandı", proposed: "önerildi", accepted: "kabul edildi", new: "yeni", inbox: "gelen kutusunda", dropped: "bırakıldı", paused: "beklemede", processed: "işlendi", superseded: "yerini yenisi aldı" }
     },
+    backup: {
+      title: "Yedek", off: "Notların yalnızca bu makinede. Özel bir GitHub reposu, yeni bir makinede her şeyi geri getiren bir kopya tutabilir. Sunucuda şunu çalıştır:",
+      on: "Her değişiklik birkaç dakika içinde kopyalanıyor.", where: (name) => `Kopya: ${name}.`, last: (when) => `Son kopya: ${when}.`, now: "Şimdi kopyala", again: "Tekrar dene",
+      diverged: (n) => `Kopyada burada olmayan ${n} değişiklik var.`, clean: "Hiçbir şeyin üzerine yazılmadı. Değişiklikler aynı satırlara dokunmuyor, bu yüzden birleştirilebilir.",
+      clash: "Hiçbir şeyin üzerine yazılmadı. Bu notlar iki tarafta da değişmiş. Geri kalan her şey kendiliğinden birleşir; bunlar için hangi tarafın kalacağını seç. Diğeri geçmişte durur.",
+      combine: "Birleştir", keepHere: "Buradakiler kalsın", keepBackup: "Kopyadakiler kalsın", stopped: "Kopya güncellenmiyor. Buradaki notların güvende.",
+      problems: {
+        denied: "Repo, sunucunun anahtarını kabul etmiyor. Anahtar silinmiş ya da reponun adı değişmiş olabilir. Sunucuda \"life-mentor backup connect\" komutunu yeniden çalıştır.", public: "Repo herkese açık, bu yüzden artık bir şey gönderilmiyor. GitHub'da özel yapıp tekrar dene.",
+        unrelated: "Repoda artık başka bir şey var. Başka bir repo bağla.", too_large: "GitHub 100 MB'tan büyük dosyaları almıyor. Büyük dosyayı vault'tan çıkar.", offline: "Repoya şu anda ulaşılamıyor. Birkaç dakikada bir yeniden deneniyor.",
+        busy: "Vault'ta başka bir Git işlemi yarım kalmış.", failed: "Git işlemi bitiremedi."
+      }
+    },
     links: {
       tab: "Bağlantılar", title: "Diğer işlerin", help: "Bir projeyi bağla; oradaki AI oturumu bitince buraya kısa bir not gelsin: ne yapıldı, ne karar verildi, sıradaki adım ne. Yoldaşın bunları toplantılarda hatırlatır.",
       stays: "Not o bilgisayarda, senin kendi Claude Code ya da Codex'inle yazılır. Kod ve anahtarlar orada kalır; bu bağlantı kütüphaneni okuyamaz.",
@@ -141,6 +166,7 @@ export const STRINGS = {
       agent_timeout: "Cevap çok uzun sürdü ve durduruldu.", agent_unsafe: "Agent'ta olmaması gereken araçlar vardı, bu yüzden durduruldu. Sunucuda güncelle.", agent_failed: "Cevap gelmedi. Tekrar dene; nedeni sunucu günlüğünde yazıyor.",
       wrong_secret: "Bu parola doğru değil.", locked: "Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.", signed_out: "Oturumun kapandı. Tekrar giriş yap; değişikliklerin duruyor.",
       changed: "Yoldaşın başka bir yerden değiştirildi. Görmek için sayfayı yenile.", invalid: "Adda harf, rakam, boşluk ve . ' - kullanılabilir.", no_companion: "Bu vault'ta henüz yoldaş yok. Vault için \"life-mentor migrate\" komutunu çalıştırıp sunucuyu yeniden başlat.",
+      backup_changed: "Bu arada kopya yine değişti. Bir daha bak.", backup_busy: "Notlar şu anda değişiyor. Biraz sonra tekrar dene.",
       no_session_route: "Bu vault oturum notu alamıyor. Oturum rotası yazılabilir ve kuralı \"auto\" olmalı.",
       not_undoable: "Bu değişiklik artık geri alınamıyor: not ondan sonra değişmiş.", not_found: "Bu kitap artık rafta değil.",
       origin: "Bu sayfayı kendi adresinden aç.", offline: "Sunucu cevap vermedi. Değişikliklerin duruyor; tekrar dene.", failed: "Bu olmadı. Tekrar dene."

@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 
 export interface HistoryResult { committed: boolean; commit?: string; error?: string }
 
-const IDENTITY = ["-c", "user.name=Life Mentor Agent", "-c", "user.email=life-mentor@localhost"];
+/** Commits are made unattended, so a signing key that asks for a passphrase must not be used. */
+export const IDENTITY = ["-c", "user.name=Life Mentor Agent", "-c", "user.email=life-mentor@localhost", "-c", "commit.gpgSign=false"];
 
 /** Run git in a vault. Arguments go straight to git, never through a shell. */
 export function git(cwd: string, args: string[]): Promise<string> {
@@ -33,7 +34,7 @@ export async function commitPaths(vaultPath: string, paths: string[], subject: s
 /** Make a vault folder a git repository with its current notes as the first commit. Returns false when git is not available. */
 export async function startHistory(vaultPath: string): Promise<boolean> {
   try {
-    await git(vaultPath, ["init", "--quiet"]);
+    await git(vaultPath, ["init", "--quiet", "-b", "main"]);
     await git(vaultPath, ["add", "--all"]);
     await git(vaultPath, [...IDENTITY, "commit", "--quiet", "-m", "life-mentor: start the vault"]);
     return true;

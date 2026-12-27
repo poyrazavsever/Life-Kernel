@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { COMPANION_NOTE, LinkError, localDate, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, SessionLinks, SLIDERS, type FieldValue, type LifeMentor, type VaultConfig } from "@life-mentor/core";
+import { BackupError, Backups, COMPANION_NOTE, LinkError, localDate, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, SessionLinks, SLIDERS, type FieldValue, type LifeMentor, type VaultConfig } from "@life-mentor/core";
 import { TALKS } from "./agent/prompt.js";
 import { TalkError, type RoomAgent, type TalkEvent } from "./agent/room.js";
 import { AttemptGuard, secretMatches } from "./attempts.js";
@@ -105,6 +105,8 @@ const ChangeSchema = z.object({ ...VaultPick, requestId, undo: z.boolean().optio
 const VaultSchema = z.object(VaultPick);
 const RemoveLinkSchema = z.object({ ...VaultPick, deviceId: z.uuid(), projectId: z.uuid().optional() });
 
+const ResolveSchema = z.object({ ...VaultPick, keep: z.enum(["here", "backup"]), commit: z.string().regex(/^[a-f0-9]{40,64}$/) });
+
 const talk = { kind: z.enum(TALKS) };
 const TalkSchema = z.object(talk);
 const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional() });
@@ -119,7 +121,10 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 
 /** The library room: shelves, books, search, and what agents changed. Reading only, except for undo. */
 function roomApi(kernel: LifeMentor, agent?: RoomAgent) {
-  const library = new OwnerLibrary(kernel), links = new SessionLinks(kernel);
+  const library = new OwnerLibrary(kernel), links = new SessionLinks(kernel), backups = new Backups(kernel);
+  const copy = async <T>(work: Promise<T>): Promise<T> => {
+    try { return await work; } catch (error) { throw error instanceof BackupError ? new WebError(409, `backup_${error.code}`, error.message) : error; }
+  };
   const pick = (id?: string): string => {
     if (id !== undefined) {
       if (kernel.config.vaults.some((vault) => vault.id === id)) return id;
@@ -137,7 +142,7 @@ function roomApi(kernel: LifeMentor, agent?: RoomAgent) {
     async room(body: unknown) {
       const { vault: id, version } = parse(LibrarySchema, body);
       const vault = pick(id);
-      const [shelves, rituals, companion, helper] = await Promise.all([library.books(vault), kernel.ritualStatus(vault), studioState(kernel).catch(() => null), agent?.status()]);
+      const [shelves, rituals, companion, helper, backup] = await Promise.all([library.books(vault), kernel.ritualStatus(vault), studioState(kernel).catch(() => null), agent?.status(), backups.status(vault)]);
       const recorded = shelves.books.filter((book) => book.type === "session");
       const scheduled = rituals.rituals.some((ritual) => ritual.state !== "not-scheduled");
       return {
@@ -146,6 +151,7 @@ function roomApi(kernel: LifeMentor, agent?: RoomAgent) {
         ...(helper ? { agent: { ...helper, home: vault === agent!.vaultId } } : {}),
         // Until the interview there is no rhythm and no record of a session, apart from what other computers sent.
         interview: !scheduled && (recorded.length === 0 || await links.filed().then((filed) => recorded.every(({ path }) => filed.has(path)))),
+        backupStopped: backup.connected && Boolean(backup.problem?.notified),
         companion: companion && { name: companion.name, look: companion.look },
         // The shelves are sent only when something on them changed.
         ...(version === shelves.version ? {} : { books: shelves.books, areas: shelves.areas })
@@ -166,6 +172,9 @@ function roomApi(kernel: LifeMentor, agent?: RoomAgent) {
       await links.remove({ deviceId, ...(projectId ? { projectId } : {}) });
       return links.list(pick(vault));
     },
+    backup(body: unknown) { return backups.status(pick(parse(VaultSchema, body).vault)); },
+    backupNow(body: unknown) { return copy(backups.sync(pick(parse(VaultSchema, body).vault), { force: true })); },
+    backupResolve(body: unknown) { const { vault, keep, commit } = parse(ResolveSchema, body); return copy(backups.resolve(pick(vault), keep, commit)); },
     async undo(body: unknown) {
       const { vault, requestId: id } = parse(ChangeSchema, body);
       const { undoable } = await found(library.change(pick(vault), id));
@@ -283,6 +292,10 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   api.post("/links", signedIn, handle((req) => room.links(req.body)));
   api.post("/links/code", signedIn, handle((req) => room.linkCode(req.body)));
   api.post("/links/remove", signedIn, handle((req) => room.removeLink(req.body)));
+
+  api.post("/backup", signedIn, handle((req) => room.backup(req.body)));
+  api.post("/backup/now", signedIn, handle((req) => room.backupNow(req.body)));
+  api.post("/backup/resolve", signedIn, handle((req) => room.backupResolve(req.body)));
 
   // ---- the agent in the room ----
   const { agent } = options;

@@ -99,7 +99,7 @@ In remote mode, set `"actionBaseUrl": "https://<your host>"` under `notification
 npm run cli -- tick --dry-run
 ```
 
-**Local mode.** Register the check with your operating system's scheduler (Task Scheduler on Windows, launchd on macOS, a systemd user timer on Linux):
+**Local mode.** If the server runs as a service (the installer sets this up), it sends the reminders itself and you can skip this. Otherwise, register the check with your operating system's scheduler (Task Scheduler on Windows, launchd on macOS, a systemd user timer on Linux):
 
 ```bash
 npm run cli -- schedule install

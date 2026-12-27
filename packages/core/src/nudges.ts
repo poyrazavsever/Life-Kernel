@@ -284,6 +284,13 @@ export async function tick(kernel: LifeMentor, options: { at?: Date; dryRun?: bo
   });
 }
 
+/** Tell the owner something that is not a ritual, on every channel. The text never comes from a note. */
+export async function sendNotice(kernel: LifeMentor, title: string, body: string, deps: ChannelDeps = defaultDeps()): Promise<void> {
+  const config = kernel.config.notifications;
+  if (!config?.enabled) return;
+  await Promise.allSettled(config.channels.map((channel) => createChannel(channel, deps).send({ ritual: "notice", kind: "notice", title, body, prompt: "" })));
+}
+
 /** Send a harmless test message to every configured channel, or to one by index. */
 export async function sendTestNotification(kernel: LifeMentor, options: { index?: number; deps?: ChannelDeps } = {}) {
   const config = kernel.config.notifications;

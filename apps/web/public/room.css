@@ -170,3 +170,4 @@ dl { display: grid; gap: 2px; } dt { font-size: 14px; color: var(--quiet); margi
 .remove .row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; } .device > .remove { margin-top: 14px; } .quiet { color: var(--quiet); }
 @media (max-width: 480px) { .top .tabs { padding: 8px 6px 0; gap: 2px; } .top .tab { min-width: 0; padding: 11px 1px; font-size: 17px; } }
 @media (max-width: 350px) { .top .tab { font-size: 15px; } }
+.backup { margin-top: 44px; padding-top: 28px; border-top: 4px solid var(--line, #D6E4FA); } .backup > .button, .backup > .row, .backup > .quiet { margin-top: 14px; } .backup .row { display: flex; flex-wrap: wrap; gap: 14px; } .backup .list { overflow-wrap: anywhere; } .stopped { margin-top: 14px; padding: 14px 16px; background: #FFF3CF; } .stopped p + p { margin-top: 8px; }

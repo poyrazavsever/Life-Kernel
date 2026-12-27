@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 export interface SchedulePaths {
   /** Absolute path of the Node.js binary. */
@@ -15,13 +16,15 @@ export interface SchedulePaths {
   uid?: number;
 }
 
-export interface ScheduleCommand { argv: string[]; allowFailure?: boolean; verbatim?: boolean }
+export interface ScheduleCommand { argv: string[]; allowFailure?: boolean; verbatim?: boolean; /** Try again for a few seconds: launchd needs a moment to let go of a program that was running. */ retry?: boolean }
 export interface SchedulePlan {
   platform: NodeJS.Platform;
-  files: Array<{ path: string; content: string }>;
+  files: Array<{ path: string; content: string; encoding?: BufferEncoding }>;
   install: ScheduleCommand[];
   uninstall: ScheduleCommand[];
   status: ScheduleCommand;
+  /** What to do when the system has no such scheduler. */
+  hint?: string;
   /** What `schedule install` set up before the project was renamed; replaced so reminders do not run twice. */
   legacy: { files: string[]; remove: ScheduleCommand };
 }
@@ -29,8 +32,8 @@ export interface SchedulePlan {
 const TASK = "LifeMentor\\Tick";
 const LABEL = "dev.life-mentor.tick";
 const OLD_LABEL = "dev.lifekernel.tick";
-const xml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const systemdQuote = (value: string) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+export const xml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const systemdQuote = (value: string) => `"${value.replace(/%/g, "%%").replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 
 /**
  * The files and commands that run `life-mentor tick` every few minutes with the operating system's own
@@ -96,11 +99,12 @@ ${args}
     install: [{ argv: ["systemctl", "--user", "daemon-reload"] }, { argv: ["systemctl", "--user", "enable", "--now", "life-mentor-tick.timer"] }],
     uninstall: [{ argv: ["systemctl", "--user", "disable", "--now", "life-mentor-tick.timer"], allowFailure: true }],
     status: { argv: ["systemctl", "--user", "status", "life-mentor-tick.timer", "--no-pager"] },
+    hint: "Without systemd, add this line with crontab -e instead: */5 * * * * <node> <cli> tick --config <config>",
     legacy: { files: [join(units, "lifekernel-tick.timer"), join(units, "lifekernel-tick.service")], remove: { argv: ["systemctl", "--user", "disable", "--now", "lifekernel-tick.timer"], allowFailure: true } }
   };
 }
 
-function run(command: ScheduleCommand): Promise<{ ok: boolean; output: string }> {
+export function run(command: ScheduleCommand): Promise<{ ok: boolean; output: string }> {
   return new Promise((resolve) => {
     const [file, ...args] = command.argv;
     execFile(file!, args, { windowsHide: true, windowsVerbatimArguments: command.verbatim ?? false, timeout: 30_000 }, (error, stdout, stderr) => {
@@ -120,15 +124,15 @@ export async function manageSchedule(action: "install" | "uninstall" | "status",
   }
   if (action === "install") for (const file of plan.files) {
     await mkdir(dirname(file.path), { recursive: true });
-    await writeFile(file.path, file.content, "utf8");
+    await writeFile(file.path, file.content, file.encoding ?? "utf8");
   }
   const steps = [];
   for (const command of [...(action === "install" ? plan.install : plan.uninstall), ...old]) {
-    const result = await run(command);
+    let result = await run(command);
+    for (let attempt = 0; !result.ok && command.retry && attempt < 10; attempt += 1) { await delay(500); result = await run(command); }
     steps.push({ command: command.argv.join(" "), ok: result.ok, ...(result.ok ? {} : { output: result.output }) });
     if (!result.ok && !command.allowFailure) {
-      const hint = plan.platform === "linux" ? " Without systemd, add this line with crontab -e instead: */5 * * * * <node> <cli> tick --config <config>" : "";
-      throw new Error(`${command.argv[0]} failed: ${result.output || "no output"}.${hint}`);
+      throw new Error(`${command.argv[0]} failed: ${result.output || "no output"}.${plan.hint ? ` ${plan.hint}` : ""}`);
     }
   }
   for (const file of plan.legacy.files) await rm(file, { force: true });

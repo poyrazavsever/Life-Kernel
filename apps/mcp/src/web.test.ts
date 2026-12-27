@@ -1,9 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import express from "express";
 import { describe, expect, it } from "vitest";
-import { startHistory } from "@life-mentor/core";
+import { Backups, startHistory } from "@life-mentor/core";
 import { createHttpApp, type HttpAppOptions } from "./app.js";
 import { session } from "./testkit.js";
 import { LOOK_FIELDS, mountWeb } from "./web.js";
@@ -13,7 +14,7 @@ const ownerSecret = "owner-secret-for-the-web-tests";
 
 async function studio(options: Partial<HttpAppOptions> = {}) {
   const { kernel, root } = await session();
-  const server = createHttpApp(kernel, { token, ...options }).listen(0);
+  const server = createHttpApp(kernel, { token, ...options }).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const send = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
@@ -188,6 +189,33 @@ describe("library room", () => {
       expect(await readFile(join(vault, "state/Current State.md"), "utf8")).toContain("Alpha.");
       expect((await undo("room-undo-0002")).status).toBe(409);
       expect((await undo("room-undo-9999")).status).toBe(404);
+    } finally { await s.close(); }
+  });
+});
+
+describe("backup", () => {
+  it("shows the owner a copy with its own changes, asks, and brings both sides together", async () => {
+    const s = await studio();
+    try {
+      await startHistory(join(s.root, "personal"));
+      const { cookie } = await s.signIn(), post = (path: string, body: unknown = {}) => s.send("POST", `/web/backup${path}`, body, { cookie });
+      for (const path of ["", "/now", "/resolve"]) expect((await s.send("POST", `/web/backup${path}`, {})).status).toBe(401);
+      expect(await (await post("")).json()).toEqual({ vaultId: "personal", connected: false });
+      expect(await (await post("/now")).json()).toMatchObject({ error: "backup_not_connected" });
+      const copy = join(s.root, "copy"), other = join(s.root, "other"), git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { encoding: "utf8" });
+      await new Backups(s.kernel).connect("personal", copy);
+      git("clone", "--quiet", copy, other);
+      await writeFile(join(other, "Laptop.md"), "# From the laptop\n");
+      git("-C", other, "add", "--all");
+      git("-C", other, "commit", "--quiet", "-m", "laptop");
+      git("-C", other, "push", "--quiet");
+      await writeFile(join(s.root, "personal/Here.md"), "# From here\n");
+      const { problem } = await (await post("/now")).json() as { problem: { commit: string } };
+      expect(problem).toMatchObject({ code: "diverged", commits: 1, conflicts: [] });
+      expect((await post("/resolve", { keep: "here", commit: "0".repeat(40) })).status).toBe(409);
+      expect(await (await post("/resolve", { keep: "here", commit: problem.commit })).json()).not.toHaveProperty("problem");
+      expect(await readFile(join(s.root, "personal/Laptop.md"), "utf8")).toBe("# From the laptop\n");
+      expect(git("-C", copy, "show", "main:Here.md")).toBe("# From here\n");
     } finally { await s.close(); }
   });
 });

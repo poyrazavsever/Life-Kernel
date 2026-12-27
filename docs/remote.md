@@ -96,7 +96,7 @@ After connecting, say "Set up my Life Mentor Agent vault." The agent loads the o
 - **Audit:** `audit.jsonl` records client registration, approvals, denials, failed sign-ins, and every applied write (path, hashes, and size, never note text). It never contains secrets or tokens.
 - **No standalone event stream.** `GET /mcp` answers 405, which the protocol allows for a server that never pushes unrequested messages. Life Mentor Agent never does, and a held-open GET would be cut by a proxy after 100 seconds (Cloudflare's 524). Replies to `POST` requests still stream.
 - **Failed sign-ins:** five wrong owner secrets from one address lock the consent page for 15 minutes.
-- **Back up** the vault and the state directory.
+- **Back up** the vault to a [private repository](backup.md), and the state directory if you want to keep tokens and the audit log.
 - **Reminders:** set `LIFE_MENTOR_SCHEDULER=on` and an ntfy topic or webhook to send ritual reminders from the server, and `LIFE_MENTOR_CALENDAR_TOKEN` for a calendar feed. See [ritual reminders](notifications.md).
 
 ## Security notes

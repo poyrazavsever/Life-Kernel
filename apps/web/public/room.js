@@ -1,5 +1,6 @@
 import { normalizeLook } from "./companion.js";
 import { bind, colorOf, follow, light, news, nextMeeting, shelve, sizeOf } from "./library.js";
+import { showBackup } from "./backup.js";
 import { createLinks } from "./links.js";
 import { parseMarkdown, plain } from "./markdown.js";
 import { button, call, calm, door as signInDoor, el, explain, language, play, text, toggleLanguage } from "./shared.js";
@@ -500,7 +501,7 @@ function route() {
   document.querySelector("dialog")?.close();
   if (view === "talk" && !talking) { location.replace("#/"); return; }
   if (!talking) conversation.close();
-  if (changes) { void showPending(); void showChanges(key); } else if (linking) void connections.open(document.querySelector(".links")); else if (talking) { clearTimeout(actor.timer); void conversation.open(document.querySelector(".talk"), key || "chat"); } else { live(); drawWindow(); }
+  if (changes) { void showPending(); void showChanges(key); } else if (linking) { const place = document.querySelector(".links"), other = el("div", {}), safe = el("div", { class: "backup" }); place.replaceChildren(other, safe); void connections.open(other); void showBackup(safe, { vault: () => state.vault, moment, signedOut: (error) => door(explain(error)), changed: (stopped) => { state.backupStopped = stopped; mark(); } }); } else if (talking) { clearTimeout(actor.timer); void conversation.open(document.querySelector(".talk"), key || "chat"); } else { live(); drawWindow(); }
 }
 
 function draw() {
@@ -508,7 +509,7 @@ function draw() {
   document.title = `${words().title} · Life Mentor Agent`;
   conversation.close();
   app.replaceChildren(el("div", { class: "room" },
-    el("header", { class: "top" }, el("nav", { class: "tabs" }, el("a", { class: "tab", href: "#/" }, words().title), el("a", { class: "tab", href: "#/changes" }, words().changes, el("span", { class: "badge", hidden: true })), el("a", { class: "tab", href: "#/links" }, text().links.tab), el("a", { class: "tab", href: "/studio/" }, words().studio))),
+    el("header", { class: "top" }, el("nav", { class: "tabs" }, el("a", { class: "tab", href: "#/" }, words().title), el("a", { class: "tab", href: "#/changes" }, words().changes, el("span", { class: "badge", hidden: true })), el("a", { class: "tab", href: "#/links" }, text().links.tab, el("span", { class: "badge", hidden: true }, "!")), el("a", { class: "tab", href: "/studio/" }, words().studio))),
     el("div", { class: "library" },
       el("section", { class: "hall", "aria-label": state.companion?.name || words().title },
         el("canvas", { class: "window", width: 40, height: 34, "aria-hidden": "true" }),
@@ -537,13 +538,17 @@ function draw() {
   document.querySelector(".hall .figure").style.setProperty("--x", "8px");
   actor.x = 0;
   act("idle");
+  mark();
   state.ready = true;
   route();
 }
 
+/** Point to Connections when the backup needs the owner. */
+function mark() { document.querySelector('.tabs a[href="#/links"] .badge')?.toggleAttribute("hidden", !state.backupStopped); }
+
 function adopt(answer) {
-  const { books, areas, vault, vaults, version, now, rituals, companion, agent = null, interview } = answer;
-  Object.assign(state, { vault, vaults, version, now, rituals, companion, agent, interview });
+  const { books, areas, vault, vaults, version, now, rituals, companion, agent = null, interview, backupStopped } = answer;
+  Object.assign(state, { vault, vaults, version, now, rituals, companion, agent, interview, backupStopped });
   if (!books) return [];
   const before = state.books;
   Object.assign(state, { books, areas });
@@ -569,6 +574,7 @@ async function refresh() {
     const answer = await call("POST", "library", { vault, version: state.version, quiet: true });
     if (vault !== state.vault) return;
     const changed = answer.books !== undefined, came = adopt(answer);
+    mark();
     document.querySelector(".low .status").textContent = "";
     drawWindow();
     drawSign();

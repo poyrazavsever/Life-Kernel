@@ -24,8 +24,8 @@ export const ChannelSchema = z.discriminatedUnion("type", [
 export type ChannelConfig = z.infer<typeof ChannelSchema>;
 
 export interface NudgeMessage {
-  ritual: RitualId | "test";
-  kind: "reminder" | "follow-up" | "test";
+  ritual: RitualId | "test" | "notice";
+  kind: "reminder" | "follow-up" | "test" | "notice";
   title: string;
   body: string;
   /** The phrase that starts the ritual in an AI client. Never contains note text. */
@@ -162,7 +162,7 @@ export function createChannel(config: ChannelConfig, deps: ChannelDeps = default
         const link = linkFor(config, message);
         const rows = [
           ...(link ? [[{ text: message.startLabel ?? "Start", url: link }]] : []),
-          ...(message.ritual !== "test" && message.actions?.length ? [message.actions.map((action) => ({ text: action.label, callback_data: `${action.action}:${message.ritual}` }))] : [])
+          ...(message.actions?.length ? [message.actions.map((action) => ({ text: action.label, callback_data: `${action.action}:${message.ritual}` }))] : [])
         ];
         await telegramCall(deps, config.tokenEnv, "sendMessage", { chat_id: chat, text: `${message.title}\n${message.body}`, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}) });
       }

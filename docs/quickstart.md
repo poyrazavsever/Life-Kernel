@@ -13,7 +13,32 @@ Both use the same vault, the same skills, and the same first conversation.
 
 ## A. On your computer
 
-You need [Node.js](https://nodejs.org) 22 or newer and Git.
+You need [Node.js](https://nodejs.org) 22 or newer and Git. On macOS or Linux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.ps1 | iex
+```
+
+It asks a few questions (language, a backup to bring back, who answers in the library), installs to `life-mentor` in your home folder, and starts the server. The server starts again by itself whenever you sign in, or on Linux with the machine, and after a crash. At the end it shows the address of your library and the password. Running it again is safe.
+
+Three commands for later. On Windows, write `npm run cli --` in the `life-mentor` folder instead of `life-mentor`.
+
+```bash
+life-mentor status     # is everything all right?
+life-mentor update     # get the newest version; if it does not work here, the old one comes back
+life-mentor backup connect
+```
+
+The last one keeps a copy of your notes in a private GitHub repository; see [backup](backup.md). If you moved Node.js or the folder, run `life-mentor service install` again. `life-mentor service uninstall` stops the server for good.
+
+<details>
+<summary>By hand, without a server that starts by itself</summary>
 
 ```bash
 git clone https://github.com/poyrazavsever/life-mentor-agent.git
@@ -24,7 +49,9 @@ npm run cli -- init ./vaults/personal
 npm run cli -- doctor
 ```
 
-For a Turkish vault add `--lang tr`. `init` copies a starter vault into `vaults/personal` and writes `life-mentor.config.json` next to it, with your computer's time zone. `doctor` should report `"ok": true`.
+For a Turkish vault add `--lang tr`. `init` copies a starter vault into `vaults/personal` and writes `life-mentor.config.json` next to it, with your computer's time zone. `doctor` should report `"ok": true`. `npm run cli -- setup` turns this into the full install later.
+
+</details>
 
 Open `vaults/personal` as a vault in [Obsidian](https://obsidian.md) if you use it. Any Markdown editor works too.
 
@@ -99,7 +126,7 @@ Now you are ready for [your first conversation](#your-first-conversation).
 
 The HTTP server has a studio where you dress your companion, give it a name, set how it talks, and choose what it is for. Open `/studio` on your server's address (`https://…/studio`) and sign in with the owner secret.
 
-On your own computer, start the server first. Put `LIFE_MENTOR_API_TOKEN=` with a long random value in the `.env` file next to the config, run `npm run dev:http`, open `http://127.0.0.1:8787/studio`, and sign in with that token.
+On your own computer, open `http://localhost:8787/studio` and use the password the installer showed; it is `LIFE_MENTOR_API_TOKEN` in the `.env` file next to the config. If you installed by hand, put a long random value there and start the server with `npm run dev:http`.
 
 You can skip this and come back later. Your companion works without it.
 
@@ -126,7 +153,7 @@ Your companion can talk with you in the library itself: the first interview, the
 
 What your companion may do on its own is limited. Goals, your profile, decisions, projects, and other important notes wait under **Changes** until you accept them. It has no access to files or a shell, and it cannot open restricted notes.
 
-The settings live under `agent` in the config: `dailyTurns` (answers a day, 80 by default), `tidyTime` (when it sorts the inbox and mends links, `05:00` by default; remove the line to turn it off), `model`, `command` (the program's path, if it is not found; on Windows it has to be the `.exe`, not the `.cmd` that npm installs), and `vaults`. To pay by API key instead of a subscription, set `LIFE_MENTOR_AGENT_API_KEY`. The Docker image does not contain either program yet, so for now this works when the server runs directly on a machine.
+The settings live under `agent` in the config: `dailyTurns` (answers a day, 80 by default), `tidyTime` (when it sorts the inbox and mends links, `05:00` by default; remove the line to turn it off), `model`, `command` (the program's path, if it is not found; on Windows it has to be the `.exe`, not the `.cmd` that npm installs), and `vaults`. To pay by API key instead of a subscription, set `LIFE_MENTOR_AGENT_API_KEY`. The Docker image contains neither program; you install the one you want into it, see [self-hosting](self-hosting.md#an-agent-in-the-container).
 
 ## Bring in your other work
 
