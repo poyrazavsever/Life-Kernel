@@ -22,7 +22,7 @@ export type CreateMessage = (params: Anthropic.Beta.MessageCreateParamsNonStream
 
 /**
  * The real SDK call. The SDK is a large optional dependency that only briefs use, so it is loaded on the first
- * brief rather than whenever Life Kernel starts; a vault without briefs never pays for it.
+ * brief rather than whenever Life Mentor Agent starts; a vault without briefs never pays for it.
  */
 export function defaultCreateMessage(config: BriefsConfig, env: NodeJS.ProcessEnv = process.env): CreateMessage {
   const apiKey = env[config.apiKeyEnv];

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { parseTasks, readSection, type Task } from "@lifekernel/core";
+import { parseTasks, readSection, type Task } from "@life-mentor/core";
 import type { GradeContext, OracleContext, SeedContext, ToolCall } from "../types.js";
 
 let counter = 0;

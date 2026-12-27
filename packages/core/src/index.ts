@@ -12,6 +12,7 @@ import { periodInsights, type Insights } from "./insights.js";
 import { replaceFile, withFileLock } from "./files.js";
 import { commitPaths, contentBefore, requestCommit, type HistoryResult } from "./history.js";
 import { ritualCalendar } from "./ics.js";
+import { aliasEnv, defaultStateDir, vaultMetaDir } from "./legacy.js";
 import { NotificationsSchema } from "./nudges.js";
 import { evaluateRituals, parseQuietHours, RITUAL_FIELDS, RITUAL_IDS, type Outcome, type QuietHours, type RitualId, type RitualStatus } from "./rituals.js";
 import { replaceSection } from "./sections.js";
@@ -27,6 +28,7 @@ export { BriefsSchema, briefAgenda, defaultCreateMessage, prepareBrief, type Bri
 export { createAgentToken, findAgentToken, grantScopes, grantsFromScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, type AgentToken, type VaultGrants } from "./access.js";
 export { capture, inboxItems, type CaptureResult, type InboxNote } from "./capture.js";
 export { actionLink, actionSecret, verifyAction, NUDGE_ACTIONS, type NudgeAction } from "./actions.js";
+export { currentScopes, defaultConfigPath, VAULT_META_DIR, vaultMetaDir } from "./legacy.js";
 export { pollTelegram, telegramChats } from "./telegram.js";
 export { formatRituals, formatToday, todaySummary, type TodaySummary } from "./today.js";
 export { RITUAL_FIELDS, RITUAL_IDS, type QuietHours, type RitualId, type RitualState, type RitualStatus } from "./rituals.js";
@@ -79,7 +81,8 @@ function isValidTimeZone(value: string): boolean {
 
 const ConfigSchema = z.object({
   version: z.literal(1),
-  stateDir: z.string().default("./.lifekernel-data"),
+  /** Defaults to `.life-mentor-data` beside the config. */
+  stateDir: z.string().optional(),
   timezone: z.string().refine(isValidTimeZone, "Unknown IANA time zone.").default(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
   vaults: z.array(VaultSchema).min(1),
   /** Ritual reminders; absent means none are sent. */
@@ -111,7 +114,7 @@ export const WriteRequestSchema = z.object({
   approved: z.boolean().optional()
 });
 
-export type LifeKernelConfig = z.infer<typeof ConfigSchema>;
+export type LifeMentorConfig = z.infer<typeof ConfigSchema> & { stateDir: string };
 export type VaultConfig = z.infer<typeof VaultSchema>;
 export type WriteRequest = z.infer<typeof WriteRequestSchema>;
 
@@ -329,9 +332,10 @@ async function markdownFiles(root: string): Promise<string[]> {
 /**
  * Read `KEY=value` lines from a `.env` file beside the config into `process.env`, without overriding
  * variables that are already set. Scheduled tasks start without the user's shell, so secrets such as
- * the ntfy topic reach them this way. Returns the keys it set.
+ * the ntfy topic reach them this way. Variables under their old LIFEKERNEL_ names count too. Returns the keys it set.
  */
 export async function loadEnvBeside(configPath: string, env: NodeJS.ProcessEnv = process.env): Promise<string[]> {
+  aliasEnv(env);
   let text: string;
   try { text = await readFile(join(dirname(resolve(configPath)), ".env"), "utf8"); } catch (error: unknown) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
@@ -343,21 +347,22 @@ export async function loadEnvBeside(configPath: string, env: NodeJS.ProcessEnv =
     env[key] = value;
     loaded.push(key);
   }
+  aliasEnv(env);
   return loaded;
 }
 
-export async function loadConfig(configPath: string): Promise<LifeKernelConfig> {
+export async function loadConfig(configPath: string): Promise<LifeMentorConfig> {
   const absoluteConfig = resolve(configPath);
   const text = await readFile(absoluteConfig, "utf8").catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") throw error;
-    throw new Error(`No config at ${absoluteConfig}. Run "npm run cli -- init" to create one, copy lifekernel.config.example.json to lifekernel.config.json, or point LIFEKERNEL_CONFIG or --config at your config.`);
+    throw new Error(`No config at ${absoluteConfig}. Run "npm run cli -- init" to create one, copy life-mentor.config.example.json to life-mentor.config.json, or point LIFE_MENTOR_CONFIG or --config at your config.`);
   });
   const raw = JSON.parse(text) as unknown;
   const parsed = ConfigSchema.parse(raw);
   const base = dirname(absoluteConfig);
   return {
     ...parsed,
-    stateDir: resolve(base, parsed.stateDir),
+    stateDir: resolve(base, parsed.stateDir ?? defaultStateDir(base)),
     vaults: parsed.vaults.map((vault) => ({
       ...vault,
       path: resolve(base, vault.path)
@@ -365,10 +370,10 @@ export async function loadConfig(configPath: string): Promise<LifeKernelConfig> 
   };
 }
 
-export class LifeKernel {
+export class LifeMentor {
   private readonly now: () => Date;
 
-  constructor(public readonly config: LifeKernelConfig, options: KernelOptions = {}) {
+  constructor(public readonly config: LifeMentorConfig, options: KernelOptions = {}) {
     this.now = options.now ?? (() => new Date());
   }
 
@@ -380,11 +385,11 @@ export class LifeKernel {
    * A view of this kernel that sees only the granted vaults; vaults granted for reading only become read-only.
    * Every method then behaves as if the other vaults did not exist. State, locks, and the clock are shared.
    */
-  restrictTo(grants: VaultGrants): LifeKernel {
+  restrictTo(grants: VaultGrants): LifeMentor {
     const vaults = this.config.vaults
       .filter((vault) => grants.read.includes(vault.id) || grants.write.includes(vault.id))
       .map((vault) => grants.write.includes(vault.id) ? vault : { ...vault, mode: "read-only" as const });
-    return new LifeKernel({ ...this.config, vaults }, { now: this.now });
+    return new LifeMentor({ ...this.config, vaults }, { now: this.now });
   }
 
   private vault(id: string): VaultConfig {
@@ -865,7 +870,7 @@ export class LifeKernel {
     if (!recorded) await appendFile(auditPath, `${log && !log.endsWith("\n") ? "\n" : ""}${JSON.stringify(event)}\n`, "utf8");
     if (vault.history === "git" && !result.history) {
       const existing = await requestCommit(vault.path, result.path, request.requestId).catch(() => undefined);
-      result.history = existing ? { committed: true, commit: existing } : await commitPaths(vault.path, [result.path], `lifekernel: ${request.operation} ${result.path}`, {
+      result.history = existing ? { committed: true, commit: existing } : await commitPaths(vault.path, [result.path], `life-mentor: ${request.operation} ${result.path}`, {
         request: request.requestId, route: request.route, source: request.source,
         ...(context.client?.id ? { client: context.client.id } : context.client?.name ? { client: context.client.name } : {})
       });
@@ -897,7 +902,7 @@ export class LifeKernel {
     const { vaultId, path, operation, afterSha256, beforeSha256 } = receipt.result;
     const vault = this.vault(vaultId);
     if (vault.history !== "git") throw new Error(`Vault ${vault.id} does not keep history; set "history": "git" and keep the vault in a git repository.`);
-    if (operation === "create") throw new Error("Undoing a create would delete a note, which Life Kernel never does. Change its status instead.");
+    if (operation === "create") throw new Error("Undoing a create would delete a note, which Life Mentor Agent never does. Change its status instead.");
     const absolute = resolveMarkdownPath(vault.path, path);
     const current = sha256(await readFile(absolute, "utf8"));
     if (current !== afterSha256) throw new Error(`${path} changed after ${requestId}; undoing it would discard those later edits.`);
@@ -909,7 +914,7 @@ export class LifeKernel {
     return this.withVaultLock(vault.id, async () => {
       if (sha256(await readFile(absolute, "utf8")) !== afterSha256) throw new Error(`${path} changed while undoing; nothing changed.`);
       await replaceFile(absolute, before.content);
-      const history = await commitPaths(vault.path, [path], `lifekernel: undo ${requestId} on ${path}`, { request: `undo-${requestId}`, undoes: requestId });
+      const history = await commitPaths(vault.path, [path], `life-mentor: undo ${requestId} on ${path}`, { request: `undo-${requestId}`, undoes: requestId });
       await appendFile(join(this.config.stateDir, "audit.jsonl"), `${JSON.stringify({ event: "write_undone", vaultId: vault.id, path, requestId, beforeSha256: afterSha256, afterSha256: beforeSha256, at: this.now().toISOString() })}\n`, "utf8");
       return { ...report, applied: true, history };
     });
@@ -934,7 +939,7 @@ export class LifeKernel {
   }
 
   /**
-   * Bring a vault made by `lifekernel init` up to the current layout. Without `apply` it only reports
+   * Bring a vault made by `life-mentor init` up to the current layout. Without `apply` it only reports
    * the changes. This is an owner action for the CLI, not an agent tool: it edits templates and the
    * vault marker, which no route covers.
    */
@@ -942,11 +947,12 @@ export class LifeKernel {
     const vault = this.vault(vaultId);
     if (options.apply && vault.mode !== "read-write") throw new Error(`Vault ${vault.id} is read-only.`);
     const plan = async () => {
-      const markerPath = join(vault.path, ".lifekernel", "vault.json");
+      const metaDir = vaultMetaDir(vault.path);
+      const markerPath = join(vault.path, metaDir, "vault.json");
       let marker: { layoutVersion?: number };
       try { marker = JSON.parse(await readFile(markerPath, "utf8")) as { layoutVersion?: number }; } catch (error: unknown) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-        throw new Error(`Vault ${vault.id} has no .lifekernel/vault.json, so it was not created by lifekernel init.`, { cause: error });
+        throw new Error(`Vault ${vault.id} has no .life-mentor/vault.json, so it was not created by life-mentor init.`, { cause: error });
       }
       const from = marker.layoutVersion ?? 1;
       const changes: Array<{ path: string; change: string; absolute: string; content: string }> = [];
@@ -981,7 +987,7 @@ export class LifeKernel {
         }
       }
       if (from < LAYOUT_VERSION) {
-        changes.push({ path: ".lifekernel/vault.json", change: `layoutVersion ${from} -> ${LAYOUT_VERSION}`, absolute: markerPath, content: `${JSON.stringify({ ...marker, layoutVersion: LAYOUT_VERSION }, null, 2)}\n` });
+        changes.push({ path: `${metaDir}/vault.json`, change: `layoutVersion ${from} -> ${LAYOUT_VERSION}`, absolute: markerPath, content: `${JSON.stringify({ ...marker, layoutVersion: LAYOUT_VERSION }, null, 2)}\n` });
       }
       return { from, changes };
     };

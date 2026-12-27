@@ -1,5 +1,5 @@
 ---
-name: lifekernel-project-memory
+name: life-mentor-project-memory
 description: Record durable project progress, decisions, verification, and open questions after an agent work session.
 ---
 

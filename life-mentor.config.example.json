@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "stateDir": "./.lifekernel-data",
+  "stateDir": "./.life-mentor-data",
   "timezone": "UTC",
   "vaults": [
     {

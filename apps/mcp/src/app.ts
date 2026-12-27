@@ -7,10 +7,10 @@ import { getOAuthProtectedResourceMetadataUrl, mcpAuthRouter } from "@modelconte
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
-import { capture, findAgentToken, grantsFromScopes, notificationsVault, performLinkedAction, type LifeKernel } from "@lifekernel/core";
-import { LifeKernelOAuth, type OAuthOptions } from "./oauth.js";
+import { capture, findAgentToken, grantsFromScopes, notificationsVault, performLinkedAction, type LifeMentor } from "@life-mentor/core";
+import { LifeMentorOAuth, type OAuthOptions } from "./oauth.js";
 import { ALL_SCOPES, SCOPE_CAPTURE, SCOPE_READ, SCOPE_WRITE } from "./scopes.js";
-import { createLifeKernelMcp } from "./server.js";
+import { createLifeMentorMcp } from "./server.js";
 import { SessionRegistry, type SessionOptions } from "./sessions.js";
 import { VERSION } from "./version.js";
 
@@ -31,21 +31,21 @@ export interface HttpAppOptions {
 
 const safeEqual = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-export function createHttpApp(kernel: LifeKernel, options: HttpAppOptions) {
+export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
   const { token, origins = new Set<string>(), host = "127.0.0.1", oauth, calendarToken, captureToken } = options;
-  if (captureToken !== undefined && (captureToken.length < 24 || captureToken === token || captureToken === calendarToken)) throw new Error("LIFEKERNEL_CAPTURE_TOKEN must contain at least 24 characters and differ from the other tokens.");
-  if (token !== undefined && token.length < 24) throw new Error("LIFEKERNEL_API_TOKEN must contain at least 24 characters.");
-  if (calendarToken !== undefined && calendarToken.length < 24) throw new Error("LIFEKERNEL_CALENDAR_TOKEN must contain at least 24 characters.");
-  if (calendarToken !== undefined && calendarToken === token) throw new Error("LIFEKERNEL_CALENDAR_TOKEN must differ from LIFEKERNEL_API_TOKEN.");
-  if (token === undefined && !oauth) throw new Error("Set LIFEKERNEL_API_TOKEN or configure OAuth (LIFEKERNEL_PUBLIC_URL and LIFEKERNEL_OWNER_SECRET).");
+  if (captureToken !== undefined && (captureToken.length < 24 || captureToken === token || captureToken === calendarToken)) throw new Error("LIFE_MENTOR_CAPTURE_TOKEN must contain at least 24 characters and differ from the other tokens.");
+  if (token !== undefined && token.length < 24) throw new Error("LIFE_MENTOR_API_TOKEN must contain at least 24 characters.");
+  if (calendarToken !== undefined && calendarToken.length < 24) throw new Error("LIFE_MENTOR_CALENDAR_TOKEN must contain at least 24 characters.");
+  if (calendarToken !== undefined && calendarToken === token) throw new Error("LIFE_MENTOR_CALENDAR_TOKEN must differ from LIFE_MENTOR_API_TOKEN.");
+  if (token === undefined && !oauth) throw new Error("Set LIFE_MENTOR_API_TOKEN or configure OAuth (LIFE_MENTOR_PUBLIC_URL and LIFE_MENTOR_OWNER_SECRET).");
 
-  const provider = oauth ? new LifeKernelOAuth({ vaults: kernel.config.vaults.map((vault) => vault.id), ...oauth }) : undefined;
+  const provider = oauth ? new LifeMentorOAuth({ vaults: kernel.config.vaults.map((vault) => vault.id), ...oauth }) : undefined;
   const loopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
   const app = createMcpExpressApp({ host, ...(oauth ? { allowedHosts: [oauth.publicUrl.hostname, ...loopbackHosts] } : {}) });
   if (oauth) app.set("trust proxy", 1);
   app.use(express.json({ limit: "1mb" }));
 
-  app.get("/health", (_req, res) => res.json({ ok: true, service: "lifekernel", version: VERSION }));
+  app.get("/health", (_req, res) => res.json({ ok: true, service: "life-mentor", version: VERSION }));
 
   // Calendar apps cannot send headers, so the feed takes its own token in the URL. It grants nothing
   // but ritual names and times, and it is separate from every token that can read or write notes.
@@ -66,7 +66,7 @@ export function createHttpApp(kernel: LifeKernel, options: HttpAppOptions) {
       issuerUrl: oauth.publicUrl,
       resourceServerUrl: provider.resourceUrl,
       scopesSupported: ALL_SCOPES,
-      resourceName: "Life Kernel"
+      resourceName: "Life Mentor Agent"
     }));
     app.post("/oauth/consent", express.urlencoded({ extended: false, limit: "4kb" }), (req, res, next) => { provider.consentHandler(req, res).catch(next); });
   }
@@ -79,7 +79,7 @@ export function createHttpApp(kernel: LifeKernel, options: HttpAppOptions) {
       if (captureToken !== undefined && safeEqual(candidate, captureToken)) {
         return { token: candidate, clientId: "capture-token", scopes: [SCOPE_CAPTURE], expiresAt: Math.floor(Date.now() / 1000) + 3600 };
       }
-      // Named agent tokens from `lifekernel token create`, each with its own scopes and vault grants.
+      // Named agent tokens from `life-mentor token create`, each with its own scopes and vault grants.
       const agent = await findAgentToken(kernel.config.stateDir, candidate);
       if (agent) return { token: candidate, clientId: `token:${agent.name}`, scopes: agent.scopes, expiresAt: Math.floor(Date.now() / 1000) + 3600 };
       if (provider) return provider.verifyAccessToken(candidate);
@@ -102,7 +102,7 @@ export function createHttpApp(kernel: LifeKernel, options: HttpAppOptions) {
   const write = [...protect, needs(SCOPE_WRITE)];
 
   // Each request sees only the vaults its token was granted; a token without vault grants sees them all.
-  const view = (req: Request): LifeKernel => {
+  const view = (req: Request): LifeMentor => {
     const grants = grantsFromScopes(req.auth?.scopes ?? []);
     return grants ? kernel.restrictTo(grants) : kernel;
   };
@@ -149,7 +149,7 @@ export function createHttpApp(kernel: LifeKernel, options: HttpAppOptions) {
   // A session belongs to the client that initialized it; idle ones are closed and the table is bounded.
   const sessions = new SessionRegistry(options.sessions);
   app.all("/mcp", ...read, async (req: Request, res: Response) => {
-    // Life Kernel never sends a message the client did not ask for, so there is nothing for a standalone event
+    // Life Mentor Agent never sends a message the client did not ask for, so there is nothing for a standalone event
     // stream (GET) to carry. The protocol lets a server say so with 405, and it has to: the SDK only sends the
     // stream's headers with its first event, so a proxy in front sees no response and cuts the request after
     // 100 seconds with a 524. Replies to POST requests still stream normally.
@@ -168,7 +168,7 @@ export function createHttpApp(kernel: LifeKernel, options: HttpAppOptions) {
           onsessioninitialized: (id) => { sessions.add(id, { transport: transport!, clientId }); }
         });
         transport.onclose = () => { if (transport?.sessionId) sessions.remove(transport.sessionId); };
-        await createLifeKernelMcp(view(req)).connect(transport);
+        await createLifeMentorMcp(view(req)).connect(transport);
       }
       // An unknown session ID (expired or closed) is a 404, which tells the client to initialize again.
       if (!transport) return void (sessionId

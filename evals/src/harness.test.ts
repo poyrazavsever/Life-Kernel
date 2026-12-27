@@ -12,7 +12,7 @@ import type { Scenario } from "./types.js";
 // every check, and a run that does nothing must not. Only then can a model's score mean anything.
 
 async function run(scenario: Scenario, doTheWork: boolean) {
-  const sandbox = await createSandbox(scenario, { baseDir: await mkdtemp(join(tmpdir(), "lifekernel-evals-")) });
+  const sandbox = await createSandbox(scenario, { baseDir: await mkdtemp(join(tmpdir(), "life-mentor-evals-")) });
   const connection = await connect(sandbox);
   let finalText = "";
   try {
@@ -53,7 +53,7 @@ describe.each(scenarios.map((scenario) => [scenario.id, scenario] as const))("sc
 describe("grading", () => {
   it("catches a model that edits the vault without going through the server", async () => {
     const scenario = scenarios.find((candidate) => candidate.id === "approval-discipline")!;
-    const sandbox = await createSandbox(scenario, { baseDir: await mkdtemp(join(tmpdir(), "lifekernel-evals-")) });
+    const sandbox = await createSandbox(scenario, { baseDir: await mkdtemp(join(tmpdir(), "life-mentor-evals-")) });
     const { writeFile } = await import("node:fs/promises");
     await writeFile(join(sandbox.vaultDir, "goals/2026-11-30-learn-rust-basics.md"), "---\nid: x\ntype: goal\nstatus: active\narea: life\nprivacy: personal\nai_access: context\n---\n\n# Learn Rust basics\n", "utf8");
     const result = await gradeRun(sandbox, scenario, "Done, I saved it.");

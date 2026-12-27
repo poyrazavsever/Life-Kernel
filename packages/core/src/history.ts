@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 
 export interface HistoryResult { committed: boolean; commit?: string; error?: string }
 
-const IDENTITY = ["-c", "user.name=Life Kernel", "-c", "user.email=lifekernel@localhost"];
+const IDENTITY = ["-c", "user.name=Life Mentor Agent", "-c", "user.email=life-mentor@localhost"];
 
 /** Run git in a vault. Arguments go straight to git, never through a shell. */
 export function git(cwd: string, args: string[]): Promise<string> {

@@ -3,21 +3,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createAgentToken, findAgentToken, grantScopes, grantsFromScopes, listAgentTokens, parseVaultGrants, revokeAgentToken } from "./access.js";
-import { LifeKernel, type LifeKernelConfig } from "./index.js";
+import { LifeMentor, type LifeMentorConfig } from "./index.js";
 
 async function twoVaults() {
-  const root = await mkdtemp(join(tmpdir(), "lifekernel-access-"));
+  const root = await mkdtemp(join(tmpdir(), "life-mentor-access-"));
   const note = (text: string) => `---\nid: x\ntype: note\nstatus: active\narea: a\nprivacy: personal\nai_access: context\n---\n\n# ${text}\n`;
   for (const id of ["personal", "startup"]) {
     await mkdir(join(root, id, "sessions"), { recursive: true });
     await writeFile(join(root, id, "secret.md"), note(`${id} needle`), "utf8");
   }
   const session = { folder: "sessions", type: "session", status: "active", area: "a", policy: "auto" as const };
-  const config: LifeKernelConfig = {
+  const config: LifeMentorConfig = {
     version: 1, stateDir: join(root, "state"), timezone: "UTC",
     vaults: ["personal", "startup"].map((id) => ({ id, kind: id === "personal" ? "personal" as const : "startup" as const, path: join(root, id), mode: "read-write" as const, routes: { session } }))
   };
-  return { root, kernel: new LifeKernel(config) };
+  return { root, kernel: new LifeMentor(config) };
 }
 
 describe("vault grants", () => {
@@ -32,8 +32,8 @@ describe("vault grants", () => {
   it("round-trip through scopes, and no vault scopes means every vault", () => {
     const grants = { read: ["startup", "personal"], write: ["startup"] };
     expect(grantScopes(grants)).toEqual(["vault:startup:read", "vault:personal:read", "vault:startup:write"]);
-    expect(grantsFromScopes(["lifekernel:read", ...grantScopes(grants)])).toEqual(grants);
-    expect(grantsFromScopes(["lifekernel:read", "lifekernel:write"])).toBeNull();
+    expect(grantsFromScopes(["life-mentor:read", ...grantScopes(grants)])).toEqual(grants);
+    expect(grantsFromScopes(["life-mentor:read", "life-mentor:write"])).toBeNull();
   });
 });
 
@@ -56,10 +56,10 @@ describe("agent tokens", () => {
   it("store only a hash, match the presented token, and can be revoked", async () => {
     const { root } = await twoVaults();
     const stateDir = join(root, "state");
-    const created = await createAgentToken(stateDir, "coder", ["lifekernel:read", "vault:startup:read"]);
-    expect(created.token).toMatch(/^lk_[A-Za-z0-9_-]{43}$/);
+    const created = await createAgentToken(stateDir, "coder", ["life-mentor:read", "vault:startup:read"]);
+    expect(created.token).toMatch(/^lma_[A-Za-z0-9_-]{43}$/);
     expect(await readFile(join(stateDir, "tokens.json"), "utf8")).not.toContain(created.token);
-    await expect(findAgentToken(stateDir, created.token)).resolves.toMatchObject({ name: "coder", scopes: ["lifekernel:read", "vault:startup:read"] });
+    await expect(findAgentToken(stateDir, created.token)).resolves.toMatchObject({ name: "coder", scopes: ["life-mentor:read", "vault:startup:read"] });
     await expect(findAgentToken(stateDir, `${created.token}x`)).resolves.toBeNull();
     await expect(createAgentToken(stateDir, "coder", [])).rejects.toThrow(/exists/);
     await expect(createAgentToken(stateDir, "Bad Name", [])).rejects.toThrow(/lowercase/);

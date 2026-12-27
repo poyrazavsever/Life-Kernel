@@ -8,9 +8,9 @@ export MSYS_NO_PATHCONV=1
 realpath_for_docker() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
 repo="$(realpath_for_docker "$(dirname "${BASH_SOURCE[0]}")/..")"
 work="$(realpath_for_docker "$(mktemp -d)")"
-name="lifekernel-smoke-$$"
+name="life-mentor-smoke-$$"
 # SMOKE_IMAGE tests an image that already exists (for example the published one) instead of building this checkout.
-image="${SMOKE_IMAGE:-lifekernel:smoke-$$}"
+image="${SMOKE_IMAGE:-life-mentor:smoke-$$}"
 token="smoke-token-0123456789abcdefghij"
 port="${SMOKE_PORT:-18799}"
 
@@ -33,11 +33,11 @@ node -e '
   const config = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
   config.vaults[0].history = "git";
   fs.writeFileSync(process.argv[2], JSON.stringify(config));
-' "$repo/lifekernel.config.docker.example.json" "$work/lifekernel.config.json"
+' "$repo/life-mentor.config.docker.example.json" "$work/life-mentor.config.json"
 
 docker run -d --name "$name" -p "127.0.0.1:$port:8787" --user "$(id -u 2>/dev/null || echo 1000):$(id -g 2>/dev/null || echo 1000)" \
-  -e LIFEKERNEL_CONFIG=/config/lifekernel.config.json -e LIFEKERNEL_HOST=0.0.0.0 -e LIFEKERNEL_API_TOKEN="$token" \
-  -v "$work/lifekernel.config.json:/config/lifekernel.config.json:ro" -v "$work/vaults:/vaults" -v "$name-state:/state" "$image" >/dev/null
+  -e LIFE_MENTOR_CONFIG=/config/life-mentor.config.json -e LIFE_MENTOR_HOST=0.0.0.0 -e LIFE_MENTOR_API_TOKEN="$token" \
+  -v "$work/life-mentor.config.json:/config/life-mentor.config.json:ro" -v "$work/vaults:/vaults" -v "$name-state:/state" "$image" >/dev/null
 
 status=""
 for _ in $(seq 1 24); do
@@ -57,6 +57,6 @@ reply="$(curl -s -H "Authorization: Bearer $token" -H 'content-type: application
   -d '{"requestId":"docker-smoke-0001","vaultId":"personal","operation":"create","route":"daily","title":"Smoke","body":"Written by the container.","source":"smoke","sourceDate":"2026-10-01"}' \
   "$base/v1/writes/apply")"
 echo "$reply" | grep -q '"committed":true' || { echo "the write was not committed to history: $reply"; exit 1; }
-(cd "$work/vaults/personal" && git log -1 --format=%s | grep -q 'lifekernel: create daily/2026-10-01.md') || { echo "no history commit in the vault"; exit 1; }
+(cd "$work/vaults/personal" && git log -1 --format=%s | grep -q 'life-mentor: create daily/2026-10-01.md') || { echo "no history commit in the vault"; exit 1; }
 
 echo "docker smoke ok: healthy, 401 without a token, write committed to git history"

@@ -1,6 +1,6 @@
 ---
-name: lifekernel-weekly-review
-description: Review one week of evidence in a Life Kernel vault and adjust next week's commitments to real capacity.
+name: life-mentor-weekly-review
+description: Review one week of evidence in a Life Mentor Agent vault and adjust next week's commitments to real capacity.
 ---
 
 # Weekly review

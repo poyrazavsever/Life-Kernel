@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { LifeKernel } from "./index.js";
+import type { LifeMentor } from "./index.js";
 import { RITUAL_IDS, type RitualId } from "./rituals.js";
 
 export const NUDGE_ACTIONS = ["snooze", "skip"] as const;
@@ -11,13 +11,13 @@ export type NudgeAction = (typeof NUDGE_ACTIONS)[number];
 const LINK_LIFETIME_S = 24 * 60 * 60;
 
 /**
- * The key that signs action links: LIFEKERNEL_ACTION_SECRET, or a random key created once in the state
+ * The key that signs action links: LIFE_MENTOR_ACTION_SECRET, or a random key created once in the state
  * directory. Rotating it invalidates every link already sent.
  */
-export async function actionSecret(kernel: Pick<LifeKernel, "config">, env: NodeJS.ProcessEnv = process.env): Promise<string> {
-  if (env.LIFEKERNEL_ACTION_SECRET) {
-    if (env.LIFEKERNEL_ACTION_SECRET.length < 32) throw new Error("LIFEKERNEL_ACTION_SECRET must contain at least 32 characters.");
-    return env.LIFEKERNEL_ACTION_SECRET;
+export async function actionSecret(kernel: Pick<LifeMentor, "config">, env: NodeJS.ProcessEnv = process.env): Promise<string> {
+  if (env.LIFE_MENTOR_ACTION_SECRET) {
+    if (env.LIFE_MENTOR_ACTION_SECRET.length < 32) throw new Error("LIFE_MENTOR_ACTION_SECRET must contain at least 32 characters.");
+    return env.LIFE_MENTOR_ACTION_SECRET;
   }
   const path = join(kernel.config.stateDir, "action-secret");
   try { return (await readFile(path, "utf8")).trim(); } catch (error: unknown) {

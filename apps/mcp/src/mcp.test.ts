@@ -5,33 +5,33 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { LifeKernel, type LifeKernelConfig } from "@lifekernel/core";
+import { LifeMentor, type LifeMentorConfig } from "@life-mentor/core";
 import { describe, expect, it } from "vitest";
 import { createHttpApp } from "./app.js";
-import { createLifeKernelMcp } from "./server.js";
+import { createLifeMentorMcp } from "./server.js";
 
 const token = "test-token-with-at-least-24-characters";
 
 async function fixture() {
-  const root = await mkdtemp(join(tmpdir(), "lifekernel-mcp-"));
+  const root = await mkdtemp(join(tmpdir(), "life-mentor-mcp-"));
   const vault = join(root, "vault");
   await mkdir(vault);
   await writeFile(join(vault, "note.md"), "---\nid: n\ntype: note\nstatus: active\narea: test\nprivacy: personal\nai_access: context\n---\n\n# Needle note\n", "utf8");
   await writeFile(join(vault, "hidden.md"), "---\nid: h\ntype: note\nstatus: active\narea: test\nprivacy: private\nai_access: none\n---\n\n# Needle hidden\n", "utf8");
-  const config: LifeKernelConfig = {
+  const config: LifeMentorConfig = {
     version: 1,
     stateDir: join(root, "state"),
     timezone: "UTC",
     vaults: [{ id: "test", kind: "personal", path: vault, mode: "read-write", routes: { daily: { folder: "daily", type: "daily", status: "active", area: "life", policy: "auto" } } }]
   };
-  return new LifeKernel(config);
+  return new LifeMentor(config);
 }
 
 describe("MCP tools", () => {
   it("exposes the constrained tool set and honors AI access", async () => {
     const kernel = await fixture();
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-    await createLifeKernelMcp(kernel).connect(serverSide);
+    await createLifeMentorMcp(kernel).connect(serverSide);
     const client = new Client({ name: "test", version: "0.0.0" });
     await client.connect(clientSide);
 
@@ -47,7 +47,7 @@ describe("MCP tools", () => {
   it("names the writing client in the audit log", async () => {
     const kernel = await fixture();
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-    await createLifeKernelMcp(kernel).connect(serverSide);
+    await createLifeMentorMcp(kernel).connect(serverSide);
     const client = new Client({ name: "audit-client", version: "0.0.0" });
     await client.connect(clientSide);
 
@@ -85,8 +85,8 @@ describe("HTTP surface", () => {
     const other = join(kernel.config.vaults[0]!.path, "..", "startup");
     await mkdir(join(other, "sessions"), { recursive: true });
     kernel.config.vaults.push({ id: "startup", kind: "startup", path: other, mode: "read-write", routes: { session: { folder: "sessions", type: "session", status: "active", area: "x", policy: "auto" } } });
-    const { createAgentToken } = await import("@lifekernel/core");
-    const coder = await createAgentToken(kernel.config.stateDir, "coder", ["lifekernel:read", "lifekernel:write", "vault:startup:read", "vault:startup:write"]);
+    const { createAgentToken } = await import("@life-mentor/core");
+    const coder = await createAgentToken(kernel.config.stateDir, "coder", ["life-mentor:read", "life-mentor:write", "vault:startup:read", "vault:startup:write"]);
     const app = createHttpApp(kernel, { token });
     const server = await new Promise<import("node:http").Server>((resolve) => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -125,7 +125,7 @@ describe("HTTP surface", () => {
 
       const forged = await fetch(`${base}/v1/nudges/act?ritual=daily-circle&action=snooze&occurrence=x&expires=9999999999&nonce=n&sig=forged`, { method: "POST" });
       expect(forged.status).toBe(403);
-      const { actionLink, actionSecret } = await import("@lifekernel/core");
+      const { actionLink, actionSecret } = await import("@life-mentor/core");
       const link = actionLink(base, await actionSecret(kernel), { ritual: "daily-circle", action: "snooze", occurrence: "daily-circle:2000-01-01", now: new Date() });
       expect((await fetch(link, { method: "POST" })).status).toBe(409);
       expect((await fetch(link, { method: "POST" })).status).toBe(403);
@@ -218,7 +218,7 @@ describe("HTTP surface", () => {
 describe("skills over MCP", () => {
   async function connect() {
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-    await createLifeKernelMcp(await fixture()).connect(serverSide);
+    await createLifeMentorMcp(await fixture()).connect(serverSide);
     const client = new Client({ name: "test", version: "0.0.0" });
     await client.connect(clientSide);
     return client;
@@ -254,7 +254,7 @@ describe("skills over MCP", () => {
     const client = await connect();
     const tools = new Set((await client.listTools()).tools.map((t) => t.name));
     const { readFile } = await import("node:fs/promises");
-    const config = JSON.parse(await readFile(new URL("../../../lifekernel.config.example.json", import.meta.url), "utf8")) as { vaults: Array<{ routes: Record<string, { fields?: string[] }> }> };
+    const config = JSON.parse(await readFile(new URL("../../../life-mentor.config.example.json", import.meta.url), "utf8")) as { vaults: Array<{ routes: Record<string, { fields?: string[] }> }> };
     const routes = new Set(Object.keys(config.vaults[0]!.routes));
     // Frontmatter keys such as daily_circle_time share a prefix with tools; they are checked against route fields instead.
     const fields = new Set(Object.values(config.vaults[0]!.routes).flatMap((route) => route.fields ?? []));
@@ -267,19 +267,19 @@ describe("skills over MCP", () => {
 });
 
 describe("stdio vault grants", () => {
-  it("limits a local client to LIFEKERNEL_VAULTS", async () => {
+  it("limits a local client to LIFE_MENTOR_VAULTS", async () => {
     const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js");
     const kernel = await fixture();
     const root = join(kernel.config.vaults[0]!.path, "..");
     await mkdir(join(root, "startup"));
-    await writeFile(join(root, "lifekernel.config.json"), JSON.stringify({ version: 1, stateDir: "./state", timezone: "UTC", vaults: [
+    await writeFile(join(root, "life-mentor.config.json"), JSON.stringify({ version: 1, stateDir: "./state", timezone: "UTC", vaults: [
       { id: "personal", kind: "personal", path: "./vault", mode: "read-write" },
       { id: "startup", kind: "startup", path: "./startup", mode: "read-write" }
     ] }));
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [fileURLToPath(new URL("../dist/stdio.js", import.meta.url))],
-      env: { ...process.env as Record<string, string>, LIFEKERNEL_CONFIG: join(root, "lifekernel.config.json"), LIFEKERNEL_VAULTS: "startup:read" }
+      env: { ...process.env as Record<string, string>, LIFE_MENTOR_CONFIG: join(root, "life-mentor.config.json"), LIFE_MENTOR_VAULTS: "startup:read" }
     });
     const client = new Client({ name: "coder", version: "0.0.0" });
     await client.connect(transport);

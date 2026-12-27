@@ -1,6 +1,6 @@
 ---
-name: lifekernel-onboarding
-description: Interview a new user and fill a Life Kernel vault with their profile, goals, responsibilities, availability, and chosen planning method.
+name: life-mentor-onboarding
+description: Interview a new user and fill a Life Mentor Agent vault with their profile, goals, responsibilities, availability, and chosen planning method.
 ---
 
 # Onboarding

@@ -1,6 +1,6 @@
 ---
-name: lifekernel-quarterly-review
-description: Step back once a quarter to check direction, goal horizons, and the balance between areas in a Life Kernel vault, and set the next quarter's direction.
+name: life-mentor-quarterly-review
+description: Step back once a quarter to check direction, goal horizons, and the balance between areas in a Life Mentor Agent vault, and set the next quarter's direction.
 ---
 
 # Quarterly review

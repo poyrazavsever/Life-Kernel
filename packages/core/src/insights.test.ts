@@ -2,14 +2,14 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LifeKernel, type LifeKernelConfig } from "./index.js";
+import { LifeMentor, type LifeMentorConfig } from "./index.js";
 
 // Sunday 2026-10-04, 20:00 UTC: the last day of ISO week 40 (Monday 09-28 to Sunday 10-04).
 const NOW = new Date("2026-10-04T20:00:00Z");
 const fm = (fields = "") => `---\nid: x\ntype: note\nstatus: active\narea: life\nprivacy: personal\nai_access: context\n${fields}---\n`;
 
 async function setup() {
-  const root = await mkdtemp(join(tmpdir(), "lifekernel-insights-"));
+  const root = await mkdtemp(join(tmpdir(), "life-mentor-insights-"));
   const vault = join(root, "vault");
   const file = async (path: string, content: string) => { await mkdir(join(vault, dirname(path)), { recursive: true }); await writeFile(join(vault, path), content, "utf8"); };
   await file("system/Method.md", fm('daily_circle_time: "21:00"\nmorning_plan_time: "08:00"\nmorning_plan_days: "weekdays"\n') + "\n# Method\n");
@@ -22,14 +22,14 @@ async function setup() {
   await day("2026-10-02", "energy: 3\nfocus_hours: 2\ncircle: \"done\"\n", "\n## Tomorrow's focus\n\ndraft PRICING page\n");
   await day("2026-10-03", "energy: 4\nfocus_hours: 0\ncircle: \"done\"\n");
   await file("projects/launch.md", fm().replace("type: note", "type: project") + "\n# Launch\n\n- [ ] Draft pricing page 📅 2026-10-01\n- [x] Domain ✅ 2026-09-29\n- [ ] Email\n");
-  const config: LifeKernelConfig = {
+  const config: LifeMentorConfig = {
     version: 1, stateDir: join(root, "state"), timezone: "UTC",
     vaults: [{ id: "personal", kind: "personal", path: vault, mode: "read-write", routes: {
       daily: { folder: "daily", type: "daily", status: "active", area: "life", policy: "auto" },
       review: { folder: "reviews", type: "weekly-review", status: "active", area: "life", policy: "auto", period: "week" }
     } }]
   };
-  return new LifeKernel(config, { now: () => NOW });
+  return new LifeMentor(config, { now: () => NOW });
 }
 
 describe("insights", () => {

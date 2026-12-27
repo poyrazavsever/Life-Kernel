@@ -2,7 +2,7 @@ import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
 import { capture } from "./capture.js";
 import { defaultDeps, telegramCall, type ChannelConfig, type ChannelDeps } from "./channels.js";
-import type { LifeKernel } from "./index.js";
+import type { LifeMentor } from "./index.js";
 import { applyNudgeAction, loadNudgeState, notificationsVault, skipRitual, snoozeRitual, updateState, type NotificationsConfig } from "./nudges.js";
 import { RITUAL_IDS, type RitualId } from "./rituals.js";
 import { formatRituals, formatToday, todaySummary } from "./today.js";
@@ -29,16 +29,16 @@ const REPLIES: Record<Locale, { captured: string; duplicate: string; snoozed: st
   }
 };
 
-function telegramChannel(kernel: LifeKernel): TelegramConfig | undefined {
+function telegramChannel(kernel: LifeMentor): TelegramConfig | undefined {
   return kernel.config.notifications?.channels.find((channel): channel is TelegramConfig => channel.type === "telegram");
 }
 
-async function audit(kernel: LifeKernel, event: Record<string, unknown>): Promise<void> {
+async function audit(kernel: LifeMentor, event: Record<string, unknown>): Promise<void> {
   await appendFile(join(kernel.config.stateDir, "audit.jsonl"), `${JSON.stringify(event)}\n`, "utf8");
 }
 
 /** Recent chats that wrote to the bot, so the owner can find their chat ID. Does not consume updates. */
-export async function telegramChats(kernel: LifeKernel, deps: ChannelDeps = defaultDeps()) {
+export async function telegramChats(kernel: LifeMentor, deps: ChannelDeps = defaultDeps()) {
   const channel = telegramChannel(kernel);
   if (!channel) throw new Error("Add a telegram channel under notifications first.");
   const updates = await telegramCall(deps, channel.tokenEnv, "getUpdates", { timeout: 0, allowed_updates: ["message"] }) as Array<{ message?: { chat: { id: number; type: string; username?: string; first_name?: string; title?: string } } }>;
@@ -55,12 +55,12 @@ export async function telegramChats(kernel: LifeKernel, deps: ChannelDeps = defa
  * inbox, commands answer or change reminders, and buttons snooze or skip. Anything from another chat is
  * ignored. Safe to run from several places: captures and skips are idempotent.
  */
-export async function pollTelegram(kernel: LifeKernel, options: { deps?: ChannelDeps; timeoutSeconds?: number; at?: () => Date } = {}) {
+export async function pollTelegram(kernel: LifeMentor, options: { deps?: ChannelDeps; timeoutSeconds?: number; at?: () => Date } = {}) {
   const channel = telegramChannel(kernel);
   if (!channel) return { enabled: false, handled: 0, ignored: 0 };
   const deps = options.deps ?? defaultDeps();
   const owner = deps.env[channel.chatEnv];
-  if (!owner) throw new Error(`Set ${channel.chatEnv} to your Telegram chat ID (see lifekernel telegram setup).`);
+  if (!owner) throw new Error(`Set ${channel.chatEnv} to your Telegram chat ID (see life-mentor telegram setup).`);
   const locale = kernel.config.notifications!.locale;
   const replies = REPLIES[locale];
   const vaultId = notificationsVault(kernel);

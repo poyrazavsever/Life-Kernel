@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { git } from "./history.js";
-import { LifeKernel, type LifeKernelConfig } from "./index.js";
+import { LifeMentor, type LifeMentorConfig } from "./index.js";
 
 async function setup(history = true, initRepo = true) {
-  const root = await mkdtemp(join(tmpdir(), "lifekernel-history-"));
+  const root = await mkdtemp(join(tmpdir(), "life-mentor-history-"));
   const vault = join(root, "vault");
   await mkdir(join(vault, "projects"), { recursive: true });
   await writeFile(join(vault, "projects/launch.md"), "---\nid: l\ntype: project\nstatus: active\n---\n\n# Launch\n\n## Next\n\nWrite copy.\n", "utf8");
@@ -16,16 +16,16 @@ async function setup(history = true, initRepo = true) {
     await git(vault, ["-c", "user.name=t", "-c", "user.email=t@t", "add", "."]);
     await git(vault, ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "-m", "start"]);
   }
-  const config: LifeKernelConfig = {
+  const config: LifeMentorConfig = {
     version: 1, stateDir: join(root, "state"), timezone: "UTC",
     vaults: [{ id: "work", kind: "work", path: vault, mode: "read-write", ...(history ? { history: "git" as const } : {}), routes: {
       project: { folder: "projects", type: "project", status: "active", area: "p", policy: "auto", fields: ["status"] }
     } }]
   };
-  return { vault, kernel: new LifeKernel(config, { now: () => new Date("2026-10-01T12:00:00Z") }) };
+  return { vault, kernel: new LifeMentor(config, { now: () => new Date("2026-10-01T12:00:00Z") }) };
 }
 
-const update = async (kernel: LifeKernel, requestId: string, body: string) => {
+const update = async (kernel: LifeMentor, requestId: string, body: string) => {
   const note = await kernel.readNote("work", "projects/launch.md");
   return kernel.applyWrite({ requestId, vaultId: "work", operation: "update_section", route: "project", targetPath: note.path, section: "Next", expectedSha256: note.sha256, body, source: "agent", sourceDate: "2026-10-01" }, { client: { name: "coder" } });
 };
@@ -37,7 +37,7 @@ describe("git history", () => {
     const applied = await update(kernel, "history-0001", "Ship the landing page.");
     expect(applied.history).toMatchObject({ committed: true, commit: expect.stringMatching(/^[a-f0-9]{40}$/) });
     const message = await git(vault, ["log", "-1", "--format=%an%n%B"]);
-    expect(message).toContain("Life Kernel\nlifekernel: update_section projects/launch.md");
+    expect(message).toContain("Life Mentor Agent\nlife-mentor: update_section projects/launch.md");
     expect(message).toContain("request: history-0001");
     expect(message).toContain("client: coder");
     expect(message).not.toContain("landing page");
@@ -51,7 +51,7 @@ describe("git history", () => {
     await expect(kernel.undo("history-0002")).resolves.toMatchObject({ applied: false, path: "projects/launch.md", operation: "update_section" });
     await expect(kernel.undo("history-0002", { apply: true })).resolves.toMatchObject({ applied: true, history: { committed: true } });
     expect(await readFile(join(vault, "projects/launch.md"), "utf8")).toBe(original);
-    expect(await git(vault, ["log", "-1", "--format=%s"])).toContain("lifekernel: undo history-0002");
+    expect(await git(vault, ["log", "-1", "--format=%s"])).toContain("life-mentor: undo history-0002");
     expect((await kernel.recentAudit(1))[0]).toMatchObject({ event: "write_undone", requestId: "history-0002" });
   });
 

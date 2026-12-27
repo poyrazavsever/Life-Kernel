@@ -1,5 +1,5 @@
 ---
-name: lifekernel-morning-plan
+name: life-mentor-morning-plan
 description: Run a five-minute morning opening that picks today's focus from last night's plan, due tasks, and fixed commitments, within realistic capacity.
 ---
 

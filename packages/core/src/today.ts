@@ -1,4 +1,4 @@
-import type { LifeKernel, RitualReport } from "./index.js";
+import type { LifeMentor, RitualReport } from "./index.js";
 import { TEXT, type NotificationsConfig } from "./nudges.js";
 import type { RitualState } from "./rituals.js";
 
@@ -26,7 +26,7 @@ type Agenda = { tasks: { overdue: Array<{ text: string; path: string; due?: stri
 type Sourced = { text: string; source: string } | null;
 
 /** Today at a glance: the chosen focus, due and overdue tasks, the inbox, and ritual states. */
-export async function todaySummary(kernel: LifeKernel, vaultId: string): Promise<TodaySummary> {
+export async function todaySummary(kernel: LifeMentor, vaultId: string): Promise<TodaySummary> {
   const morning = await kernel.ritualAgenda(vaultId, "morning-plan") as Agenda & { date: string; plannedFocus: Sourced; yesterdayFocus: Sourced; todayNote: { path: string } | null };
   const circle = await kernel.ritualAgenda(vaultId, "daily-circle") as Agenda & { planForToday: string | null };
   const firstLine = (text: string) => text.split("\n").map((line) => line.replace(/^[-*]\s+/, "").trim()).find(Boolean) ?? text;

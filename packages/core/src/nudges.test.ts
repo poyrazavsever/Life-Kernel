@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createChannel, desktopCommand, type Channel, type ChannelConfig, type ChannelDeps, type NudgeMessage } from "./channels.js";
 import { ritualCalendar } from "./ics.js";
-import { LifeKernel, type LifeKernelConfig, type RitualReport } from "./index.js";
+import { LifeMentor, type LifeMentorConfig, type RitualReport } from "./index.js";
 import { decideNudges, loadNudgeState, NotificationsSchema, pauseNudges, skipRitual, snoozeRitual, tick } from "./nudges.js";
 
 const report = (now: string, rituals: RitualReport["rituals"], quietHours: RitualReport["quietHours"] = null): RitualReport =>
@@ -68,7 +68,7 @@ describe("channels", () => {
   it("publishes to ntfy as JSON so Turkish titles survive, with an optional click link and token", async () => {
     const s = await server();
     try {
-      const channel = createChannel(config({ type: "ntfy", openUrl: "https://claude.ai/new?q={prompt}" }), deps({ LIFEKERNEL_NTFY_TOPIC: "lk-secret-topic", LIFEKERNEL_NTFY_URL: `${s.base}/`, LIFEKERNEL_NTFY_TOKEN: "tk" }));
+      const channel = createChannel(config({ type: "ntfy", openUrl: "https://claude.ai/new?q={prompt}" }), deps({ LIFE_MENTOR_NTFY_TOPIC: "lk-secret-topic", LIFE_MENTOR_NTFY_URL: `${s.base}/`, LIFE_MENTOR_NTFY_TOKEN: "tk" }));
       await channel.send(message);
       const [request] = s.requests;
       expect(JSON.parse(request!.body)).toEqual({ topic: "lk-secret-topic", title: "Günlük değerlendirme", message: "Günü kapatmak için 10-20 dakika.", tags: ["calendar"], click: "https://claude.ai/new?q=Let's%20do%20the%20circle." });
@@ -79,19 +79,22 @@ describe("channels", () => {
   });
 
   it("explains missing settings and refuses plain-http servers that are not local", async () => {
-    await expect(createChannel(config({ type: "ntfy" }), deps({})).send(message)).rejects.toThrow("Set LIFEKERNEL_NTFY_TOPIC to your ntfy topic.");
-    await expect(createChannel(config({ type: "ntfy" }), deps({ LIFEKERNEL_NTFY_TOPIC: "t", LIFEKERNEL_NTFY_URL: "http://ntfy.example.com" })).send(message)).rejects.toThrow(/must use https/);
+    await expect(createChannel(config({ type: "ntfy" }), deps({})).send(message)).rejects.toThrow("Set LIFE_MENTOR_NTFY_TOPIC to your ntfy topic.");
+    await expect(createChannel(config({ type: "ntfy" }), deps({ LIFE_MENTOR_NTFY_TOPIC: "t", LIFE_MENTOR_NTFY_URL: "http://ntfy.example.com" })).send(message)).rejects.toThrow(/must use https/);
     expect(() => config({ type: "ntfy", openUrl: "javascript:alert(1)" })).toThrow(/openUrl must be https/);
   });
 
   it("signs webhook bodies with the timestamp", async () => {
     const s = await server();
     try {
-      await createChannel(config({ type: "webhook" }), deps({ LIFEKERNEL_WEBHOOK_URL: `${s.base}/hook`, LIFEKERNEL_WEBHOOK_SECRET: "shh" })).send(message);
+      await createChannel(config({ type: "webhook" }), deps({ LIFE_MENTOR_WEBHOOK_URL: `${s.base}/hook`, LIFE_MENTOR_WEBHOOK_SECRET: "shh" })).send(message);
       const [request] = s.requests;
       const { createHmac } = await import("node:crypto");
-      expect(request!.headers["x-lifekernel-timestamp"]).toBe("1790880000");
-      expect(request!.headers["x-lifekernel-signature"]).toBe(`sha256=${createHmac("sha256", "shh").update(`1790880000.${request!.body}`).digest("hex")}`);
+      expect(request!.headers["x-life-mentor-timestamp"]).toBe("1790880000");
+      expect(request!.headers["x-life-mentor-signature"]).toBe(`sha256=${createHmac("sha256", "shh").update(`1790880000.${request!.body}`).digest("hex")}`);
+      // Receivers set up before the rename still find the headers they check.
+      expect(request!.headers["x-lifekernel-signature"]).toBe(request!.headers["x-life-mentor-signature"]);
+      expect(request!.headers["x-lifekernel-timestamp"]).toBe(request!.headers["x-life-mentor-timestamp"]);
       expect(JSON.parse(request!.body)).toMatchObject({ event: "ritual_nudge", ritual: "daily-circle", kind: "reminder", prompt: "Let's do the circle." });
     } finally { await s.close(); }
   });
@@ -104,7 +107,7 @@ describe("channels", () => {
     expect(windows.env).toMatchObject({ LK_TITLE: hostile.title, LK_BODY: hostile.body, LK_URL: "" });
     const mac = desktopCommand("darwin", hostile, undefined, {});
     expect(mac.args.join(" ")).not.toContain("rm -rf");
-    expect(desktopCommand("linux", hostile, undefined, {}).args).toEqual(["--app-name=Life Kernel", "--", hostile.title, hostile.body]);
+    expect(desktopCommand("linux", hostile, undefined, {}).args).toEqual(["--app-name=Life Mentor Agent", "--", hostile.title, hostile.body]);
   });
 });
 
@@ -117,24 +120,24 @@ describe("tick", () => {
 
   async function setup(notifications: Record<string, unknown> = {}, rhythm = "") {
     sent.length = 0;
-    const root = await mkdtemp(join(tmpdir(), "lifekernel-nudge-"));
+    const root = await mkdtemp(join(tmpdir(), "life-mentor-nudge-"));
     const vault = join(root, "vault");
     await mkdir(join(vault, "system"), { recursive: true });
     await mkdir(join(vault, "daily"));
     const fm = '---\nid: x\ntype: note\nstatus: active\narea: life\nprivacy: personal\nai_access: context\n';
     await writeFile(join(vault, "system/Method.md"), `${fm}daily_circle_time: "21:30"\n${rhythm}quiet_hours: "23:30-07:00"\n---\n\n# Method\n`, "utf8");
     await writeFile(join(vault, "daily/2026-09-29.md"), `${fm}circle: "done"\n---\n\n# Day\n`, "utf8");
-    const config: LifeKernelConfig = {
+    const config: LifeMentorConfig = {
       version: 1, stateDir: join(root, "state"), timezone: "Europe/Istanbul",
       vaults: [{ id: "personal", kind: "personal", path: vault, mode: "read-write", routes: { daily: { folder: "daily", type: "daily", status: "active", area: "life", policy: "auto", fields: ["circle", "morning_plan"] } } }],
       notifications: NotificationsSchema.parse({ channels: [{ type: "desktop" }], ...notifications })
     };
-    return { root, vault, kernel: new LifeKernel(config) };
+    return { root, vault, kernel: new LifeMentor(config) };
   }
 
   it("does nothing without a notifications section", async () => {
     const { kernel } = await setup();
-    const bare = new LifeKernel({ ...kernel.config, notifications: undefined });
+    const bare = new LifeMentor({ ...kernel.config, notifications: undefined });
     await expect(tick(bare)).resolves.toMatchObject({ enabled: false, sent: [] });
   });
 
@@ -191,7 +194,7 @@ describe("tick", () => {
   it("records a skip in the vault so the ritual stops being due", async () => {
     const { kernel, vault } = await setup();
     const at = new Date("2026-10-01T18:35:00Z");
-    const skipping = new LifeKernel(kernel.config, { now: () => at });
+    const skipping = new LifeMentor(kernel.config, { now: () => at });
     await skipRitual(skipping, "personal", "daily-circle", "travelling");
     const note = await readFile(join(vault, "daily/2026-10-01.md"), "utf8");
     expect(note).toContain('circle: "skipped"');

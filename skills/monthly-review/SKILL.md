@@ -1,6 +1,6 @@
 ---
-name: lifekernel-monthly-review
-description: Review a month of evidence against the user's goals in a Life Kernel vault, decide what happens to each goal, and set the month's outcomes.
+name: life-mentor-monthly-review
+description: Review a month of evidence against the user's goals in a Life Mentor Agent vault, decide what happens to each goal, and set the month's outcomes.
 ---
 
 # Monthly review

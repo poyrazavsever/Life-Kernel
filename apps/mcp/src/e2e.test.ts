@@ -3,23 +3,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { LifeKernel, loadConfig } from "@lifekernel/core";
+import { LifeMentor, loadConfig } from "@life-mentor/core";
 import { describe, expect, it } from "vitest";
-import { createLifeKernelMcp } from "./server.js";
+import { createLifeMentorMcp } from "./server.js";
 
 const repo = new URL("../../../", import.meta.url);
 
 async function session() {
-  const root = await mkdtemp(join(tmpdir(), "lifekernel-e2e-"));
+  const root = await mkdtemp(join(tmpdir(), "life-mentor-e2e-"));
   await cp(new URL("templates/starter-vault", repo), join(root, "vault"), { recursive: true });
-  const example = JSON.parse(await readFile(new URL("lifekernel.config.example.json", repo), "utf8"));
+  const example = JSON.parse(await readFile(new URL("life-mentor.config.example.json", repo), "utf8"));
   example.vaults[0].path = "./vault";
   example.timezone = "UTC";
   const { writeFile } = await import("node:fs/promises");
-  await writeFile(join(root, "lifekernel.config.json"), JSON.stringify(example));
-  const kernel = new LifeKernel(await loadConfig(join(root, "lifekernel.config.json")));
+  await writeFile(join(root, "life-mentor.config.json"), JSON.stringify(example));
+  const kernel = new LifeMentor(await loadConfig(join(root, "life-mentor.config.json")));
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-  await createLifeKernelMcp(kernel).connect(serverSide);
+  await createLifeMentorMcp(kernel).connect(serverSide);
   const client = new Client({ name: "e2e", version: "0.0.0" });
   await client.connect(clientSide);
   const call = async (name: string, args: Record<string, unknown>) => {

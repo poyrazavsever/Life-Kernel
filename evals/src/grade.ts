@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { readFrontmatter } from "@lifekernel/core";
+import { readFrontmatter } from "@life-mentor/core";
 import { readTranscript } from "./client.js";
 import { markdownHashes } from "./sandbox.js";
 import type { Baseline, Check, CheckResult, GradeContext, Sandbox, Scenario } from "./types.js";

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { capture, inboxItems } from "@lifekernel/core";
+import { capture, inboxItems } from "@life-mentor/core";
 import { describe, expect, it } from "vitest";
 import { session } from "./testkit.js";
 

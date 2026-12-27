@@ -1,31 +1,31 @@
-import { LifeKernel, loadConfig, loadEnvBeside, pollTelegram, tick } from "@lifekernel/core";
+import { defaultConfigPath, LifeMentor, loadConfig, loadEnvBeside, pollTelegram, tick } from "@life-mentor/core";
 import { createHttpApp } from "./app.js";
 import { validatePublicUrl } from "./oauth.js";
 
-const configPath = process.env.LIFEKERNEL_CONFIG ?? "./lifekernel.config.json";
+const configPath = defaultConfigPath(process.cwd());
 await loadEnvBeside(configPath);
-const host = process.env.LIFEKERNEL_HOST ?? "127.0.0.1";
-const port = Number(process.env.LIFEKERNEL_PORT ?? "8787");
-const origins = new Set((process.env.LIFEKERNEL_ALLOWED_ORIGINS ?? "").split(",").map((v) => v.trim()).filter(Boolean));
-const kernel = new LifeKernel(await loadConfig(configPath));
+const host = process.env.LIFE_MENTOR_HOST ?? "127.0.0.1";
+const port = Number(process.env.LIFE_MENTOR_PORT ?? "8787");
+const origins = new Set((process.env.LIFE_MENTOR_ALLOWED_ORIGINS ?? "").split(",").map((v) => v.trim()).filter(Boolean));
+const kernel = new LifeMentor(await loadConfig(configPath));
 
-const publicUrl = process.env.LIFEKERNEL_PUBLIC_URL;
-const ownerSecret = process.env.LIFEKERNEL_OWNER_SECRET;
-if (Boolean(publicUrl) !== Boolean(ownerSecret)) throw new Error("Set both LIFEKERNEL_PUBLIC_URL and LIFEKERNEL_OWNER_SECRET to enable OAuth, or neither.");
+const publicUrl = process.env.LIFE_MENTOR_PUBLIC_URL;
+const ownerSecret = process.env.LIFE_MENTOR_OWNER_SECRET;
+if (Boolean(publicUrl) !== Boolean(ownerSecret)) throw new Error("Set both LIFE_MENTOR_PUBLIC_URL and LIFE_MENTOR_OWNER_SECRET to enable OAuth, or neither.");
 
 const app = createHttpApp(kernel, {
-  token: process.env.LIFEKERNEL_API_TOKEN || undefined,
+  token: process.env.LIFE_MENTOR_API_TOKEN || undefined,
   origins,
   host,
   oauth: publicUrl && ownerSecret ? { publicUrl: validatePublicUrl(publicUrl), ownerSecret, stateDir: kernel.config.stateDir } : undefined,
-  calendarToken: process.env.LIFEKERNEL_CALENDAR_TOKEN || undefined,
-  captureToken: process.env.LIFEKERNEL_CAPTURE_TOKEN || undefined
+  calendarToken: process.env.LIFE_MENTOR_CALENDAR_TOKEN || undefined,
+  captureToken: process.env.LIFE_MENTOR_CAPTURE_TOKEN || undefined
 });
 
-// In remote and Docker mode the server checks rituals itself; locally, `lifekernel schedule install` does.
-if (process.env.LIFEKERNEL_SCHEDULER === "on") {
-  const minutes = Number(process.env.LIFEKERNEL_TICK_MINUTES ?? "5");
-  if (!(minutes >= 1 && minutes <= 60)) throw new Error("LIFEKERNEL_TICK_MINUTES must be between 1 and 60.");
+// In remote and Docker mode the server checks rituals itself; locally, `life-mentor schedule install` does.
+if (process.env.LIFE_MENTOR_SCHEDULER === "on") {
+  const minutes = Number(process.env.LIFE_MENTOR_TICK_MINUTES ?? "5");
+  if (!(minutes >= 1 && minutes <= 60)) throw new Error("LIFE_MENTOR_TICK_MINUTES must be between 1 and 60.");
   const check = () => tick(kernel).then((result) => {
     for (const nudge of result.sent) for (const channel of nudge.channels) if (!channel.ok) process.stderr.write(`Reminder ${nudge.ritual} on ${channel.type} failed: ${channel.error}\n`);
   }, (error: unknown) => process.stderr.write(`Reminder check failed: ${error instanceof Error ? error.message : String(error)}\n`));
@@ -45,4 +45,4 @@ if (process.env.LIFEKERNEL_SCHEDULER === "on") {
     void listen();
   }
 }
-app.listen(port, host, () => process.stderr.write(`Life Kernel listening on http://${host}:${port}${publicUrl ? ` (OAuth issuer ${publicUrl})` : ""}\n`));
+app.listen(port, host, () => process.stderr.write(`Life Mentor Agent listening on http://${host}:${port}${publicUrl ? ` (OAuth issuer ${publicUrl})` : ""}\n`));

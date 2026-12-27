@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, relative, resolve } from "node:path";
+import { basename, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { briefAgenda, BriefsSchema, capture, createAgentToken, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeKernel, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, RITUAL_IDS, sendTestNotification, skipRitual, snoozeRitual, telegramChats, tick, todaySummary, type RitualId } from "@lifekernel/core";
+import { briefAgenda, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, RITUAL_IDS, sendTestNotification, skipRitual, snoozeRitual, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultMetaDir, type RitualId } from "@life-mentor/core";
 import { CLIENTS, connectSnippet, isClient } from "./connect.js";
 import { checkRemote } from "./remote-check.js";
 import { manageSchedule, schedulePlan } from "./schedule.js";
@@ -15,7 +15,7 @@ const configFlag = argv.indexOf("--config");
 const explicitConfig = configFlag >= 0 ? argv.splice(configFlag, 2)[1] : undefined;
 const [command, ...args] = argv;
 const invocationRoot = process.env.INIT_CWD ? resolve(process.env.INIT_CWD) : process.cwd();
-const configPath = explicitConfig ? resolve(invocationRoot, explicitConfig) : process.env.LIFEKERNEL_CONFIG ?? resolve(invocationRoot, "lifekernel.config.json");
+const configPath = explicitConfig ? resolve(invocationRoot, explicitConfig) : defaultConfigPath(invocationRoot);
 const here = dirname(fileURLToPath(import.meta.url));
 
 function output(value: unknown) { process.stdout.write(`${JSON.stringify(value, null, 2)}\n`); }
@@ -28,12 +28,14 @@ async function main() {
     if (!/^[a-z0-9][a-z0-9-_]*$/.test(id)) throw new Error("--id must use lowercase letters, digits, - and _.");
     const target = resolve(invocationRoot, positional()[0] ?? `vaults/${template}`);
     await mkdir(target, { recursive: true });
-    await cp(resolve(here, "../../../templates", template === "personal" ? "starter-vault" : `${template}-vault`), target, { recursive: true, errorOnExist: false, force: false });
+    // A vault from before the rename keeps its own marker folder, so its layout version stays true.
+    const skipMeta = vaultMetaDir(target) !== VAULT_META_DIR;
+    await cp(resolve(here, "../../../templates", template === "personal" ? "starter-vault" : `${template}-vault`), target, { recursive: true, errorOnExist: false, force: false, filter: (source) => !(skipMeta && basename(source) === VAULT_META_DIR) });
     output({ ok: true, target, template, config: await registerVault(target, template, id) });
     return;
   }
   if (command === "connect") {
-    if (!isClient(args[0])) throw new Error(`Usage: lifekernel connect <${CLIENTS.join("|")}>`);
+    if (!isClient(args[0])) throw new Error(`Usage: life-mentor connect <${CLIENTS.join("|")}>`);
     const stdioPath = resolve(here, "../../mcp/dist/stdio.js");
     const vaults = flag("--vaults");
     if (vaults) parseVaultGrants(vaults, (await loadConfig(configPath)).vaults.map((vault) => vault.id));
@@ -44,7 +46,7 @@ ${content}
     return;
   }
   if (command === "check-remote") {
-    if (!args[0]) throw new Error("Usage: lifekernel check-remote <https://your-host>");
+    if (!args[0]) throw new Error("Usage: life-mentor check-remote <https://your-host>");
     const results = await checkRemote(args[0]);
     for (const result of results) process.stdout.write(`${result.pass ? "PASS" : "FAIL"}  ${result.description}${result.detail && !result.pass ? `
       ${result.detail}` : ""}
@@ -53,7 +55,7 @@ ${content}
     return;
   }
   await loadEnvBeside(configPath);
-  const kernel = new LifeKernel(await loadConfig(configPath));
+  const kernel = new LifeMentor(await loadConfig(configPath));
   if (command === "doctor") return output(await kernel.doctor());
   if (command === "validate") return output(await kernel.validate(args[0]));
   if (command === "vaults") return output(kernel.listVaults());
@@ -62,7 +64,7 @@ ${content}
   const withVault = () => splitVaultArg(args, kernel.config.vaults.map((vault) => vault.id), notificationsVault(kernel));
   if (command === "read") {
     const { vaultId, rest } = withVault();
-    if (!rest[0]) throw new Error("Usage: lifekernel read [vaultId] <path>");
+    if (!rest[0]) throw new Error("Usage: life-mentor read [vaultId] <path>");
     return output(await kernel.readNote(vaultId, rest[0]));
   }
   if (command === "list") {
@@ -76,7 +78,7 @@ ${content}
     return output(await kernel.ritualAgenda(vaultId, ritualArg(rest[0]), rest[1] ? { date: rest[1] } : {}));
   }
   if (command === "migrate") {
-    if (!args[0]) throw new Error("Usage: lifekernel migrate <vaultId> [--apply]");
+    if (!args[0]) throw new Error("Usage: life-mentor migrate <vaultId> [--apply]");
     const starterDir = resolve(here, "../../../templates/starter-vault");
     return output(await kernel.migrate(args[0], { apply: args.includes("--apply"), starterDir }));
   }
@@ -85,7 +87,7 @@ ${content}
     const telegram = args.includes("--dry-run") ? null : await pollTelegram(kernel).catch((error: Error) => ({ error: error.message }));
     return output({ ...await tick(kernel, { dryRun: args.includes("--dry-run") }), ...(telegram && !("enabled" in telegram && !telegram.enabled) ? { telegram } : {}) });
   }
-  if (command === "capture") return output(await capture(kernel, notificationsVault(kernel), args.join(" "), { source: "cli", context: { client: { name: "lifekernel-cli" } } }));
+  if (command === "capture") return output(await capture(kernel, notificationsVault(kernel), args.join(" "), { source: "cli", context: { client: { name: "life-mentor-cli" } } }));
   if (command === "today") {
     const vaultArg = args.find((arg) => !arg.startsWith("--"));
     const summary = await todaySummary(kernel, vaultArg ?? notificationsVault(kernel));
@@ -95,7 +97,7 @@ ${content}
   }
   if (command === "insights") {
     const kind = positional()[0] ?? "week";
-    if (kind !== "week" && kind !== "month" && kind !== "quarter") throw new Error("Usage: lifekernel insights [week|month|quarter] [YYYY-MM-DD] [--vault id]");
+    if (kind !== "week" && kind !== "month" && kind !== "quarter") throw new Error("Usage: life-mentor insights [week|month|quarter] [YYYY-MM-DD] [--vault id]");
     const insights = await kernel.insights(flag("--vault") ?? notificationsVault(kernel), { period: kind, ...(positional()[1] ? { date: positional()[1]! } : {}) });
     if (args.includes("--json")) return output(insights);
     process.stdout.write(`${insights.period.key} (${insights.period.start} to ${insights.period.through})\n${insights.observations.map((line) => `- ${line}`).join("\n") || "- Not enough recorded days for observations yet."}\n`);
@@ -113,7 +115,7 @@ ${content}
     return;
   }
   if (command === "undo") {
-    if (!args[0] || args[0].startsWith("--")) throw new Error("Usage: lifekernel undo <requestId> [--apply]");
+    if (!args[0] || args[0].startsWith("--")) throw new Error("Usage: life-mentor undo <requestId> [--apply]");
     return output(await kernel.undo(args[0], { apply: args.includes("--apply") }));
   }
   if (command === "token") {
@@ -123,29 +125,29 @@ ${content}
     if (args[0] === "create") {
       const vaults = flag("--vaults");
       const readOnly = args.includes("--read-only");
-      const scopes = ["lifekernel:read", ...(readOnly ? [] : ["lifekernel:write"]), ...(vaults ? grantScopes(parseVaultGrants(vaults, kernel.config.vaults.map((vault) => vault.id))) : [])];
+      const scopes = ["life-mentor:read", ...(readOnly ? [] : ["life-mentor:write"]), ...(vaults ? grantScopes(parseVaultGrants(vaults, kernel.config.vaults.map((vault) => vault.id))) : [])];
       const created = await createAgentToken(stateDir, positional()[1] ?? "", scopes);
       return output({ ...created, note: "Copy the token now; only its hash is stored. Send it as Authorization: Bearer <token>." });
     }
-    throw new Error("Usage: lifekernel token <create <name> [--vaults startup:write,personal:read] [--read-only]|list|revoke <name>>");
+    throw new Error("Usage: life-mentor token <create <name> [--vaults startup:write,personal:read] [--read-only]|list|revoke <name>>");
   }
   if (command === "telegram") {
-    if (args[0] === "setup") return output({ chats: await telegramChats(kernel), next: "Put your chat's id in LIFEKERNEL_TELEGRAM_CHAT_ID in the .env beside the config." });
+    if (args[0] === "setup") return output({ chats: await telegramChats(kernel), next: "Put your chat's id in LIFE_MENTOR_TELEGRAM_CHAT_ID in the .env beside the config." });
     if (args[0] === "poll") return output(await pollTelegram(kernel));
-    throw new Error("Usage: lifekernel telegram <setup|poll>");
+    throw new Error("Usage: life-mentor telegram <setup|poll>");
   }
   if (command === "notify") {
-    if (args[0] !== "test") throw new Error("Usage: lifekernel notify test [channel index]");
+    if (args[0] !== "test") throw new Error("Usage: life-mentor notify test [channel index]");
     return output(await sendTestNotification(kernel, args[1] === undefined ? {} : { index: Number(args[1]) }));
   }
   if (command === "snooze") return output(await snoozeRitual(kernel, ritualArg(args[0]), minutes(args[1] ?? "60m")));
-  if (command === "skip") return output(await skipRitual(kernel, notificationsVault(kernel), ritualArg(args[0]), args.slice(1).join(" "), { client: { name: "lifekernel-cli" } }));
+  if (command === "skip") return output(await skipRitual(kernel, notificationsVault(kernel), ritualArg(args[0]), args.slice(1).join(" "), { client: { name: "life-mentor-cli" } }));
   if (command === "pause") return output(await pauseNudges(kernel, args[0] ?? ""));
   if (command === "resume") return output(await pauseNudges(kernel, null));
   if (command === "ics") { process.stdout.write(await kernel.ritualCalendar(args[0] ?? notificationsVault(kernel))); return; }
   if (command === "schedule") {
     const action = args[0];
-    if (action !== "install" && action !== "uninstall" && action !== "status") throw new Error("Usage: lifekernel schedule <install|uninstall|status> [--every 5] [--dry-run]");
+    if (action !== "install" && action !== "uninstall" && action !== "status") throw new Error("Usage: life-mentor schedule <install|uninstall|status> [--every 5] [--dry-run]");
     const every = args.indexOf("--every");
     const plan = schedulePlan(process.platform, {
       node: process.execPath, cli: fileURLToPath(import.meta.url), config: resolve(configPath), stateDir: kernel.config.stateDir, home: homedir(),
@@ -155,9 +157,9 @@ ${content}
   }
   if (command === "preview" || command === "apply") {
     const request = JSON.parse(await readFile(resolve(invocationRoot, args[0] ?? ""), "utf8"));
-    return output(command === "preview" ? await kernel.previewWrite(request) : await kernel.applyWrite(request, { client: { name: "lifekernel-cli" } }));
+    return output(command === "preview" ? await kernel.previewWrite(request) : await kernel.applyWrite(request, { client: { name: "life-mentor-cli" } }));
   }
-  process.stderr.write("Usage: lifekernel <init|connect|check-remote|doctor|validate|vaults|search|read|list|tasks|rituals|agenda|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|capture|today|telegram|token|undo|insights|brief> [...args] [--config path]\n");
+  process.stderr.write("Usage: life-mentor <init|connect|check-remote|doctor|validate|vaults|search|read|list|tasks|rituals|agenda|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|capture|today|telegram|token|undo|insights|brief> [...args] [--config path]\n");
   process.exitCode = 1;
 }
 
@@ -183,15 +185,15 @@ type ConfigFile = { timezone?: string; vaults: Array<{ id: string; kind: string;
  */
 async function registerVault(vault: string, template: Template, id: string) {
   const path = resolve(configPath);
-  const example = JSON.parse(await readFile(resolve(here, "../../../lifekernel.config.example.json"), "utf8")) as ConfigFile;
-  const routes = template === "personal" ? example.vaults[0]!.routes : JSON.parse(await readFile(resolve(vault, ".lifekernel", "routes.json"), "utf8")) as Record<string, unknown>;
+  const example = JSON.parse(await readFile(resolve(here, "../../../life-mentor.config.example.json"), "utf8")) as ConfigFile;
+  const routes = template === "personal" ? example.vaults[0]!.routes : JSON.parse(await readFile(resolve(vault, vaultMetaDir(vault), "routes.json"), "utf8")) as Record<string, unknown>;
   const entry = { id, kind: template, path: `./${relative(dirname(path), vault).replaceAll("\\", "/")}`, mode: "read-write", routes };
   let existing: ConfigFile | null = null;
   try { existing = JSON.parse(await readFile(path, "utf8")) as ConfigFile; } catch (error: unknown) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
   if (!existing) {
-    const fresh = template === "personal" ? { ...example, vaults: [entry] } : { version: 1, stateDir: "./.lifekernel-data", vaults: [entry] };
+    const fresh = template === "personal" ? { ...example, vaults: [entry] } : { version: 1, stateDir: "./.life-mentor-data", vaults: [entry] };
     await writeFile(path, `${JSON.stringify({ ...fresh, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
     return { path, created: true, added: id };
   }

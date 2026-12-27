@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { LifeKernel, type LifeKernelConfig } from "@lifekernel/core";
+import { LifeMentor, type LifeMentorConfig } from "@life-mentor/core";
 import { describe, expect, it } from "vitest";
 import { createHttpApp } from "./app.js";
 import { validatePublicUrl } from "./oauth.js";
@@ -15,12 +15,12 @@ const ownerSecret = "owner-secret-with-plenty-of-length";
 const callback = "https://claude.ai/api/mcp/auth_callback";
 
 async function start() {
-  const root = await mkdtemp(join(tmpdir(), "lifekernel-oauth-"));
+  const root = await mkdtemp(join(tmpdir(), "life-mentor-oauth-"));
   const vault = join(root, "vault");
   await mkdir(vault);
   await writeFile(join(vault, "note.md"), "---\nid: n\ntype: note\nstatus: active\narea: a\nprivacy: personal\nai_access: context\n---\n\n# Note\n", "utf8");
-  const config: LifeKernelConfig = { version: 1, stateDir: join(root, "state"), timezone: "UTC", vaults: [{ id: "test", kind: "personal", path: vault, mode: "read-write", routes: { session: { folder: "sessions", type: "session", status: "active", area: "x", policy: "auto" } } }] };
-  const kernel = new LifeKernel(config);
+  const config: LifeMentorConfig = { version: 1, stateDir: join(root, "state"), timezone: "UTC", vaults: [{ id: "test", kind: "personal", path: vault, mode: "read-write", routes: { session: { folder: "sessions", type: "session", status: "active", area: "x", policy: "auto" } } }] };
+  const kernel = new LifeMentor(config);
   const app = createHttpApp(kernel, { token: staticToken, oauth: { publicUrl: new URL("http://localhost"), ownerSecret, stateDir: config.stateDir } });
   const server = await new Promise<import("node:http").Server>((resolve) => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -67,7 +67,7 @@ describe("OAuth for remote connectors", () => {
       const meta = await (await fetch(`${s.base}/.well-known/oauth-authorization-server`)).json() as { registration_endpoint: string; code_challenge_methods_supported: string[]; scopes_supported: string[] };
       expect(meta.registration_endpoint).toMatch(/\/register$/);
       expect(meta.code_challenge_methods_supported).toEqual(["S256"]);
-      expect(meta.scopes_supported).toEqual(["lifekernel:read", "lifekernel:write"]);
+      expect(meta.scopes_supported).toEqual(["life-mentor:read", "life-mentor:write"]);
     } finally { await s.close(); }
   });
 
@@ -84,7 +84,7 @@ describe("OAuth for remote connectors", () => {
     const s = await start();
     try {
       const flow = await s.connect({ write: true });
-      expect(flow.page).toContain("Connect Claude to Life Kernel?");
+      expect(flow.page).toContain("Connect Claude to Life Mentor Agent?");
       expect(flow.page).toContain("claude.ai");
       expect(flow.consent.status).toBe(302);
       const location = new URL(flow.consent.headers.get("location")!);
@@ -95,7 +95,7 @@ describe("OAuth for remote connectors", () => {
       expect(wrong.response.status).toBe(400);
       const { body, code } = await s.tokens(flow);
       expect(body.token_type).toBe("Bearer");
-      expect(body.scope).toBe("lifekernel:read lifekernel:write");
+      expect(body.scope).toBe("life-mentor:read life-mentor:write");
 
       expect((await fetch(`${s.base}/mcp`, { method: "POST", headers: { ...mcpHeaders, ...bearer(body.access_token!) }, body: JSON.stringify(initialize) })).status).toBe(200);
       expect((await fetch(`${s.base}/v1/vaults`, { headers: bearer(body.access_token!) })).status).toBe(200);
@@ -110,7 +110,7 @@ describe("OAuth for remote connectors", () => {
     const s = await start();
     try {
       const { body } = await s.tokens(await s.connect({ write: false }));
-      expect(body.scope).toBe("lifekernel:read");
+      expect(body.scope).toBe("life-mentor:read");
       expect((await fetch(`${s.base}/v1/vaults`, { headers: bearer(body.access_token!) })).status).toBe(200);
       const denied = await fetch(`${s.base}/v1/writes/apply`, { method: "POST", headers: { ...bearer(body.access_token!), "content-type": "application/json" }, body: "{}" });
       expect(denied.status).toBe(403);
@@ -214,7 +214,7 @@ describe("real MCP client over HTTP with an OAuth token", () => {
     try {
       const flow = await s.connect({ write: true, extra: { vault_test: "read" } });
       const issued = (await s.tokens(flow)).body;
-      expect(issued.scope?.split(" ")).toEqual(expect.arrayContaining(["lifekernel:write", "vault:test:read"]));
+      expect(issued.scope?.split(" ")).toEqual(expect.arrayContaining(["life-mentor:write", "vault:test:read"]));
       expect(issued.scope).not.toContain("vault:test:write");
       const c = await client(s.base, issued.access_token!);
       const applied = await c.callTool({ name: "write_apply", arguments: { request: { ...request, requestId: "remote-vault-01" } } });

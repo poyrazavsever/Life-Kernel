@@ -7,10 +7,10 @@ import { fileURLToPath } from "node:url";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = join(repo, "apps/cli/dist/index.js");
-const work = await mkdtemp(join(tmpdir(), "lifekernel-fixture-"));
+const work = await mkdtemp(join(tmpdir(), "life-mentor-fixture-"));
 
 const run = (...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args], {
-  cwd: work, encoding: "utf8", env: { ...process.env, INIT_CWD: work, LIFEKERNEL_CONFIG: join(work, "lifekernel.config.json") }
+  cwd: work, encoding: "utf8", env: { ...process.env, INIT_CWD: work, LIFE_MENTOR_CONFIG: join(work, "life-mentor.config.json") }
 }));
 
 async function markdown(dir, base = dir) {
@@ -52,7 +52,7 @@ try {
   const all = run("validate");
   if (!all.ok) throw new Error(`templates fail validation: ${JSON.stringify(all.issues)}`);
   if (run("vaults").map((vault) => vault.id).join(",") !== "personal,startup,work") throw new Error("init should register every template vault");
-  await writeFile(join(work, "lifekernel.config.json"), JSON.stringify({
+  await writeFile(join(work, "life-mentor.config.json"), JSON.stringify({
     version: 1, stateDir: "./state", timezone: "UTC",
     vaults: [{ id: "personal", kind: "personal", path: "./vaults/personal", mode: "read-write", routes: {} }]
   }));
@@ -64,9 +64,9 @@ try {
   if (migration.from !== migration.to || migration.changes.length) throw new Error(`a fresh vault should need no migration: ${JSON.stringify(migration)}`);
   const quiet = run("tick", "--dry-run");
   if (quiet.enabled !== false) throw new Error(`tick should be off without a notifications section: ${JSON.stringify(quiet)}`);
-  const plan = run("schedule", "install", "--dry-run", "--config", join(work, "lifekernel.config.json"));
+  const plan = run("schedule", "install", "--dry-run", "--config", join(work, "life-mentor.config.json"));
   if (!plan.dryRun || plan.files.length === 0 || !plan.files.some((file) => /(^|[\s"'>])tick([\s"'<]|$)/m.test(file.content))) throw new Error(`schedule dry run looks wrong: ${JSON.stringify(plan)}`);
-  const calendar = execFileSync(process.execPath, [cli, "ics", "personal"], { cwd: work, encoding: "utf8", env: { ...process.env, INIT_CWD: work, LIFEKERNEL_CONFIG: join(work, "lifekernel.config.json") } });
+  const calendar = execFileSync(process.execPath, [cli, "ics", "personal"], { cwd: work, encoding: "utf8", env: { ...process.env, INIT_CWD: work, LIFE_MENTOR_CONFIG: join(work, "life-mentor.config.json") } });
   if (!calendar.startsWith("BEGIN:VCALENDAR") || calendar.includes("BEGIN:VEVENT")) throw new Error("a fresh vault's calendar should be empty");
   const today = run("today", "--json");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(today.date) || today.focus !== null) throw new Error(`today looks wrong for a fresh vault: ${JSON.stringify(today)}`);

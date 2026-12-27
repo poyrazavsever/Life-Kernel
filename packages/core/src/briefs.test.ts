@@ -5,7 +5,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { briefAgenda, BriefsSchema, prepareBrief, type CreateMessage } from "./briefs.js";
 import type { Channel, NudgeMessage } from "./channels.js";
-import { LifeKernel, type LifeKernelConfig } from "./index.js";
+import { LifeMentor, type LifeMentorConfig } from "./index.js";
 import { NotificationsSchema, tick } from "./nudges.js";
 
 const AT = new Date("2026-10-01T05:40:00Z"); // 08:40 in Istanbul
@@ -60,16 +60,16 @@ describe("prepareBrief", () => {
 
 describe("briefs in reminders", () => {
   async function setup(notifications: Record<string, unknown>) {
-    const root = await mkdtemp(join(tmpdir(), "lifekernel-briefs-"));
+    const root = await mkdtemp(join(tmpdir(), "life-mentor-briefs-"));
     const vault = join(root, "vault");
     await mkdir(join(vault, "system"), { recursive: true });
     await writeFile(join(vault, "system/Method.md"), '---\nid: m\ntype: method\nstatus: active\narea: system\nprivacy: personal\nai_access: context\nmorning_plan_time: "08:30"\n---\n\n# Method\n', "utf8");
-    const config: LifeKernelConfig = {
+    const config: LifeMentorConfig = {
       version: 1, stateDir: join(root, "state"), timezone: "Europe/Istanbul",
       vaults: [{ id: "personal", kind: "personal", path: vault, mode: "read-write", routes: { daily: { folder: "daily", type: "daily", status: "active", area: "life", policy: "auto" } } }],
       notifications: NotificationsSchema.parse(notifications)
     };
-    return new LifeKernel(config, { now: () => AT });
+    return new LifeMentor(config, { now: () => AT });
   }
   const sent: NudgeMessage[] = [];
   const channel = (content: "agenda" | "minimal"): Channel => ({ type: "desktop", config: NotificationsSchema.parse({ channels: [{ type: "desktop", content }] }).channels[0]!, send: async (message) => { sent.push(message); } });
