@@ -1,6 +1,6 @@
 # v2 planı: piksel yoldaş ve yaşayan kütüphane
 
-Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0, 1, 2 ve 3 tamamlandı, sırada Faz 4 var (2026-12-27).
+Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0, 1, 2, 3 ve 4 tamamlandı, sırada Faz 5 var (2026-12-27).
 
 ## Ürün
 
@@ -98,6 +98,8 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 - Daily, haftalık, aylık ve üç aylık toplantılar; seçilen saatte odaya bağlantı veren telefon bildirimi.
 - Arka planda düzenleme ve onay bekleyenler listesi; günlük kullanım sınırı.
 - **Bitti sayılır:** sıfırdan kurulan sistemde tanışma ve ilk daily yalnızca web'den tamamlanıyor; kötü niyetli not testi geçiyor.
+- **Yapıldı:** çalıştırıcı, özel MCP kapısı ve sohbet `apps/mcp/src/agent` içinde, onay listesi `packages/core/src/pending.ts` içinde, sohbet ekranı `apps/web/public/talk.js` içinde. Yeni Türkçe bir vault'ta tanışma, ilk daily, kötü niyetli not ve arka plan düzenlemesi Codex ile gerçekten denendi.
+- **Henüz denenmedi:** Claude Code ile gerçek bir konuşma (yalnızca başlangıcı ve araç listesi denendi, cevaplar taklit programla test edildi), haftalık ve daha uzun toplantılar, gerçek telefon ve gerçek bildirim. Docker imajında agent programı yok; Faz 6'da çözülecek.
 
 ### Faz 5: Diğer oturumlardan hafıza
 - Cihaz ve proje başına bağlantı anahtarı, tek komutla bağlama.

@@ -87,6 +87,8 @@ Replies are read by every `tick`, so locally a button press takes effect at the 
 
 ### Buttons on ntfy
 
+When an [agent lives in the library](quickstart.md#let-your-companion-answer-in-the-library) and the server has an https address (`actionBaseUrl`, or `LIFE_MENTOR_PUBLIC_URL`), tapping a reminder opens that meeting in the room. You sign in as usual, and the meeting starts when you press Start. A channel with its own `openUrl` keeps it.
+
 In remote mode, set `"actionBaseUrl": "https://<your host>"` under `notifications`. ntfy reminders then carry **Snooze 1h** and **Skip** buttons. Each button is a signed link that works once, expires after a day, and does nothing for an earlier day's reminder. Because the buttons are delivered through your ntfy server, whoever can read your topic can also see the links; the worst they can do is snooze or skip that one reminder, and only once. A self-hosted ntfy server with an access token removes the exposure. The signing key is generated in the state directory, or set `LIFE_MENTOR_ACTION_SECRET` (32+ characters); changing it invalidates every link already sent.
 
 ## 3. Run the check every few minutes

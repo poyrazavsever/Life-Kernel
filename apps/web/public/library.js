@@ -64,3 +64,11 @@ export function nextMeeting(rituals, today) {
   const upcoming = by(["upcoming"]);
   return by(["due"]).at(-1) ?? upcoming.find((ritual) => ritual.dueAt.startsWith(today)) ?? by(["overdue"]).at(-1) ?? upcoming[0];
 }
+
+/** Split a stream of server-sent events into messages; the rest is an unfinished one. */
+export function events(buffer) {
+  const parts = buffer.split("\n\n"), rest = parts.pop();
+  return { rest, events: parts.flatMap((part) => part.split("\n").filter((line) => line.startsWith("data: ")).map((line) => JSON.parse(line.slice(6)))) };
+}
+/** What the companion is doing, for the line under its answer. */
+export const doing = (tool) => /search|list|status|open|backlinks/.test(tool) ? "searching" : tool.startsWith("write_") ? "writing" : tool ? "reading" : "thinking";

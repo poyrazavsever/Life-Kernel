@@ -224,6 +224,9 @@ export async function tick(kernel: LifeMentor, options: { at?: Date; dryRun?: bo
   if (!config?.enabled) return result;
   const vaultId = result.vaultId = notificationsVault(kernel);
   const channels = options.channels ?? config.channels.map((channel) => createChannel(channel, options.deps ?? defaultDeps()));
+  // With an agent in the room, a reminder opens the meeting there. The part after # never reaches a server log.
+  const origin = config.actionBaseUrl ?? (options.deps?.env ?? process.env).LIFE_MENTOR_PUBLIC_URL;
+  const room = kernel.config.agent && origin?.startsWith("https://") ? new URL("/room/", origin).href : undefined;
   if (channels.length === 0) { result.error = "No notification channels are configured."; return result; }
 
   return withFileLock(nudgeLock(kernel), "Another reminder check is running.", async () => {
@@ -261,7 +264,7 @@ export async function tick(kernel: LifeMentor, options: { at?: Date; dryRun?: bo
       }
       for (const channel of targets) {
         const base = nudgeMessage(nudge, config.locale, { ...(channel.config.content === "agenda" && line ? { agendaLine: line } : {}), catchUp });
-        const message = { ...base, actions: base.actions!.map((action) => links[action.action] ? { ...action, url: links[action.action] } : action) };
+        const message = { ...base, ...(room ? { roomUrl: `${room}#/talk/${nudge.ritual}` } : {}), actions: base.actions!.map((action) => links[action.action] ? { ...action, url: links[action.action] } : action) };
         if (dryRun) { outcomes.push({ type: channel.type, ok: true }); continue; }
         try { await channel.send(message); outcomes.push({ type: channel.type, ok: true }); } catch (error: unknown) {
           outcomes.push({ type: channel.type, ok: false, error: error instanceof Error ? error.message : String(error) });

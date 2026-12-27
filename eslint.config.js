@@ -11,7 +11,11 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     files: ["apps/web/**/*.js"],
-    languageOptions: { globals: Object.fromEntries(["CSS", "URL", "addEventListener", "clearTimeout", "crypto", "document", "fetch", "innerWidth", "localStorage", "location", "matchMedia", "navigator", "performance", "setTimeout"].map((name) => [name, "readonly"])) }
+    languageOptions: { globals: Object.fromEntries(["CSS", "URL", "addEventListener", "clearTimeout", "crypto", "document", "fetch", "AbortController", "TextDecoderStream", "scrollTo", "scrollY", "innerHeight", "innerWidth", "localStorage", "location", "matchMedia", "navigator", "performance", "setTimeout"].map((name) => [name, "readonly"])) }
+  },
+  {
+    files: ["apps/mcp/src/agent/fake-cli.mjs"],
+    languageOptions: { globals: { process: "readonly", fetch: "readonly", setTimeout: "readonly" } }
   },
   {
     files: ["**/*.ts"],

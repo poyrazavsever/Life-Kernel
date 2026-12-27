@@ -1,6 +1,8 @@
-import { defaultConfigPath, LifeMentor, loadConfig, loadEnvBeside, pollTelegram, tick } from "@life-mentor/core";
+import { checkAgent, defaultConfigPath, LifeMentor, loadConfig, loadEnvBeside, pollTelegram, tick } from "@life-mentor/core";
+import { RoomAgent } from "./agent/room.js";
 import { createHttpApp } from "./app.js";
 import { validatePublicUrl } from "./oauth.js";
+import { companionVault } from "./web.js";
 
 const configPath = defaultConfigPath(process.cwd());
 await loadEnvBeside(configPath);
@@ -13,7 +15,19 @@ const publicUrl = process.env.LIFE_MENTOR_PUBLIC_URL;
 const ownerSecret = process.env.LIFE_MENTOR_OWNER_SECRET;
 if (Boolean(publicUrl) !== Boolean(ownerSecret)) throw new Error("Set both LIFE_MENTOR_PUBLIC_URL and LIFE_MENTOR_OWNER_SECRET to enable OAuth, or neither.");
 
+const agent = kernel.config.agent ? new RoomAgent(kernel, companionVault(kernel).vault.id) : undefined;
+if (agent) {
+  void checkAgent(agent.config).then(({ installed, signedIn }) => {
+    if (!installed) process.stderr.write(`The agent in the room cannot answer: ${agent.config.command ?? agent.config.runner} was not found. Install it, or set agent.command in the config.\n`);
+    else if (!signedIn) process.stderr.write(`The agent in the room cannot answer: sign in to ${agent.config.command ?? agent.config.runner} as the user that runs this server.\n`);
+  });
+  agent.start();
+  // Do not leave an answer running, and paid for, after the server is gone.
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => { void agent.close().finally(() => process.exit(0)); });
+}
+
 const app = createHttpApp(kernel, {
+  ...(agent ? { agent } : {}),
   token: process.env.LIFE_MENTOR_API_TOKEN || undefined,
   origins,
   host,

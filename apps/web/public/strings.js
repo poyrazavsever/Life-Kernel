@@ -41,7 +41,22 @@ export const STRINGS = {
       areas: { life: "Life", projects: "Projects", learning: "Learning", finance: "Finance", system: "How this works", work: "Work", health: "Health", career: "Career" },
       statuses: { active: "active", done: "done", archived: "archived", planned: "planned", proposed: "proposed", accepted: "accepted", new: "new", inbox: "inbox", dropped: "dropped", paused: "paused", processed: "processed", superseded: "replaced" }
     },
+    talk: {
+      open: "Let's talk", chat: "Talk", chatHelp: "Ask about your notes, think out loud, or say what happened. Your companion reads the library and writes down what is worth keeping.",
+      onboarding: "Getting to know you", onboardingHelp: "I will ask about your days, goals, and projects, a few questions at a time. It takes 15 to 30 minutes. You can stop whenever you like and carry on another day.", onboardingPhrase: "Set up my vault with me.",
+      unmet: "We have not met yet.", meet: "Let's meet", begin: "Start", meetingHelp: "I will prepare first, then we begin.",
+      write: "Write to your companion", send: "Send", stop: "Stop", back: "Back to the shelves", fresh: "New conversation", again: "Try again", opening: "Opening",
+      thinking: "Thinking", reading: "Reading your notes", searching: "Looking through the shelves", writing: "Writing it down",
+      waiting: (n) => `${n} ${n === 1 ? "change waits" : "changes wait"} for your approval`, look: "Look and decide",
+      pendingTitle: "Waiting for your approval", pendingHelp: "Goals, your profile, decisions, and other important notes change only when you say so.", accept: "Accept", decline: "Decline", acceptAll: (n) => `Accept all ${n}`,
+      accepted: (n) => `${n} ${n === 1 ? "change is" : "changes are"} on the shelves.`, declined: "Declined. Nothing was changed.", someFailed: (n) => `${n} could not be applied because the note changed. Decline them, or talk to your companion about them.`,
+      stale: "The same place in this note changed after this was proposed, so it no longer fits.",
+      tidyHelp: "Your companion can sort the inbox, mend links, and refresh the plan between conversations.", tidyNow: "Tidy now", tidying: "Tidying the library.", tidied: (when, what) => `Last tidied ${when}. ${what}`, tidyFailed: (when) => `Tidying on ${when} did not finish.`
+    },
     errors: {
+      busy: "Your companion is still answering. Wait a moment.", daily_limit: "Today's limit of answers is used up. It starts again tomorrow; you can raise it with \"dailyTurns\" in the config.", no_agent: "No agent is set up for this room.",
+      agent_missing: "The agent's program was not found on the server. Install it and restart the server.", agent_signed_out: "The agent is not signed in on the server. Sign in to it there, then try again.", agent_limit: "Your AI plan's usage limit is reached. Try again later.",
+      agent_timeout: "The answer took too long and was stopped.", agent_unsafe: "The agent had tools it must not have, so it was stopped. Update it on the server.", agent_failed: "The answer did not arrive. Try again; the server's log says why.",
       wrong_secret: "That secret is not right.", locked: "Too many wrong tries. Try again in 15 minutes.", signed_out: "You were signed out. Sign in again; your changes are still here.",
       changed: "Your companion was changed somewhere else. Reload the page to see it.", invalid: "The name can contain letters, numbers, spaces, and . ' -", no_companion: "This vault has no companion yet. Run \"life-mentor migrate\" for it and restart the server.",
       not_undoable: "This change can no longer be undone: the note changed after it.", not_found: "This book is not on the shelf any more.",
@@ -89,7 +104,22 @@ export const STRINGS = {
       areas: { life: "Hayat", projects: "Projeler", learning: "Öğrenme", finance: "Finans", system: "Burası nasıl işliyor", work: "İş", health: "Sağlık", career: "Kariyer" },
       statuses: { active: "aktif", done: "bitti", archived: "arşivde", planned: "planlandı", proposed: "önerildi", accepted: "kabul edildi", new: "yeni", inbox: "gelen kutusunda", dropped: "bırakıldı", paused: "beklemede", processed: "işlendi", superseded: "yerini yenisi aldı" }
     },
+    talk: {
+      open: "Konuşalım", chat: "Sohbet", chatHelp: "Notlarını sor, sesli düşün ya da neler olduğunu anlat. Yoldaşın kütüphaneyi okur ve saklamaya değer olanı yazar.",
+      onboarding: "Tanışma", onboardingHelp: "Sana günlerini, hedeflerini ve projelerini soracağım; her seferinde birkaç soru. 15-30 dakika sürer. İstediğin yerde bırakıp başka bir gün devam edebilirsin.", onboardingPhrase: "Vault'umu benimle birlikte kur.",
+      unmet: "Henüz tanışmadık.", meet: "Tanışalım", begin: "Başla", meetingHelp: "Önce ben hazırlanacağım, sonra başlayacağız.",
+      write: "Yoldaşına yaz", send: "Gönder", stop: "Durdur", back: "Raflara dön", fresh: "Yeni konuşma", again: "Tekrar dene", opening: "Açılıyor",
+      thinking: "Düşünüyor", reading: "Notlarını okuyor", searching: "Raflara bakıyor", writing: "Yazıyor",
+      waiting: (n) => `${n} değişiklik onayını bekliyor`, look: "Bak ve karar ver",
+      pendingTitle: "Onayını bekleyenler", pendingHelp: "Hedeflerin, profilin, kararların ve diğer önemli notlar yalnızca sen onaylayınca değişir.", accept: "Onayla", decline: "Reddet", acceptAll: (n) => `Hepsini onayla (${n})`,
+      accepted: (n) => `${n} değişiklik rafa kondu.`, declined: "Reddedildi. Hiçbir şey değişmedi.", someFailed: (n) => `${n} değişiklik uygulanamadı, çünkü not bu arada değişmiş. Reddet ya da yoldaşınla konuş.`,
+      stale: "Bu öneriden sonra notun aynı yeri değişmiş; öneri artık uymuyor.",
+      tidyHelp: "Yoldaşın konuşmaların arasında gelen kutusunu ayırabilir, bağlantıları onarabilir ve planı güncelleyebilir.", tidyNow: "Şimdi düzenle", tidying: "Kütüphaneyi düzenliyor.", tidied: (when, what) => `Son düzenleme: ${when}. ${what}`, tidyFailed: (when) => `${when} düzenlemesi tamamlanamadı.`
+    },
     errors: {
+      busy: "Yoldaşın hâlâ cevap yazıyor. Biraz bekle.", daily_limit: "Bugünkü cevap sınırı doldu. Yarın yeniden başlar; ayar dosyasındaki \"dailyTurns\" ile yükseltebilirsin.", no_agent: "Bu oda için agent kurulmamış.",
+      agent_missing: "Agent programı sunucuda bulunamadı. Kurup sunucuyu yeniden başlat.", agent_signed_out: "Agent sunucuda giriş yapmamış. Orada giriş yapıp tekrar dene.", agent_limit: "AI planının kullanım sınırı doldu. Daha sonra tekrar dene.",
+      agent_timeout: "Cevap çok uzun sürdü ve durduruldu.", agent_unsafe: "Agent'ta olmaması gereken araçlar vardı, bu yüzden durduruldu. Sunucuda güncelle.", agent_failed: "Cevap gelmedi. Tekrar dene; nedeni sunucu günlüğünde yazıyor.",
       wrong_secret: "Bu parola doğru değil.", locked: "Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.", signed_out: "Oturumun kapandı. Tekrar giriş yap; değişikliklerin duruyor.",
       changed: "Yoldaşın başka bir yerden değiştirildi. Görmek için sayfayı yenile.", invalid: "Adda harf, rakam, boşluk ve . ' - kullanılabilir.", no_companion: "Bu vault'ta henüz yoldaş yok. Vault için \"life-mentor migrate\" komutunu çalıştırıp sunucuyu yeniden başlat.",
       not_undoable: "Bu değişiklik artık geri alınamıyor: not ondan sonra değişmiş.", not_found: "Bu kitap artık rafta değil.",

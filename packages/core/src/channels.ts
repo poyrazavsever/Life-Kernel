@@ -30,6 +30,8 @@ export interface NudgeMessage {
   body: string;
   /** The phrase that starts the ritual in an AI client. Never contains note text. */
   prompt: string;
+  /** The library room's address for this ritual, used when the channel has no `openUrl`. */
+  roomUrl?: string;
   /** Localized label for the button that opens `openUrl`. */
   startLabel?: string;
   /** Snooze and skip buttons. `url` is a signed single-use link; Telegram uses callbacks instead. */
@@ -75,7 +77,7 @@ const defaultSendMail: ChannelDeps["sendMail"] = async (smtpUrl, mail) => {
 export const defaultDeps = (): ChannelDeps => ({ env: process.env, fetch: globalThis.fetch, run: defaultRun, platform: process.platform, now: () => new Date(), sendMail: defaultSendMail });
 
 export function linkFor(config: ChannelConfig, message: NudgeMessage): string | undefined {
-  return config.openUrl?.replaceAll("{prompt}", encodeURIComponent(message.prompt));
+  return config.openUrl?.replaceAll("{prompt}", encodeURIComponent(message.prompt)) ?? message.roomUrl;
 }
 
 function endpoint(raw: string, name: string): URL {

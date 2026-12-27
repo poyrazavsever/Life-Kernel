@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
 import { COMPANION_NOTE, localDate, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, SLIDERS, type FieldValue, type LifeMentor, type VaultConfig } from "@life-mentor/core";
+import { TALKS } from "./agent/prompt.js";
+import { TalkError, type RoomAgent, type TalkEvent } from "./agent/room.js";
 import { AttemptGuard, secretMatches } from "./attempts.js";
 
 export interface WebOptions {
@@ -13,6 +15,8 @@ export interface WebOptions {
   attempts?: AttemptGuard;
   /** The https origin on a public server; the cookie is then only sent over https. */
   publicUrl?: URL;
+  /** The agent that answers in the room, when one is configured. */
+  agent?: RoomAgent;
   /** Injectable clock in milliseconds, for tests. */
   now?: () => number;
 }
@@ -41,7 +45,7 @@ class WebError extends Error {
 }
 
 /** The vault the companion lives in: the first one that can be written and has a companion route. */
-function companionVault(kernel: LifeMentor): { vault: VaultConfig; route: string; methodRoute: string; method: string } {
+export function companionVault(kernel: LifeMentor): { vault: VaultConfig; route: string; methodRoute: string; method: string } {
   for (const vault of kernel.config.vaults) {
     const named = (type: string) => Object.entries(vault.routes).find(([, route]) => route.type === type)?.[0];
     const route = named("companion"), methodRoute = named("method");
@@ -98,6 +102,12 @@ const SearchSchema = z.object({ ...VaultPick, query: z.string().max(200) });
 const ChangesSchema = z.object({ ...VaultPick, path: notePath.optional(), before: z.number().int().min(0).optional() });
 const ChangeSchema = z.object({ ...VaultPick, requestId, undo: z.boolean().optional() });
 
+const talk = { kind: z.enum(TALKS) };
+const TalkSchema = z.object(talk);
+const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional() });
+const TidySchema = z.object({ lang: z.enum(["en", "tr"]) });
+const DecideSchema = z.object({ requestIds: z.array(requestId).min(1).max(200), approve: z.boolean() });
+
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const parsed = schema.safeParse(input ?? {});
   if (!parsed.success) throw new WebError(400, "invalid", parsed.error.issues[0]?.message ?? "Invalid request.");
@@ -105,7 +115,7 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 }
 
 /** The library room: shelves, books, search, and what agents changed. Reading only, except for undo. */
-function roomApi(kernel: LifeMentor) {
+function roomApi(kernel: LifeMentor, agent?: RoomAgent) {
   const library = new OwnerLibrary(kernel);
   const pick = (id?: string): string => {
     if (id !== undefined) {
@@ -124,10 +134,14 @@ function roomApi(kernel: LifeMentor) {
     async room(body: unknown) {
       const { vault: id, version } = parse(LibrarySchema, body);
       const vault = pick(id);
-      const [shelves, rituals, companion] = await Promise.all([library.books(vault), kernel.ritualStatus(vault), studioState(kernel).catch(() => null)]);
+      const [shelves, rituals, companion, helper] = await Promise.all([library.books(vault), kernel.ritualStatus(vault), studioState(kernel).catch(() => null), agent?.status()]);
+      const scheduled = rituals.rituals.some((ritual) => ritual.state !== "not-scheduled");
       return {
         vault, vaults: kernel.config.vaults.map((candidate) => candidate.id), version: shelves.version, now: rituals.now,
         rituals: rituals.rituals.filter((ritual) => ritual.state !== "not-scheduled").map(({ id: ritual, state, dueAt }) => ({ id: ritual, state, dueAt })),
+        ...(helper ? { agent: { ...helper, home: vault === agent!.vaultId } } : {}),
+        // Until the interview there is no rhythm and no record of a session.
+        interview: !scheduled && !shelves.books.some((book) => book.type === "session"),
         companion: companion && { name: companion.name, look: companion.look },
         // The shelves are sent only when something on them changed.
         ...(version === shelves.version ? {} : { books: shelves.books, areas: shelves.areas })
@@ -243,16 +257,61 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   api.get("/companion", signedIn, handle(() => studioState(kernel)));
   api.put("/companion", signedIn, handle((req) => save(kernel, req.body, now)));
   // Reads that name a note or carry a search are POSTs, so neither ends up in a proxy's access log.
-  const room = roomApi(kernel);
+  const room = roomApi(kernel, options.agent);
   api.post("/library", signedIn, handle((req) => room.room(req.body)));
   api.post("/note", signedIn, handle((req) => room.note(req.body)));
   api.post("/search", signedIn, handle((req) => room.search(req.body)));
   api.post("/changes", signedIn, handle((req) => room.changes(req.body)));
   api.post("/change", signedIn, handle((req) => room.change(req.body)));
   api.post("/undo", signedIn, handle((req) => room.undo(req.body)));
+
+  // ---- the agent in the room ----
+  const { agent } = options;
+  const present = (): RoomAgent => {
+    if (!agent) throw new WebError(404, "no_agent", "No agent is configured for the room.");
+    return agent;
+  };
+  api.post("/talk", signedIn, handle((req) => present().show(parse(TalkSchema, req.body).kind)));
+  api.post("/talk/say", signedIn, handle(async (req) => {
+    const { kind, lang, requestId: id, text, fresh } = parse(SaySchema, req.body);
+    await present().say(kind, lang, { requestId: id, ...(text ? { text } : {}), ...(fresh ? { fresh } : {}) });
+    return present().show(kind);
+  }));
+  api.post("/talk/stop", signedIn, handle(async () => { present().stop(); return { ok: true }; }));
+  // The answer as it is written, as server-sent events. It starts with everything so far, so a page that lost its
+  // connection only has to ask again.
+  api.post("/talk/follow", signedIn, handle(async (req, res) => {
+    const { kind } = parse(TalkSchema, req.body);
+    const send = (event: TalkEvent | { type: "state"; talk: unknown }) => { res.write(`data: ${JSON.stringify(event)}\n\n`); };
+    const waiting: TalkEvent[] = [];
+    let live = false;
+    const end = () => { clearInterval(beat); leave?.(); res.end(); };
+    const leave = present().follow((event) => {
+      if (!live) return void waiting.push(event);
+      send(event);
+      if (event.type === "end") end();
+    });
+    const beat = setInterval(() => { res.write(":\n\n"); }, 15_000);
+    res.on("close", () => { clearInterval(beat); leave?.(); });
+    try {
+      const talk = await present().show(kind);
+      res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "X-Accel-Buffering": "no" });
+      send({ type: "state", talk });
+      live = true;
+      // The snapshot already holds the text that arrived while it was being made.
+      if (!talk.answering || waiting.some(({ type }) => type === "end")) { send(waiting.find(({ type }) => type === "end") ?? { type: "end" }); end(); }
+    } catch (error) { clearInterval(beat); leave?.(); throw error; }
+  }));
+  api.post("/pending", signedIn, handle(() => present().pending.list(present().vaultId)));
+  api.post("/pending/decide", signedIn, handle(async (req) => {
+    const { requestIds, approve } = parse(DecideSchema, req.body);
+    const { done, failed } = await present().pending.decide(present().vaultId, requestIds, approve);
+    return { done, failed, waiting: await present().pending.list(present().vaultId) };
+  }));
+  api.post("/tidy", signedIn, handle(async (req) => { await present().tidy(parse(TidySchema, req.body).lang); return { ok: true }; }));
   api.use((_req, res) => res.status(404).json({ error: "not_found", message: "Not found." }));
   api.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    const known = error instanceof WebError ? error : new WebError(400, "failed", error instanceof Error ? error.message : String(error));
+    const known = error instanceof WebError || error instanceof TalkError ? error : new WebError(400, "failed", error instanceof Error ? error.message : String(error));
     res.status(known.status).json({ error: known.code, message: known.message });
   });
   app.use("/web", api);

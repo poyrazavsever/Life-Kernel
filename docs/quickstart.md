@@ -109,6 +109,25 @@ You can skip this and come back later. Your companion works without it.
 
 **Changes** lists what agents wrote, line by line, and can undo the latest change to a book. Notes are only read here; you edit them in Obsidian or any editor. Books with a lock are notes that agents cannot open, or only with your permission.
 
+## Let your companion answer in the library
+
+Your companion can talk with you in the library itself: the first interview, the daily and weekly meetings, and anything in between. Claude Code or Codex does the thinking, with your own subscription.
+
+1. Install [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli) on the machine that runs the server, and sign in as the same user (`claude auth login` or `codex login`).
+2. Choose it, then restart the server:
+
+   ```bash
+   npm run cli -- agent set claude    # or codex; "off" removes it
+   npm run cli -- agent status
+   ```
+
+   For a new vault you can do it in one step: `npm run cli -- init ./vaults/personal --agent claude`.
+3. Open `/room` and press **Let's meet**. You can stop at any point and carry on another day, on another device.
+
+What your companion may do on its own is limited. Goals, your profile, decisions, projects, and other important notes wait under **Changes** until you accept them. It has no access to files or a shell, and it cannot open restricted notes.
+
+The settings live under `agent` in the config: `dailyTurns` (answers a day, 80 by default), `tidyTime` (when it sorts the inbox and mends links, `05:00` by default; remove the line to turn it off), `model`, `command` (the program's path, if it is not found; on Windows it has to be the `.exe`, not the `.cmd` that npm installs), and `vaults`. To pay by API key instead of a subscription, set `LIFE_MENTOR_AGENT_API_KEY`. The Docker image does not contain either program yet, so for now this works when the server runs directly on a machine.
+
 ## Your first conversation
 
 Say:
@@ -130,7 +149,7 @@ The assistant loads the onboarding skill and interviews you. Expect fifteen to t
 - **Once a week:** say "Let's do the weekly review." It checks the week against the capacity you actually showed and sets next week's commitments.
 - **Anytime:** ask "When did I decide X, and why?" or "Where does the Pebble project stand?" Answers cite the note they came from.
 
-Life Mentor Agent never starts a conversation on its own. If you want a nudge at the time you chose, turn on [reminders](notifications.md).
+Life Mentor Agent never starts a conversation on its own, in the library either: a meeting begins when you press Start. If you want a nudge at the time you chose, turn on [reminders](notifications.md).
 
 ## If something does not work
 

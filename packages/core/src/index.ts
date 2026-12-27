@@ -12,6 +12,7 @@ import { replaceFile, withFileLock } from "./files.js";
 import { commitPaths, contentBefore, requestCommit, type HistoryResult } from "./history.js";
 import { ritualCalendar } from "./ics.js";
 import { aliasEnv, defaultStateDir, vaultMetaDir } from "./legacy.js";
+import { AgentSchema } from "./agent.js";
 import { NotificationsSchema } from "./nudges.js";
 import { evaluateRituals, parseQuietHours, RITUAL_FIELDS, RITUAL_IDS, type Outcome, type QuietHours, type RitualId, type RitualStatus } from "./rituals.js";
 import { rankNotes, type Candidate } from "./ranking.js";
@@ -26,6 +27,10 @@ export { periodKey, periodRange, PERIODS, type Period } from "./periods.js";
 export { parseTasks, type Task, type TaskPriority, type TaskStatus } from "./tasks.js";
 export { readFrontmatter, setFrontmatter, type FieldValue } from "./frontmatter.js";
 export { startHistory } from "./history.js";
+export { AgentSchema, agentEnv, checkAgent, RUNNER_NAMES, RUNNERS, type AgentCheck, type AgentConfig, type Runner } from "./agent.js";
+export { diffLines, type DiffLine } from "./diff.js";
+export { replaceFile } from "./files.js";
+export { PendingWrites, type Decision, type PendingWrite } from "./pending.js";
 export { OwnerLibrary, type Book, type Change, type ChangeDetail } from "./library.js";
 export { resolveMarkdownPath } from "./notes.js";
 export { readSection, replaceSection } from "./sections.js";
@@ -96,7 +101,9 @@ const ConfigSchema = z.object({
   timezone: z.string().refine(isValidTimeZone, "Unknown IANA time zone.").default(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
   vaults: z.array(VaultSchema).min(1),
   /** Ritual reminders; absent means none are sent. */
-  notifications: NotificationsSchema.optional()
+  notifications: NotificationsSchema.optional(),
+  /** The agent that answers in the library room; absent means conversations happen only in connected AI apps. */
+  agent: AgentSchema.optional()
 });
 
 function FieldValueSchema() {
@@ -769,6 +776,18 @@ export class LifeMentor {
       preview: (shown || after).slice(0, 4000)
     };
     return { request, absolute, path: canonicalPath, before, after, preview: result };
+  }
+
+  /** A note as its owner sees it, whatever its `ai_access`. Never use it to answer an agent. */
+  async ownerRead(vaultId: string, path: string): Promise<{ content: string; sha256: string }> {
+    const content = await readFile(resolveMarkdownPath(this.vault(vaultId).path, path), "utf8");
+    return { content, sha256: sha256(content) };
+  }
+
+  /** The whole note before and after a write, checked but not applied, for showing the owner what would change. */
+  async draftWrite(request: unknown): Promise<{ path: string; before: string; after: string }> {
+    const { path, before, after } = await this.proposed(request);
+    return { path, before, after };
   }
 
   async previewWrite(request: unknown): Promise<PreviewResult> {

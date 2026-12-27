@@ -141,6 +141,15 @@ describe("tick", () => {
     await expect(tick(bare)).resolves.toMatchObject({ enabled: false, sent: [] });
   });
 
+  it("links to the meeting in the room when an agent lives there and the address is https", async () => {
+    const at = new Date("2026-10-01T18:35:00Z");
+    for (const [agent, actionBaseUrl, url] of [[true, "https://mentor.example", "https://mentor.example/room/#/talk/daily-circle"], [false, "https://mentor.example", undefined], [true, undefined, undefined]] as const) {
+      const { kernel } = await setup(actionBaseUrl ? { actionBaseUrl } : {});
+      await tick(new LifeMentor({ ...kernel.config, ...(agent ? { agent: { runner: "codex", dailyTurns: 80 } } : {}) }), { at, channels: [fake()] });
+      expect(sent[0]?.roomUrl).toBe(url);
+    }
+  });
+
   it("sends the circle reminder once, a follow-up later, and remembers both across runs", async () => {
     const { kernel } = await setup();
     const channels = [fake()];
