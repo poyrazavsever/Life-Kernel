@@ -49,7 +49,7 @@ describe("installs from before the rename", () => {
     expect(await listAgentTokens(state)).toHaveLength(1);
     expect(vaultMetaDir(vault)).toBe(".lifekernel");
     await expect(new LifeMentor(config).migrate("personal", { apply: true })).resolves.toMatchObject({ changes: [{ path: ".lifekernel/vault.json" }] });
-    expect(JSON.parse(await readFile(join(vault, ".lifekernel", "vault.json"), "utf8"))).toMatchObject({ layoutVersion: 3 });
+    expect(JSON.parse(await readFile(join(vault, ".lifekernel", "vault.json"), "utf8"))).toMatchObject({ layoutVersion: 4 });
   });
 
   it("maps old scopes once and leaves the rest alone", () => {

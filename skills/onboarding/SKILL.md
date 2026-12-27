@@ -9,15 +9,28 @@ Use when the user asks to set up or personalize a new vault, or when `system/Met
 
 Setup: call `vault_list`, choose the vault, call `context_bundle`, and read what is already filled so you never re-ask it.
 
+## Start with the purpose
+
+If the bundle has no `purposes`, ask what the vault is for, offering these four; more than one is fine:
+
+| Purpose | For |
+| --- | --- |
+| `life` | Organizing daily life and responsibilities |
+| `goals` | A mentor for goals |
+| `career` | Projects and career |
+| `learning` | Learning and school |
+
+Then call `skill_get` with `onboarding/<purpose>` for each choice. Those questions lead the interview; the list below makes sure nothing basic is missing. Skip shelves no chosen purpose needs. If the bundle has a `companion` with a name, introduce yourself by it and use its voice.
+
 ## Interview, in batches
 
-Ask two or three related questions at a time, never a form. Cover, in roughly this order:
+Ask two or three related questions at a time, never a form. Follow up on the answer you got before moving on: one good "why" or "what happened last time" is worth more than three new topics. The user may stop at any point; write what is confirmed, put the rest in `state/Open Questions.md`, and continue another day. Cover, in roughly this order:
 
 1. **Roles and responsibilities.** What they do now (work, study, family, health, community, content) and what has no end date. These become areas.
-2. **Goals.** What they want in the short term (up to ~3 months), medium term (3-12 months), and long term. Ask why each matters and how they would know it is done.
+2. **Goals.** What they want in the short term (up to ~3 months), medium term (3-12 months), and long term, and which life area each belongs to. Ask why each matters and how they would know it is done.
 3. **Projects.** Bounded efforts in progress, each with its outcome and next action.
 4. **Availability.** Fixed commitments, flexible windows, protected rest, known exceptions.
-5. **Capacity.** What a good day and a bad day look like. Record stated capacity as stated; observed capacity comes later from reviews.
+5. **Capacity.** What a good day and a bad day look like. Record stated capacity as stated, and how much to keep free as a buffer (offer 25-30 percent); observed capacity comes later from reviews.
 6. **Friction.** What keeps going wrong in planning today.
 7. **Privacy.** Topics to keep off-limits (`ai_access: none`) or restricted.
 8. **Method** (below).
@@ -28,7 +41,7 @@ Separate what the user stated from what you suggest. Leave unknown values blank.
 
 Do not impose one. Offer options with their trade-offs and let the user pick or mix:
 
-- **Themed days**: each weekday has a main theme; good for many unrelated areas.
+- **Themed days**: each weekday has a main theme, kept in `schedule/Week Themes.md`; good for many unrelated areas.
 - **Time blocks**: protected windows per area; good for fixed schedules and deep work.
 - **Daily top three + weekly outcomes**: light and outcome-focused; good for people who dislike schedules.
 - **Minimal**: only the daily circle and a weekly review; good for starting small.
@@ -52,8 +65,9 @@ Show a compact map: areas, goals by horizon, projects, availability summary, and
 
 Then write, following the write protocol in the daily-circle skill:
 
-- `system/Method.md` (route `method`), `profile/Profile.md` (route `profile`), `schedule/Availability.md` and `schedule/Capacity.md` (route `plan`), `state/Current State.md` (route `state`): fill sections with `update_section`, copying headings exactly.
-- One note per goal (route `goal`), area (route `area`), and project (route `project`) using the templates' sections; link each from `goals/Goals`, `areas/Areas`, or `projects/Projects` with `append`. Pass known frontmatter as `fields`: `horizon` and `target_date` for goals, `next_action` and `due` for projects. Write project tasks as checklist items (`- [ ] Task 📅 2026-10-04`).
+- `system/Method.md` (route `method`, with `purposes` set through `set_frontmatter`), `profile/Profile.md` (route `profile`), `schedule/Availability.md`, `schedule/Capacity.md`, and, for themed days, `schedule/Week Themes.md` (route `plan`), `state/Current State.md` and `state/Open Questions.md` (route `state`): fill sections with `update_section`, copying headings exactly.
+- One note per goal (route `goal`), area (route `area`), and project (route `project`) using the templates' sections; link areas and projects from `areas/Areas` and `projects/Projects` with `append`, and goals from the "Goal map" table in `goals/Goals.md` with `update_section`: one row per life area, one column per horizon. An older vault without that table takes the links with `append`. Pass known frontmatter as `fields`: `horizon`, `area`, and `target_date` for goals, `next_action` and `due` for projects. Write project tasks as checklist items (`- [ ] Task 📅 2026-10-04`).
+- Courses (route `course`), books (route `book`), and ideas (route `idea`) the user mentioned, if a purpose calls for them. Money goes on route `finance` only when the user asked to track it.
 - A session note (route `session`) recording that onboarding happened and what was decided.
 - Routes with policy `review` need the user's yes from the confirmation step, then `approved: true`.
 

@@ -9,6 +9,7 @@ Current controls:
 - enforced `ai_access` filtering for reads and searches;
 - named write routes whose append targets stay inside the route folder;
 - frontmatter writes limited to each route's `fields` allowlist; identity, provenance, and access keys (`id`, `type`, `created`, `updated`, `source`, `source_date`, `privacy`, `ai_access`) are protected and a config that lists them fails to load, so no agent can widen a note's AI access;
+- notes created on a route with `"aiAccess": "restricted"` (finances by default) stay out of ordinary reads and searches; the companion's voice comes from a fixed table in the server, so text in its note cannot instruct an agent;
 - an `ai_access` value that is not `context`, `restricted`, or `none` counts as `restricted`, so a typo never widens access;
 - preview/apply split;
 - per-route policy: `auto` applies directly, `review` needs `approved: true` on apply after the user has seen the preview (the default when a route sets no policy), and `deny` blocks the route entirely;

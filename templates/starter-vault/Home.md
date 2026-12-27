@@ -23,14 +23,24 @@ Start here. Each link is the single canonical place for its topic.
 - [[schedule/Availability]]: when you can work and what is fixed
 - [[schedule/Capacity]]: what you can realistically carry
 - [[schedule/Near-Term Plan]]: the next few days
+- [[schedule/Week Themes]]: what each weekday is mainly for
 - [[system/Method]]: the planning method you chose
+
+## Shelves
+
+- [[courses/Courses]]: what you are studying
+- [[books/Books]]: what you read and what it changed
+- [[ideas/Ideas]]: ideas that are not commitments yet
+- [[finances/Finances]]: income, subscriptions, and savings goals
 
 ## Memory
 
 - [[state/Current State]]: where things stand right now
+- [[state/Open Questions]]: what still needs your answer
 - [[decisions/Decisions]]: what was decided, when, and why
 - [[daily/Daily]] and [[reviews/Reviews]]: evidence from each day and week
 
 ## For agents
 
 - [[system/AI Context]]
+- [[companion/Companion]]: the character you talk to

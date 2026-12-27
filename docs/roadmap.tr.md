@@ -1,6 +1,6 @@
 # v2 planı: piksel yoldaş ve yaşayan kütüphane
 
-Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0 tamamlandı, sırada Faz 1 var (2026-12-27).
+Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0 ve Faz 1 tamamlandı, sırada Faz 2 var (2026-12-27).
 
 ## Ürün
 

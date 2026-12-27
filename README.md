@@ -58,7 +58,7 @@ npm run cli -- init ./vaults/personal
 npm run cli -- doctor
 ```
 
-`init` copies the starter vault and, when no `life-mentor.config.json` exists, writes one for it with your computer's time zone. Secrets such as tokens and the ntfy topic go in a `.env` file next to the config (see `.env.example`); every entry point reads it.
+Add `--lang tr` for a Turkish vault, and `--purpose` with any of `life`, `goals`, `career`, `learning` (comma-separated) to say what it is for. `init` copies the starter vault and, when no `life-mentor.config.json` exists, writes one for it with your computer's time zone. Secrets such as tokens and the ntfy topic go in a `.env` file next to the config (see `.env.example`); every entry point reads it.
 
 Start a local MCP server:
 

@@ -18,6 +18,15 @@ function parse(raw: string, fallback: string): Skill {
   return { name: fallback, description, body: body.trim() };
 }
 
+/** Extra parts of a skill, `<dir>/<name>/references/<part>.md`, fetched as `<name>/<part>` only when the skill asks for them. */
+export function loadReferences(dir: string = defaultSkillsDir()): Skill[] {
+  return loadSkills(dir).flatMap(({ name }) => {
+    const folder = join(dir, name, "references");
+    if (!existsSync(folder)) return [];
+    return readdirSync(folder).filter((file) => file.endsWith(".md")).sort().map((file) => parse(readFileSync(join(folder, file), "utf8"), `${name}/${file.slice(0, -3)}`));
+  });
+}
+
 /** Load canonical skills from `<dir>/<name>/SKILL.md`. A missing directory yields no skills. */
 export function loadSkills(dir: string = defaultSkillsDir()): Skill[] {
   if (!existsSync(dir)) return [];

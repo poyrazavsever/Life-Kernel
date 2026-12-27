@@ -9,10 +9,11 @@ ai_access: "context"
 
 # Goals
 
-One note per goal, created from [[_templates/Goal]]. Link each goal here under its horizon. Dropped or finished goals change status; they are not deleted.
+One note per goal, created from [[_templates/Goal]]. Dropped or finished goals change status; they are not deleted.
 
-## Short term (days to about 3 months)
+## Goal map
 
-## Medium term (3 to 12 months)
+One row per life area, one column per horizon, each cell linking goal notes. An empty cell is fine: not every area needs a goal at every horizon.
 
-## Long term (beyond a year)
+| Area | Short (up to about 3 months) | Medium (3 to 12 months) | Long (beyond a year) |
+| --- | --- | --- | --- |

@@ -3,8 +3,9 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { briefAgenda, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, RITUAL_IDS, sendTestNotification, skipRitual, snoozeRitual, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultMetaDir, type RitualId } from "@life-mentor/core";
+import { briefAgenda, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, sendTestNotification, setFrontmatter, skipRitual, snoozeRitual, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultMetaDir, type RitualId } from "@life-mentor/core";
 import { CLIENTS, connectSnippet, isClient } from "./connect.js";
+import { addLayoutRoutes } from "./routes.js";
 import { checkRemote } from "./remote-check.js";
 import { manageSchedule, schedulePlan } from "./schedule.js";
 import { splitVaultArg } from "./vault-arg.js";
@@ -27,11 +28,23 @@ async function main() {
     const id = flag("--id") ?? template;
     if (!/^[a-z0-9][a-z0-9-_]*$/.test(id)) throw new Error("--id must use lowercase letters, digits, - and _.");
     const target = resolve(invocationRoot, positional()[0] ?? `vaults/${template}`);
+    const purposes = (flag("--purpose") ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+    const unknown = purposes.filter((purpose) => !(PURPOSES as readonly string[]).includes(purpose));
+    if (unknown.length > 0) throw new Error(`Unknown purpose ${unknown.join(", ")}. Use any of ${PURPOSES.join(", ")}, separated by commas.`);
+    const existingLocale = await vaultLocale(target);
+    const lang = flag("--lang") ?? existingLocale ?? "en";
+    if (lang !== "en" && lang !== "tr") throw new Error("--lang must be en or tr.");
+    if (template !== "personal" && (lang !== "en" || purposes.length > 0)) throw new Error("--lang tr and --purpose are for the personal template.");
+    if (existingLocale && existingLocale !== lang) throw new Error(`${target} already holds a vault in ${existingLocale}; use another folder for ${lang}.`);
     await mkdir(target, { recursive: true });
     // A vault from before the rename keeps its own marker folder, so its layout version stays true.
     const skipMeta = vaultMetaDir(target) !== VAULT_META_DIR;
-    await cp(resolve(here, "../../../templates", template === "personal" ? "starter-vault" : `${template}-vault`), target, { recursive: true, errorOnExist: false, force: false, filter: (source) => !(skipMeta && basename(source) === VAULT_META_DIR) });
-    output({ ok: true, target, template, config: await registerVault(target, template, id) });
+    await cp(resolve(here, "../../../templates", template === "personal" ? starterFolder(lang) : `${template}-vault`), target, { recursive: true, errorOnExist: false, force: false, filter: (source) => !(skipMeta && basename(source) === VAULT_META_DIR) });
+    if (purposes.length > 0) {
+      const method = resolve(target, "system/Method.md");
+      await writeFile(method, setFrontmatter(await readFile(method, "utf8"), { purposes }), "utf8");
+    }
+    output({ ok: true, target, template, ...(template === "personal" ? { lang, purposes } : {}), config: await registerVault(target, template, id, lang) });
     return;
   }
   if (command === "connect") {
@@ -79,8 +92,13 @@ ${content}
   }
   if (command === "migrate") {
     if (!args[0]) throw new Error("Usage: life-mentor migrate <vaultId> [--apply]");
-    const starterDir = resolve(here, "../../../templates/starter-vault");
-    return output(await kernel.migrate(args[0], { apply: args.includes("--apply"), starterDir }));
+    const vault = kernel.config.vaults.find((candidate) => candidate.id === args[0]);
+    const starterDir = resolve(here, "../../../templates", starterFolder(vault ? await vaultLocale(vault.path) ?? "en" : "en"));
+    const apply = args.includes("--apply");
+    const report = await kernel.migrate(args[0], { starterDir });
+    // The new notes need routes. They are added once, with the layout, so a route the owner removed later stays removed.
+    const config = vault?.kind === "personal" && report.from < report.to ? await extendRoutes(args[0], apply) : { routes: [], fields: [] };
+    return output({ ...(apply ? await kernel.migrate(args[0], { apply, starterDir }) : report), config });
   }
   if (command === "tick") {
     // Locally there is no long-running listener, so each check also reads Telegram replies.
@@ -174,7 +192,7 @@ function flag(name: string): string | undefined {
 
 /** Arguments that are neither flags nor flag values. */
 function positional(): string[] {
-  return args.filter((arg, index) => !arg.startsWith("--") && !(index > 0 && args[index - 1]!.startsWith("--") && ["--template", "--id", "--every", "--config", "--vaults", "--vault"].includes(args[index - 1]!)));
+  return args.filter((arg, index) => !arg.startsWith("--") && !(index > 0 && args[index - 1]!.startsWith("--") && ["--template", "--id", "--every", "--config", "--vaults", "--vault", "--lang", "--purpose"].includes(args[index - 1]!)));
 }
 
 type ConfigFile = { timezone?: string; vaults: Array<{ id: string; kind: string; path: string; mode: string; routes: Record<string, unknown> }> } & Record<string, unknown>;
@@ -183,7 +201,7 @@ type ConfigFile = { timezone?: string; vaults: Array<{ id: string; kind: string;
  * Add the new vault to the config, or write a config if none exists (from the example for a personal
  * vault). An existing vault with the same ID or path is left alone. Returns what happened.
  */
-async function registerVault(vault: string, template: Template, id: string) {
+async function registerVault(vault: string, template: Template, id: string, lang: string) {
   const path = resolve(configPath);
   const example = JSON.parse(await readFile(resolve(here, "../../../life-mentor.config.example.json"), "utf8")) as ConfigFile;
   const routes = template === "personal" ? example.vaults[0]!.routes : JSON.parse(await readFile(resolve(vault, vaultMetaDir(vault), "routes.json"), "utf8")) as Record<string, unknown>;
@@ -193,7 +211,7 @@ async function registerVault(vault: string, template: Template, id: string) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
   if (!existing) {
-    const fresh = template === "personal" ? { ...example, vaults: [entry] } : { version: 1, stateDir: "./.life-mentor-data", vaults: [entry] };
+    const fresh = template === "personal" ? { ...example, vaults: [entry], notifications: { ...example.notifications as object, locale: lang } } : { version: 1, stateDir: "./.life-mentor-data", vaults: [entry] };
     await writeFile(path, `${JSON.stringify({ ...fresh, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
     return { path, created: true, added: id };
   }
@@ -202,6 +220,31 @@ async function registerVault(vault: string, template: Template, id: string) {
   existing.vaults.push(entry);
   await writeFile(path, `${JSON.stringify(existing, null, 2)}\n`, "utf8");
   return { path, created: false, added: id };
+}
+
+const starterFolder = (lang: string) => lang === "tr" ? "starter-vault-tr" : "starter-vault";
+
+/** The template language of the vault in a folder, or null when the folder holds none. Vaults from before the choice are English. */
+async function vaultLocale(vault: string): Promise<string | null> {
+  try { return (JSON.parse(await readFile(resolve(vault, vaultMetaDir(vault), "vault.json"), "utf8")) as { locale?: string }).locale ?? "en"; } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+/** Add the routes and writable fields that layout 4 needs to a personal vault in the config. */
+async function extendRoutes(id: string, apply: boolean) {
+  const path = resolve(configPath);
+  const config = JSON.parse(await readFile(path, "utf8")) as ConfigFile;
+  const example = JSON.parse(await readFile(resolve(here, "../../../life-mentor.config.example.json"), "utf8")) as ConfigFile;
+  const added = addLayoutRoutes(config.vaults.find((vault) => vault.id === id)!, example.vaults[0]!.routes);
+  if (apply && added.routes.length + added.fields.length > 0) {
+    await writeFile(path, `${JSON.stringify(config, null, 2)}\n`, "utf8").catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "EROFS" && error.code !== "EACCES" && error.code !== "EPERM") throw error;
+      throw new Error(`${path} cannot be changed from here, and nothing was migrated. Copy these from life-mentor.config.example.json into the vault's routes, then run migrate again: ${[...added.routes, ...added.fields].join(", ")}.`, { cause: error });
+    });
+  }
+  return added;
 }
 
 function ritualArg(value: string | undefined): RitualId {

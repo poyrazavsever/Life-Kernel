@@ -244,6 +244,14 @@ describe("skills over MCP", () => {
     expect(body).toContain("Use vault: test");
   });
 
+  it("serves the interview questions of each purpose as a part of onboarding", async () => {
+    const client = await connect();
+    for (const purpose of ["life", "goals", "career", "learning"]) {
+      const text = ((await client.callTool({ name: "skill_get", arguments: { name: `onboarding/${purpose}` } })).content as Array<{ text: string }>)[0]!.text;
+      expect(text).toMatch(/^# Purpose:/);
+    }
+  });
+
   it("reports unknown skills as tool errors", async () => {
     const client = await connect();
     const result = await client.callTool({ name: "skill_get", arguments: { name: "nope" } });

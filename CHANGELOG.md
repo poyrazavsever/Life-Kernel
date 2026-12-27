@@ -3,6 +3,10 @@
 ## Unreleased
 
 - **Life Kernel is now Life Mentor Agent**, with a new icon, logo, and palette (`docs/brand.md`). The short name in commands, files, and variables is `life-mentor`, and the repository is `poyrazavsever/life-mentor-agent`. Existing installs keep working for this release: `LIFEKERNEL_*` variables, `lifekernel.config.json`, `.lifekernel-data`, a vault's `.lifekernel` folder, the `lifekernel` command, saved tokens, and connected apps are all still accepted, and webhooks carry their headers under both names. Docker needs two small steps. See `docs/upgrading.md`.
+- **New memory structure (vault layout 4)**: a goal map of life areas by horizon, weekday themes, capacity with a buffer, a list of open questions, shelves for courses, books, ideas, and finances (restricted), and a companion note with six character settings. Agendas include the day's theme, plannable hours, open questions, and what you are studying. Run `life-mentor migrate <vaultId>` to see the changes and add `--apply` to make them; existing notes are not replaced.
+- A Turkish starter vault: `life-mentor init <folder> --lang tr`. Day names, capacity lines, and section headings are understood in both languages.
+- Four purposes (`--purpose life,goals,career,learning`), each with its own onboarding questions.
+- Search returns the best match first instead of file order, with at most three excerpts per note, and the closest notes (marked `partial`) when none has every term.
 - Dependencies: Zod 4, nodemailer 11, the Anthropic SDK 1.x, MCP SDK 1.32.3, and current development tools. `npm audit` reports no known vulnerabilities. Nodemailer 11 refuses malformed addresses that it used to repair, so check `LIFEKERNEL_EMAIL_FROM` and `LIFEKERNEL_EMAIL_TO` if email reminders stop.
 - The test suite no longer contacts the Claude API.
 - The image workflow labels the image with the commit it was built from (a manual run started from `main` had labeled it with `main`'s commit instead of the tag's), and smoke-tests the image it has just pushed. `scripts/docker-smoke.sh` accepts `SMOKE_IMAGE` to test an existing image and no longer needs a built CLI.

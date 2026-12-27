@@ -24,7 +24,7 @@ npm run cli -- init ./vaults/personal
 npm run cli -- doctor
 ```
 
-`init` copies a starter vault into `vaults/personal` and writes `life-mentor.config.json` next to it, with your computer's time zone. `doctor` should report `"ok": true`.
+For a Turkish vault add `--lang tr`. `init` copies a starter vault into `vaults/personal` and writes `life-mentor.config.json` next to it, with your computer's time zone. `doctor` should report `"ok": true`.
 
 Open `vaults/personal` as a vault in [Obsidian](https://obsidian.md) if you use it. Any Markdown editor works too.
 

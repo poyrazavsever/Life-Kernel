@@ -15,7 +15,10 @@ import { ritualCalendar } from "./ics.js";
 import { aliasEnv, defaultStateDir, vaultMetaDir } from "./legacy.js";
 import { NotificationsSchema } from "./nudges.js";
 import { evaluateRituals, parseQuietHours, RITUAL_FIELDS, RITUAL_IDS, type Outcome, type QuietHours, type RitualId, type RitualStatus } from "./rituals.js";
+import { rankNotes, type Candidate } from "./ranking.js";
+import { COMPANION_NOTE, readCompanion, readPurposes, type Companion, type Purpose } from "./companion.js";
 import { replaceSection } from "./sections.js";
+import { fold } from "./text.js";
 import { parseTasks, PRIORITY_RANK, type Task } from "./tasks.js";
 import { isoInZone } from "./time.js";
 
@@ -28,6 +31,8 @@ export { BriefsSchema, briefAgenda, defaultCreateMessage, prepareBrief, type Bri
 export { createAgentToken, findAgentToken, grantScopes, grantsFromScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, type AgentToken, type VaultGrants } from "./access.js";
 export { capture, inboxItems, type CaptureResult, type InboxNote } from "./capture.js";
 export { actionLink, actionSecret, verifyAction, NUDGE_ACTIONS, type NudgeAction } from "./actions.js";
+export { COMPANION_NOTE, PURPOSES, readCompanion, readPurposes, SLIDERS, type Companion, type Purpose, type Slider } from "./companion.js";
+export { TURKISH_HEADINGS } from "./headings.js";
 export { currentScopes, defaultConfigPath, VAULT_META_DIR, vaultMetaDir } from "./legacy.js";
 export { pollTelegram, telegramChats } from "./telegram.js";
 export { formatRituals, formatToday, todaySummary, type TodaySummary } from "./today.js";
@@ -53,6 +58,8 @@ const RouteSchema = z.object({
    * of at most 600 characters, and a link to the detailed record (a wikilink, a URL, or `vault:path.md`).
    */
   rollup: z.boolean().optional(),
+  /** `restricted`: notes created here are left out of reads and searches unless the request asks for them. */
+  aiAccess: z.enum(["context", "restricted"]).optional(),
   /** Frontmatter keys that `create` and `set_frontmatter` may set on this route (default none). */
   fields: z.array(z.string().regex(FIELD_NAME).refine((key) => !(PROTECTED_FIELDS as readonly string[]).includes(key), { error: ({ input }) => `${String(input)} is a protected field and cannot be writable.` })).optional()
 });
@@ -121,10 +128,13 @@ export type WriteRequest = z.infer<typeof WriteRequestSchema>;
 export interface SearchHit {
   vaultId: string;
   path: string;
+  title: string;
   lineStart: number;
   lineEnd: number;
   excerpt: string;
   sha256: string;
+  /** Set when no note has every term and this one has only some of them. */
+  partial?: true;
 }
 
 export interface PreviewResult {
@@ -154,7 +164,13 @@ const ROLLUP_MAX_CHARS = 600;
 const ROLLUP_LINK = /\[\[[^\]]+\]\]|https?:\/\/\S+|\b[a-z0-9][a-z0-9-_]*:[^\s]+\.md\b/;
 
 /** Starter vault layout this release writes and migrates to. */
-export const LAYOUT_VERSION = 3;
+export const LAYOUT_VERSION = 4;
+/** Notes and templates that layout 4 added; a migration copies the ones a vault lacks. */
+export const LAYOUT_4_NOTES = [
+  "_templates/Course.md", "_templates/Book.md", "_templates/Idea.md", "_templates/Finance.md",
+  "companion/Companion.md", "schedule/Week Themes.md", "state/Open Questions.md",
+  "courses/Courses.md", "books/Books.md", "ideas/Ideas.md", "finances/Finances.md"
+];
 const DAILY_TEMPLATE_FIELDS: Record<string, FieldValue> = { energy: "", focus_hours: "", morning_plan: "", circle: "", circle_at: "" };
 
 
@@ -191,6 +207,10 @@ export interface ContextBundle {
   notes: BundleNote[];
   skipped: Array<{ path: string; reason: "missing" | "excluded" | "restricted" | "budget" }>;
   totalChars: number;
+  /** What the vault is for, chosen at setup. */
+  purposes?: Purpose[];
+  /** The companion the user designed, with the voice to use in planning conversations. */
+  companion?: Companion;
   /** Ritual state right now; present when the bundle is for today. */
   rituals?: RitualReport;
 }
@@ -238,11 +258,6 @@ function aiAccessFor(content: string): AiAccess | null {
   const match = frontmatterBlock(content).match(/^ai_access:\s*["']?([A-Za-z]+)["']?\s*(?:#.*)?$/m);
   if (!match) return null;
   return AI_ACCESS.includes(match[1]!) ? match[1] as AiAccess : "restricted";
-}
-
-/** Fold case and accents for matching, so "istanbul" finds "İstanbul" and "calisma" finds "Çalışma". */
-function fold(value: string): string {
-  return value.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/ı/g, "i");
 }
 
 function noteTitle(content: string, path: string): string {
@@ -401,7 +416,7 @@ export class LifeMentor {
   listVaults() {
     return this.config.vaults.map(({ id, kind, mode, routes }) => ({
       id, kind, mode,
-      routes: Object.entries(routes).map(([name, route]) => ({ name, folder: route.folder, type: route.type, policy: route.policy, ...(routePeriod(route) ? { period: routePeriod(route) } : {}), ...(route.rollup ? { rollup: true } : {}), fields: route.fields ?? [] }))
+      routes: Object.entries(routes).map(([name, route]) => ({ name, folder: route.folder, type: route.type, policy: route.policy, ...(routePeriod(route) ? { period: routePeriod(route) } : {}), ...(route.rollup ? { rollup: true } : {}), ...(route.aiAccess ? { aiAccess: route.aiAccess } : {}), fields: route.fields ?? [] }))
     }));
   }
 
@@ -431,36 +446,33 @@ export class LifeMentor {
   }
 
   /**
-   * Find lines in notes that contain every search term somewhere in the note, in any order.
+   * Find the notes that answer a query, best match first, with up to three lines from each. Every term must appear
+   * in the note, in any order; when no note has them all, the closest ones are returned and marked `partial`.
    * Matching ignores case and accents. `type` and `status` filter by frontmatter.
    */
   async search(query: string, vaultId?: string, limit = 20, includeRestricted = false, filter: { type?: string; status?: string } = {}): Promise<SearchHit[]> {
-    const terms = [...new Set(fold(query).split(/\s+/).filter(Boolean))];
-    if (terms.length === 0) throw new Error("Search query cannot be empty.");
-    const vaults = vaultId ? [this.vault(vaultId)] : this.config.vaults;
-    const hits: SearchHit[] = [];
-    for (const vault of vaults) {
+    const terms = new Set(fold(query).split(/\s+/).filter(Boolean)).size;
+    if (terms === 0) throw new Error("Search query cannot be empty.");
+    const candidates: Array<Candidate & { vaultId: string }> = [];
+    for (const vault of vaultId ? [this.vault(vaultId)] : this.config.vaults) {
       for (const { file, path } of await this.notes(vault)) {
         const content = await readFile(file, "utf8");
         const access = aiAccessFor(content);
         if (access === "none" || (access === "restricted" && !includeRestricted)) continue;
-        if (filter.type || filter.status) {
-          const data = readFrontmatter(content) ?? {};
-          if ((filter.type && data.type !== filter.type) || (filter.status && data.status !== filter.status)) continue;
-        }
-        const folded = fold(content);
-        if (!terms.every((term) => folded.includes(term))) continue;
-        const lines = content.split(/\r?\n/);
-        const hash = sha256(content);
-        lines.forEach((line, index) => {
-          if (hits.length >= limit) return;
-          const foldedLine = fold(line);
-          if (!terms.some((term) => foldedLine.includes(term))) return;
-          const start = Math.max(0, index - 1);
-          const end = Math.min(lines.length, index + 2);
-          hits.push({ vaultId: vault.id, path, lineStart: start + 1, lineEnd: end, excerpt: lines.slice(start, end).join("\n"), sha256: hash });
-        });
+        const data = readFrontmatter(content) ?? {};
+        if ((filter.type && data.type !== filter.type) || (filter.status && data.status !== filter.status)) continue;
+        candidates.push({ vaultId: vault.id, path, content, title: noteTitle(content, path), status: String(data.status ?? ""), updated: typeof data.updated === "string" ? data.updated : "" });
+      }
+    }
+    const recentAfter = new Date(this.now().getTime() - 30 * 86_400_000).toISOString().slice(0, 10);
+    const hits: SearchHit[] = [];
+    for (const { note, matched, lines } of rankNotes(candidates, query, { recentAfter })) {
+      const all = note.content.split(/\r?\n/);
+      for (const index of lines) {
         if (hits.length >= limit) return hits;
+        const start = Math.max(0, index - 1);
+        const end = Math.min(all.length, index + 2);
+        hits.push({ vaultId: note.vaultId, path: note.path, title: note.title, lineStart: start + 1, lineEnd: end, excerpt: all.slice(start, end).join("\n"), sha256: sha256(note.content), ...(matched < terms ? { partial: true as const } : {}) });
       }
     }
     return hits;
@@ -687,6 +699,11 @@ export class LifeMentor {
       }
     }
     const bundle: ContextBundle = { vaultId: vault.id, date, notes, skipped, totalChars };
+    const frontmatter = async (path: string) => this.readNote(vault.id, path).then((note) => readFrontmatter(note.content), () => null);
+    const purposes = readPurposes((await frontmatter(vault.methodNote ?? "system/Method.md"))?.purposes);
+    if (purposes.length > 0) bundle.purposes = purposes;
+    const companion = await frontmatter(COMPANION_NOTE);
+    if (companion) bundle.companion = readCompanion(companion);
     if (date === this.today()) bundle.rituals = await this.ritualStatus(vault.id);
     return bundle;
   }
@@ -777,7 +794,7 @@ export class LifeMentor {
       `status: ${yamlValue(route.status)}`,
       `area: ${yamlValue(route.area)}`,
       `privacy: ${yamlValue("personal")}`,
-      `ai_access: ${yamlValue("context")}`,
+      `ai_access: ${yamlValue(route.aiAccess ?? "context")}`,
       `created: ${yamlValue(now)}`,
       `updated: ${yamlValue(now)}`,
       ...(route.moc ? [`moc: ${yamlValue(route.moc)}`] : []),
@@ -949,12 +966,14 @@ export class LifeMentor {
     const plan = async () => {
       const metaDir = vaultMetaDir(vault.path);
       const markerPath = join(vault.path, metaDir, "vault.json");
-      let marker: { layoutVersion?: number };
-      try { marker = JSON.parse(await readFile(markerPath, "utf8")) as { layoutVersion?: number }; } catch (error: unknown) {
+      let marker: { layoutVersion?: number; kind?: string };
+      try { marker = JSON.parse(await readFile(markerPath, "utf8")) as { layoutVersion?: number; kind?: string }; } catch (error: unknown) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
         throw new Error(`Vault ${vault.id} has no .life-mentor/vault.json, so it was not created by life-mentor init.`, { cause: error });
       }
       const from = marker.layoutVersion ?? 1;
+      // Startup and work vaults share the layout number, but not the personal shelves.
+      const personal = (marker.kind ?? "personal") === "personal";
       const changes: Array<{ path: string; change: string; absolute: string; content: string }> = [];
       const optional = (path: string) => readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => { if (error.code === "ENOENT") return null; throw error; });
       /** Add blank frontmatter keys a note lacks, and apply an optional body change, as one planned change. */
@@ -976,7 +995,7 @@ export class LifeMentor {
           const eol = detectEol(content);
           return { content: content.replace(/^## Day summary[ \t]*$/m, `## Plan for today${eol}${eol}## Day summary`), change: "add section Plan for today" };
         });
-        await extend(vault.methodNote ?? "system/Method.md", RITUAL_FIELDS);
+        await extend(vault.methodNote ?? "system/Method.md", [...RITUAL_FIELDS, ...(personal ? ["purposes"] : [])]);
         if (options.starterDir) {
           const starterTemplates = join(options.starterDir, "_templates");
           for (const name of (await readdir(starterTemplates)).filter((file) => file.endsWith(".md")).sort()) {
@@ -984,6 +1003,15 @@ export class LifeMentor {
             if (await optional(absolute) !== null) continue;
             changes.push({ path: `_templates/${name}`, change: "add template", absolute, content: await readFile(join(starterTemplates, name), "utf8") });
           }
+        }
+      }
+      if (from < 4 && personal) {
+        if (from === 3) await extend(vault.methodNote ?? "system/Method.md", ["purposes"]);
+        for (const path of options.starterDir ? LAYOUT_4_NOTES : []) {
+          const content = await optional(join(options.starterDir!, path));
+          const absolute = resolveMarkdownPath(vault.path, path);
+          if (content === null || changes.some((change) => change.path === path) || await optional(absolute) !== null) continue;
+          changes.push({ path, change: path.startsWith("_templates/") ? "add template" : "add note", absolute, content });
         }
       }
       if (from < LAYOUT_VERSION) {

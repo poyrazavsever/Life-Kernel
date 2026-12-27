@@ -13,6 +13,10 @@ const run = (...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args
   cwd: work, encoding: "utf8", env: { ...process.env, INIT_CWD: work, LIFE_MENTOR_CONFIG: join(work, "life-mentor.config.json") }
 }));
 
+const runIn = (folder, ...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args], {
+  cwd: work, encoding: "utf8", env: { ...process.env, INIT_CWD: work, LIFE_MENTOR_CONFIG: join(work, folder, "life-mentor.config.json") }
+}));
+
 async function markdown(dir, base = dir) {
   const out = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -87,6 +91,36 @@ try {
   if (insights.period.kind !== "week" || insights.days.recorded !== 0 || insights.observations.length !== 0) throw new Error(`a fresh vault should have empty insights: ${JSON.stringify(insights)}`);
   const broken = await brokenLinks(join(work, "vaults/personal"));
   if (broken.length) throw new Error(`broken wikilinks: ${broken.join("; ")}`);
+
+  // Every purpose in both languages gives a valid vault with working links.
+  for (const lang of ["en", "tr"]) for (const purpose of ["life", "goals", "career", "learning"]) {
+    const name = `${lang}-${purpose}`;
+    const made = runIn(name, "init", `${name}/vault`, "--lang", lang, "--purpose", purpose);
+    const check = runIn(name, "validate");
+    if (made.lang !== lang || !check.ok) throw new Error(`the ${name} vault is not valid: ${JSON.stringify(check)}`);
+    const links = await brokenLinks(join(work, name, "vault"));
+    if (links.length) throw new Error(`broken wikilinks in the ${name} vault: ${links.join("; ")}`);
+    if (!(await readFile(join(work, name, "vault/system/Method.md"), "utf8")).includes(purpose)) throw new Error(`the ${name} vault does not record its purpose`);
+  }
+
+  // A vault and config from before layout 4 gain the new shelves and routes and lose nothing.
+  const old = join(work, "en-life");
+  const configFile = join(old, "life-mentor.config.json");
+  const config = JSON.parse(await readFile(configFile, "utf8"));
+  const newRoutes = ["companion", "course", "book", "idea", "finance"];
+  for (const route of newRoutes) delete config.vaults[0].routes[route];
+  config.vaults[0].routes.goal.fields = ["status"];
+  await writeFile(configFile, JSON.stringify(config));
+  for (const path of ["companion", "courses", "books", "ideas", "finances", "schedule/Week Themes.md", "state/Open Questions.md"]) await rm(join(old, "vault", path), { recursive: true });
+  await writeFile(join(old, "vault/.life-mentor/vault.json"), '{ "specVersion": 1, "layoutVersion": 3, "kind": "personal" }');
+  const before = new Map(await Promise.all((await markdown(join(old, "vault"))).map(async (path) => [path, await readFile(join(old, "vault", path), "utf8")])));
+  const planned = runIn("en-life", "migrate", "personal");
+  if (planned.applied || planned.config.routes.join() !== newRoutes.join() || planned.config.fields.join() !== "goal.area") throw new Error(`the migration plan looks wrong: ${JSON.stringify(planned)}`);
+  if (JSON.parse(await readFile(configFile, "utf8")).vaults[0].routes.book) throw new Error("a migration plan must not change the config");
+  runIn("en-life", "migrate", "personal", "--apply");
+  for (const [path, content] of before) if (await readFile(join(old, "vault", path), "utf8") !== content) throw new Error(`migration changed ${path}`);
+  if (!JSON.parse(await readFile(configFile, "utf8")).vaults[0].routes.book) throw new Error("migration should add the new routes");
+  if (!runIn("en-life", "validate").ok || runIn("en-life", "migrate", "personal").changes.length) throw new Error("the migrated vault should be valid and up to date");
   process.stdout.write(`fixture ok: ${validation.notes} notes validated\n`);
 } finally {
   await rm(work, { recursive: true, force: true });

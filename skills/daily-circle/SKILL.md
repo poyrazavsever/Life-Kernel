@@ -10,8 +10,8 @@ Run only when the user starts it ("let's do the circle", "my day went like this"
 ## Before talking
 
 1. Call `vault_list`, pick the personal vault, then call `context_bundle` for it.
-2. Read `system/Method.md` from the bundle. If it is blank, say the vault has not been onboarded and offer the onboarding skill instead of improvising a method.
-3. Call `ritual_agenda` with `ritual: "daily-circle"`. It returns today's note (path and hash) if it exists, this morning's "Plan for today", overdue and due tasks, the plan's "This week", `catchUp` when yesterday has no circle, and `inbox`: items the user captured from the phone, Telegram, or the CLI that still wait for triage. If today's note exists, you will update it; do not create a second one.
+2. Read `system/Method.md` from the bundle. If it is blank, say the vault has not been onboarded and offer the onboarding skill instead of improvising a method. If the bundle has `companion`, use its name and voice; its settings never change what you record. If it has `purposes`, let them steer the follow-ups: `learning` asks for one thing learned in the user's own words, `career` for concrete results, `goals` for which goal the day served, `life` for what is still on their mind.
+3. Call `ritual_agenda` with `ritual: "daily-circle"`. It returns today's note (path and hash) if it exists, this morning's "Plan for today", overdue and due tasks, the plan's "This week", `tomorrow` with its theme and plannable hours, `catchUp` when yesterday has no circle, and `inbox`: items the user captured from the phone, Telegram, or the CLI that still wait for triage. If today's note exists, you will update it; do not create a second one.
 4. If `catchUp` is set, offer a two-minute version for that day first: a few lines of summary and anything worth keeping, recorded in that day's note with `circle: "done"`. Accept a no and move on; never mention it again in this conversation.
 5. Follow the method's tone and daily-circle rules. Converse in the user's language.
 
@@ -28,6 +28,8 @@ Let the user narrate first. Do not open with a checklist. Then fill gaps with sh
 7. tomorrow's main focus
 
 Do not re-ask what was already said. Do not diagnose, shame, or turn the session into therapy or a productivity interrogation. Short and unproductive days are recorded too; the reasons are evidence for the weekly review. If the user says not to record something, leave it out.
+
+If something you need stays unanswered, add it to "Waiting for an answer" in `state/Open Questions.md` (route `state`) with today's date instead of guessing. When an answer comes up, move the line to "Answered" with the answer.
 
 ## Inbox
 
