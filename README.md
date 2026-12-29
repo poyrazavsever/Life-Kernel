@@ -174,7 +174,9 @@ See [Ritual reminders](docs/notifications.md#what-is-sent-where) and the [securi
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local development guidance. Security issues should follow [SECURITY.md](SECURITY.md).
+[Make your first contribution](CONTRIBUTING.md) · [Report a bug](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=bug.yml) · [Request a feature](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=feature.yml) · [Get help](.github/SUPPORT.md)
+
+Try drawing a hat, translating the room or improving a starter shelf. Security issues should follow [SECURITY.md](SECURITY.md).
 
 ## License
 

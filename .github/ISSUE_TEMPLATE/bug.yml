@@ -1,0 +1,30 @@
+name: Bug report
+description: Show us how to reproduce a problem with invented data.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security or privacy vulnerabilities, follow [SECURITY.md](https://github.com/poyrazavsever/life-mentor-agent/blob/main/SECURITY.md) privately.
+        Use a starter vault. Remove tokens, names, local paths and real notes from screenshots and logs.
+  - type: input
+    id: environment
+    attributes:
+      label: Version and environment
+      placeholder: Commit or tag, OS, Node or Docker version, browser and AI client
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps in a fresh vault
+      description: Include the smallest example that triggers the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+      description: Include sanitized error messages and whether restarting changes the result.
+    validations:
+      required: true

@@ -1,10 +1,58 @@
-# Contributing
+# Contributing to Life Mentor Agent
+
+[First pull request](#your-first-pull-request) · [Commit messages](#commit-messages) · [Starter projects](#good-first-contributions) · [Help](.github/SUPPORT.md) · [Community guidelines](.github/CODE_OF_CONDUCT.md)
+
+You can contribute in English or Turkish. Türkçe soru, hata bildirimi ve katkı kabul ediyoruz.
+
+- [Report a bug](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=bug.yml) with a small example using invented notes.
+- [Suggest a feature](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=feature.yml) before starting a large change or a vault migration.
+- Browse [good first issues](https://github.com/poyrazavsever/life-mentor-agent/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [help wanted](https://github.com/poyrazavsever/life-mentor-agent/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). If the lists are empty, try a garment or translation below.
+- Report security issues [privately](SECURITY.md).
+
+## Your first pull request
+
+1. Fork the repository, clone your fork and create a branch with `git switch -c fix/room-focus`.
+2. Make one focused change. Start in `apps/web` for the room, `apps/mcp` for the server, `apps/cli` for commands or `packages/core` for vault behavior. Starter content lives in `templates`, agent instructions in `skills`.
+3. Run the checks below. Use `npm run demo` for screenshots with fictional notes.
+4. Push your branch and open a pull request against `main`. Include reproduction steps, relevant screenshots and any checks you could not run.
+5. Follow the CI results and reply to review comments on the same branch. Maintainers should use the reviewed title when squash merging.
+
+## Commit messages
+
+Use the same English subject for the pull request and the final commit. Start the description with a verb and omit the final period. A lowercase scope such as `room`, `cli`, `vault`, `mcp` or `link-client` is optional. Mark a breaking change with `!` before the colon and explain the migration in the body.
+
+```text
+✨ feat(room): add a voice selector
+🐛 fix(vault): keep the original note after a failed write
+📝 docs: explain how to restore a backup
+✨ feat(cli)!: rename the vault flag
+```
+
+| Type | Use |
+| --- | --- |
+| ✨ `feat` | New functionality |
+| 🐛 `fix` | Bug fix |
+| 📝 `docs` | Guides and reference |
+| 💄 `style` | Visual changes |
+| ⚡️ `perf` | Performance |
+| ♻️ `refactor` | Internal restructuring |
+| ✅ `test` | Test changes |
+| 👷 `ci` | Automation |
+| 🔨 `chore` | Maintenance, with ⬆️ `chore(deps)` and 🔖 `chore(release)` for dependencies and releases |
+
+Preview a subject with `node .github/scripts/title.mjs "fix(room): restore keyboard focus"`. To check commits locally, first review `.githooks/commit-msg` and any existing hooks. If you have no custom hooks, opt in with `git config --local core.hooksPath .githooks`. Undo with `git config --local --unset core.hooksPath`.
+
+The hook adds a missing emoji and keeps the body intact. The PR check accepts titles without emoji, checks the type and scope, and rejects mismatched emoji. For same-repository human PRs it adds the emoji and a matching label where available. For forks and bots a maintainer can use the suggested title at merge time.
+
+## Setup and checks
 
 Install Node.js 22+ and npm. For the Docker smoke test you also need Docker.
 
 ```bash
-npm install
+npm ci
 npm run build
+npm run typecheck
+node --test .github/scripts/title.test.mjs
 npm run lint
 npm test
 npm run fixture          # a clean install: init a starter vault, validate it, run the CLI

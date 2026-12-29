@@ -69,6 +69,8 @@ Mimari, güvenlik modeli ve not biçimi gibi teknik sayfalar İngilizce: [tüm b
 
 ## Katkı
 
+[İlk katkını yap](CONTRIBUTING.md) · [Hata bildir](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=bug.yml) · [Özellik öner](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=feature.yml) · [Yardım al](.github/SUPPORT.md)
+
 Yeni bir kıyafet çizmek ya da yeni bir raf önermek iyi bir başlangıç: [CONTRIBUTING.md](CONTRIBUTING.md). Güvenlik açıklarını herkese açık bir issue yerine [SECURITY.md](SECURITY.md) içindeki yolla bildir.
 
 MIT lisansı.

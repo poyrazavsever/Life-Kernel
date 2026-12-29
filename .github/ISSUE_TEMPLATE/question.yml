@@ -1,0 +1,11 @@
+name: Setup question
+description: Ask for help in English or Turkish. Türkçe soru sorabilirsin.
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Where are you stuck? / Hangi adımda takıldın?
+      description: Include the guide, step, OS and client. Never paste secrets or personal notes. Anahtar veya kişisel not paylaşma.
+    validations:
+      required: true
