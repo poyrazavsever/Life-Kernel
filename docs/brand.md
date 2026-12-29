@@ -15,13 +15,15 @@ They are two different things. The **icon** is the default character in front of
 
 ## Assets
 
-Every file is in [`assets/brand`](../assets/brand) as SVG and PNG.
+The files are in [`assets/brand`](../assets/brand). Drawings come as SVG and PNG; icons for one fixed size only as PNG.
 
 | File | Use |
 | --- | --- |
 | `icon` | Default icon with rounded corners |
 | `icon-square` | Full-bleed square, for stores and systems that round the corners themselves |
 | `icon-32`, `icon-16`, `favicon.ico` | Separate drawings for small sizes |
+| `app-192.png`, `app-576.png`, `app-maskable-512.png`, `apple-touch-icon.png` | The icon on a phone's home screen or a computer's app list |
+| `social.png` | The picture a link shows (1280 × 640); also for GitHub's Settings, General, Social preview |
 | `icon-black`, `icon-white` | One colour, for print, engraving, and strong backgrounds |
 | `logo-horizontal` | Icon with the name on the right; the default logo |
 | `logo-compact` | Icon with the name on two lines |
@@ -76,3 +78,5 @@ The drawings are plain text, one letter per pixel, in [`assets/brand/source`](..
 python3 -m pip install Pillow
 python3 assets/brand/source/build.py
 ```
+
+It also puts the icons the web app uses into `apps/web/public`.

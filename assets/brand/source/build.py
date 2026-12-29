@@ -5,10 +5,12 @@
     python3 assets/brand/source/build.py
 """
 from pathlib import Path
+from shutil import copyfile
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent
+WEB = OUT.parent.parent / "apps/web/public"
 PALETTE = {
     "k": "#1D2440", "h": "#343A5E", "H": "#525B8C", "s": "#FFC79E", "p": "#FF9AA0", "W": "#FFFFFF",
     "r": "#E8475B", "d": "#B02A45", "y": "#FFC73B", "Y": "#E0A21F", "o": "#F08A4B", "O": "#CB6A30",
@@ -48,22 +50,62 @@ SHELVES = [
 ]
 
 
+def shelve(g, base, x, books):
+    """Stand books on the shelf below row `base`, from column x on; whatever falls outside the grid is left out."""
+    for colour, width, height, labels in books:
+        for y in range(base - height + 1, base + 1):
+            for i in range(width):
+                if 0 <= y < len(g) and 0 <= x + i < len(g[0]):
+                    label = y - (base - height + 1) in labels and 0 < i < width - 1
+                    g[y][x + i] = ("W" if colour == "y" else "y") if label else SHADE[colour] if i == width - 1 else colour
+        x += width
+
+
+def planks(g, tops):
+    for top in tops:
+        for y, c in ((top, "w"), (top + 1, "w"), (top + 2, "v")):
+            if 0 <= y < len(g):
+                g[y] = [c] * len(g[0])
+
+
 def library():
     g = blank(48, 48, "c")
     for base, x, books in SHELVES:
-        for colour, width, height, labels in books:
-            for y in range(base - height + 1, base + 1):
-                for i in range(width):
-                    g[y][x + i] = SHADE[colour] if i == width - 1 else colour
-            for row in labels:
-                for i in range(1, width - 1):
-                    g[base - height + 1 + row][x + i] = "W" if colour == "y" else "y"
-            x += width
-    for top in (11, 28, 45):
-        for x in range(48):
-            g[top][x] = g[top + 1][x] = "w"
-            g[top + 2][x] = "v"
+        shelve(g, base, x, books)
+    planks(g, (11, 28, 45))
     return g
+
+
+def wall(w, h, floor):
+    """Full shelves of any size; `floor` is the row of the lowest plank."""
+    g = blank(w, h, "c")
+    for n, top in enumerate(range(floor, -17, -17)):
+        # The same six groups in another order on every shelf, so that no two shelves look alike.
+        groups = [SHELVES[(i * 5 + n * 2) % 6][2] for i in range(6)]
+        x = -3 * n
+        while x < w:
+            for books in groups:
+                shelve(g, top - 1, x, books)
+                x += sum(book[1] for book in books) + (3 if len(books) == 4 else 0)
+    planks(g, range(floor, -17, -17))
+    return g
+
+
+def app_tile(character):
+    """The icon with room to spare, for systems that cut their own shape out of it (circle, squircle)."""
+    return paste(wall(64, 64, 61), character, 8, 16)
+
+
+def social(character):
+    """The picture a link to the project shows: the character beside the name, on a grid of 320 x 160."""
+    g = blank(320, 160)
+    paste(g, wall(160, 80, 77), 0, 0, 2)
+    paste(g, character, 10, 64, 2)
+    for y in range(26, 134):
+        for x in range(112, 308):
+            g[y][x] = "k" if x in (112, 113, 306, 307) or y in (26, 27, 132, 133) else "g"
+    paste(g, text("Life Mentor Agent", "k"), 122, 44)
+    return paste(g, lines(["Remembers", "your life"], "r"), 122, 74)
 
 
 def rounded(g, border="k"):
@@ -168,7 +210,7 @@ def png(g, scale):
 
 
 def save(name, g, scale):
-    (OUT / f"{name}.svg").write_text(svg(g))
+    (OUT / f"{name}.svg").write_text(svg(g), encoding="utf8", newline="\n")
     png(g, scale).save(OUT / f"{name}.png", optimize=True)
 
 
@@ -189,6 +231,17 @@ def main():
     save("icon-32", small, 1)
     save("icon-16", tiny, 1)
     png(small, 1).save(OUT / "favicon.ico", sizes=[(32, 32), (16, 16)], append_images=[png(tiny, 1)])
+
+    # Sizes that phones, browsers, and link previews ask for, each a whole number of screen pixels per drawn pixel.
+    app = app_tile(character)
+    png(app, 8).save(OUT / "app-maskable-512.png", optimize=True)
+    png([row[2:62] for row in app[4:64]], 3).convert("RGB").save(OUT / "apple-touch-icon.png", optimize=True)
+    png(icon, 4).save(OUT / "app-192.png", optimize=True)
+    png(icon, 12).save(OUT / "app-576.png", optimize=True)
+    png(social(character), 4).convert("RGB").save(OUT / "social.png", optimize=True)
+
+    for name in ("favicon.ico", "app-192.png", "app-576.png", "app-maskable-512.png", "apple-touch-icon.png"):
+        copyfile(OUT / name, WEB / name)
 
     full, two = ["Life Mentor Agent"], ["Life", "Mentor Agent"]
     for suffix, mark, colour in (("", icon, "k"), ("-on-dark", icon, "g"), ("-black", black, "X"), ("-white", white, "W")):

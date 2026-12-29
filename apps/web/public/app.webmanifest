@@ -1,0 +1,28 @@
+{
+  "name": "Life Mentor Agent",
+  "short_name": "Life Mentor",
+  "id": "../room/",
+  "start_url": "../room/",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#CFE3FB",
+  "theme_color": "#CFE3FB",
+  "icons": [
+    {
+      "src": "app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "app-576.png",
+      "sizes": "576x576",
+      "type": "image/png"
+    },
+    {
+      "src": "app-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
