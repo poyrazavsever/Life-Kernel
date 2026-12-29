@@ -13,7 +13,7 @@
   <a href="README.md">English</a>
 </p>
 
-<p align="center"><img src="assets/screenshots/library-tr.png" width="860" alt="Kütüphane: pencerenin önünde piksel yoldaş, rafta son gelen kitaplar, günlük değerlendirme tabelası ve her hayat alanı için bir not rafı"></p>
+<p align="center"><img src="assets/screenshots/library-tr.png" width="860" alt="Kütüphane: pencereli bir odada piksel yoldaş, günlük değerlendirme tabelası ve her hayat alanı için kitap dolu ahşap bir kitaplık"></p>
 
 Her AI sohbeti sıfırdan başlıyor. Life Mentor Agent seninkine bir hafıza veriyor: kendi bilgisayarında ya da sunucunda duran, düz Markdown notlardan oluşan bir kütüphane ve ona bakan, senin tasarladığın bir yoldaş.
 

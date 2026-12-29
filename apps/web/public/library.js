@@ -7,10 +7,40 @@ const CLOSED = new Set(["archived", "done", "dropped", "superseded", "cancelled"
 const ORDER = ["life", "projects", "work", "learning", "health", "finance"];
 const DAY = /^(?:(.*)\/)?(\d{4}-\d{2})-(\d{2})\.md$/;
 
-const spread = (value) => [...value].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)) % 9973, 7);
+export const spread = (value) => [...value].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)) % 9973, 7);
 export const colorOf = (type) => KIND[type] ?? (type.endsWith("-review") ? "purple" : SPARE[spread(type) % SPARE.length]);
 /** Books are not all the same size; a book keeps its size. */
 export const sizeOf = (path) => spread(path) % 4;
+
+/** A long Turkish word may break between two of its syllables: before a consonant that a vowel follows. English is left to the browser. */
+export const breakable = (title) => title.replace(/\p{L}{12,}/gu, (word) => word.replace(/(?<=\p{L}{2})(?=[bcçdfgğhjklmnprsştvyz][aeıioöuü]\p{L})/giu, "\u00AD"));
+/** A longer title than this takes two lines on the back of its book. */
+export const LONG = 9;
+/** A book is as thick as its text is long, and a volume as all its days together; in pixels on the screen. */
+export function thickness(item) {
+  const letters = item.days ? item.days.reduce((sum, day) => sum + (day.length ?? 0), 0) : item.book.length ?? 0;
+  const wide = 28 + 6 * Math.log2(1 + letters / 400);
+  return 2 * Math.round(Math.max(item.days ? 46 : (item.book.title ?? "").length > LONG ? 46 : 30, Math.min(64, wide)) / 2);
+}
+
+/**
+ * Put a shelf's books into bays, each `rows` boards high and `width` wide, left to right and top to bottom. Books are
+ * spread evenly over the boards, so a few of them do not huddle in one corner of a tall bookcase.
+ */
+export function stock(items, { rows, width, gap = 2 }) {
+  const total = items.reduce((sum, item) => sum + thickness(item) + gap, 0);
+  const bays = Math.max(1, Math.ceil(total / (rows * width * 0.88))), share = total / (bays * rows);
+  const boards = [[]];
+  let used = 0;
+  for (const item of items) {
+    const wide = thickness(item) + gap;
+    if (used > 0 && (used + wide > width || used + wide / 2 > share)) { boards.push([]); used = 0; }
+    boards.at(-1).push(item);
+    used += wide;
+  }
+  while (boards.length < bays * rows || boards.length % rows) boards.push([]);
+  return Array.from({ length: boards.length / rows }, (_, bay) => boards.slice(bay * rows, (bay + 1) * rows));
+}
 
 /** Notes named only by a date are bound together, one volume per folder and month. */
 export function bind(books) {
@@ -72,3 +102,14 @@ export function events(buffer) {
 }
 /** What the companion is doing, for the line under its answer. */
 export const doing = (tool) => /search|list|status|open|backlinks/.test(tool) ? "searching" : tool.startsWith("write_") ? "writing" : tool ? "reading" : "thinking";
+
+/** Addresses that open an app with a first message written, which the owner still sends. */
+export function appLinks(prompt) {
+  const q = encodeURIComponent(prompt);
+  return [
+    { id: "claude", name: "Claude", href: `claude://claude.ai/new?q=${q}` },
+    { id: "claude", name: "Claude Code", href: `claude://code/new?q=${q}` },
+    { id: "chatgpt", name: "ChatGPT", href: `https://chatgpt.com/?q=${q}` },
+    { id: "codex", name: "Codex", href: `codex://threads/new?prompt=${q}` }
+  ];
+}

@@ -138,15 +138,15 @@ Bunu atlayıp sonra dönebilirsin. Yoldaşın onsuz da çalışır.
 
 ## Kütüphaneyi gez
 
-Aynı adresteki `/room`, yoldaşının kütüphanesidir. Hayatının her alanı bir raf, her not bir kitaptır; günlükler ay ay ciltlenir. Her kitabı açıp arayabilir, kimin hangi kaynaktan yazdığını görebilir, kitaplar arasındaki bağlantıları izleyebilirsin. Bir agent bir şey yazınca yoldaşın kitabı gözünün önünde rafa taşır. Bir tabela sıradaki toplantıyı gösterir; başlatmak için tıkla.
+Aynı adresteki `/room`, yoldaşının kütüphanesidir. Soldan sağa gezdiğin bir odadır: ok tuşlarıyla, fare tekerleğiyle, sürükleyerek ya da alttaki haritayla ilerlersin. Hayatının her alanının bir kitaplığı var, her not bir kitap ve içi doldukça kalınlaşıyor; günlükler ay ay ciltlenir. Kitap, kitap gibi açılır: sayfaları oklarla, ok tuşlarıyla ya da kaydırarak çevirirsin. Her kitabı açıp arayabilir, kimin hangi kaynaktan yazdığını görebilir, kitaplar arasındaki bağlantıları izleyebilirsin. Bir agent bir şey yazınca yoldaşın kitabı gözünün önünde rafa taşır. Bir tabela sıradaki toplantıyı gösterir; başlatmak için tıkla.
 
-**Değişiklikler**, agent'ların yazdıklarını satır satır gösterir ve bir kitaptaki son değişikliği geri alabilir. Notlar burada yalnızca okunur; Obsidian'da ya da başka bir düzenleyicide değiştirirsin. Kilitli kitaplar, agent'ların hiç açamadığı ya da yalnızca senin izninle açabildiği notlardır.
+**Değişiklikler**, agent'ların yazdıklarını satır satır gösterir ve bir kitaptaki son değişikliği geri alabilir. Dil, sayfa sesi ve çıkış **Ayarlar** içindedir. Notlar burada yalnızca okunur; Obsidian'da ya da başka bir düzenleyicide değiştirirsin. Kilitli kitaplar, agent'ların hiç açamadığı ya da yalnızca senin izninle açabildiği notlardır.
 
 ## Yoldaşın kütüphanede cevap versin
 
 Yoldaşın seninle kütüphanede konuşabilir: tanışma, günlük ve haftalık toplantılar ve aradaki her şey. Düşünme işini, kendi aboneliğinle Claude Code ya da Codex yapar.
 
-1. Sunucunun çalıştığı makineye [Claude Code](https://code.claude.com/docs) ya da [Codex](https://developers.openai.com/codex/cli) kur ve aynı kullanıcıyla giriş yap (`claude auth login` ya da `codex login`).
+1. Sunucunun çalıştığı makineye [Claude Code](https://code.claude.com/docs) ya da [Codex](https://developers.openai.com/codex/cli) kur ve aynı kullanıcıyla giriş yap (`claude auth login` ya da `codex login`). Sonra kütüphanede **Tanışalım**'a basıp oradan seçebilir ya da sonraki adımla devam edebilirsin.
 2. Kurulumda zaten seçtiysen yalnızca son satır gerekir. O satır, programı bulabilsin diye sunucuyu da yeniden başlatır:
 
    ```bash

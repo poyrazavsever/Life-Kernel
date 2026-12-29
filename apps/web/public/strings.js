@@ -1,12 +1,11 @@
 // Everything the studio says, in both languages.
 export const STRINGS = {
   en: {
-    toRoom: "Library", goOn: "Go to the library", title: "Companion studio", language: "Türkçe", signOut: "Sign out",
+    goOn: "Back to the library", title: "Companion studio", language: "Türkçe", signOut: "Sign out",
     signInTitle: "Meet your companion", signInHelp: "Enter the password the installer showed. If this server has its own address, that is the owner secret.", secret: "Password", signIn: "Sign in",
     steps: { look: "Look", personality: "Personality", purpose: "Purpose" },
     name: "Name", namePlaceholder: "Give them a name", skin: "Skin", color: "Color", none: "None", shuffle: "Surprise me", reset: "Start over",
     categories: { hair: "Hair", headwear: "Head", face: "Face", top: "Top", bottom: "Bottom", accessory: "Extra" },
-    moves: { idle: "Stand", walk: "Walk", read: "Read", talk: "Talk" },
     sliders: {
       warmth: ["Warmth", "Calm, a little distant", "Like a close friend"], directness: ["Directness", "Gentle questions", "Plain speech"],
       humor: ["Humor", "Serious", "Light jokes"], talkativeness: ["Talkativeness", "A sentence or two", "Explains at length"],
@@ -21,11 +20,13 @@ export const STRINGS = {
     save: "Save", saving: "Saving", saved: "Saved", unsaved: "Not saved yet",
     colors: { red: "Coral", orange: "Orange", yellow: "Yellow", green: "Green", blue: "Blue", purple: "Purple", pink: "Pink", brown: "Brown", cream: "Cream", grey: "Grey", ink: "Ink", chestnut: "Chestnut", blonde: "Blonde", ginger: "Ginger", silver: "Silver", light: "Light", fair: "Fair", tan: "Tan", deep: "Deep" },
     room: {
+      map: "Bookcases", entrance: "Entrance", goLeft: "Walk left", goRight: "Walk right", find: "Search", hello: "Good to see you. Shall we look around?", unsavedLook: "You changed how I look but did not save it. It waits in the studio.",
+      pageBack: "Previous page", pageOn: "Next page", pages: (which, all) => `Page ${which} of ${all}`, about: "About this book", settings: "Settings", languageName: "Language", sound: "Sounds", soundHelp: "Pages rustle when you turn them.", soundOn: "On", soundOff: "Off", session: "This browser",
       title: "Library", studio: "Companion", changes: "Changes", search: "Search the library", searching: "Searching", nothing: "No book mentions that.", top: (n) => `The best ${n} books`, results: (n) => `${n} ${n === 1 ? "book" : "books"}`,
-      vault: "Vault", arrivals: "Latest", showAll: (n) => `Show all ${n}`, showLess: "Show fewer", unsorted: "Unsorted", empty: "No books yet. They appear here as you talk with your companion.",
+      vault: "Vault", arrivals: "Latest", unsorted: "Unsorted", empty: "No books yet. They appear here as you talk with your companion.",
       dress: "Your companion has no name yet.", dressLink: "Dress and name it", offline: "Connection lost. Trying again.",
       shelved: (title) => `I put “${title}” on the shelf.`, updated: (title) => `“${title}” was updated.`, shelvedMany: (n) => `I put ${n} books on the shelf.`,
-      close: "Close", back: "Back to the shelves", untitled: "Untitled",
+      close: "Close", untitled: "Untitled",
       locked: { restricted: "Agents see this only when you allow it.", none: "Agents can never open this." }, lockedShort: "locked",
       facts: { type: "Kind", area: "Shelf", status: "Status", created: "Written", updated: "Last changed", source: "Source", lastWrite: "Last agent to write", path: "File" },
       fromDay: (source, day) => `${source}, ${day}`, you: "You", api: "API connection", unknown: "Unknown", noWriter: "None recorded",
@@ -36,10 +37,14 @@ export const STRINGS = {
       undo: "Undo", confirmUndo: "Undo this change?", confirmHelp: "The book goes back to how it was before it. This is recorded too.", cancel: "Keep it", undoing: "Undoing", didUndo: "Undone. The book is back to how it was.", noUndoCreate: "A new book is not deleted. Tell your companion if it should be closed.",
       today: "Today", yesterday: "Yesterday",
       meetings: { "morning-plan": ["Morning plan", "Let's plan the day."], "daily-circle": ["Daily circle", "Let's do the circle."], "weekly-review": ["Weekly review", "Let's do the weekly review."], "monthly-review": ["Monthly review", "Let's do the monthly review."], "quarterly-review": ["Quarterly review", "Let's do the quarterly review."] },
-      meetingNow: "It's time", meetingWaiting: "Waiting for you", meetingHelp: "Say this to the AI app connected to your library:", copy: "Copy", copied: "Copied",
+      meetingNow: "It's time", meetingWaiting: "Waiting for you",
       types: { daily: "Daily", inbox: "Inbox", goal: "Goal", project: "Project", decision: "Decision", session: "Session", course: "Course", book: "Book", idea: "Idea", finance: "Finance", area: "Life area", plan: "Plan", schedule: "Schedule", state: "State", profile: "Profile", method: "Method", companion: "Companion", outcome: "Outcome", resource: "Resource", moc: "Index", note: "Note", "weekly-review": "Weekly review", "monthly-review": "Monthly review", "quarterly-review": "Quarterly review" },
       areas: { life: "Life", projects: "Projects", learning: "Learning", finance: "Finance", system: "How this works", work: "Work", health: "Health", career: "Career" },
       statuses: { active: "active", done: "done", archived: "archived", planned: "planned", proposed: "proposed", accepted: "accepted", new: "new", inbox: "inbox", dropped: "dropped", paused: "paused", processed: "processed", superseded: "replaced" }
+    },
+    meet: {
+      checking: "Looking for Claude Code and Codex on this server", here: "Here, in the library", hereHelp: "Your companion answers in this window, with your own subscription.", ready: "Start here", coming: "Coming in", notInstalled: "Not installed on the server. How to install it", notSignedIn: "Not signed in. Run this on the server:", again: "Look again",
+      otherVault: "Your companion talks in the vault it lives in. Choose that vault in Settings, or go on in one of these apps.", elsewhere: "In an app you use", elsewhereHelp: "The first message is written for you; you only send it. The app has to be connected to your library.", opens: "Open", notOpened: "Nothing opened?", copy: "Copy", copied: "Copied"
     },
     backup: {
       title: "Backup", off: "Your notes are only on this machine. A private GitHub repository can keep a copy that brings everything back on a new one. Run this on the server:",
@@ -64,9 +69,9 @@ export const STRINGS = {
     },
     talk: {
       open: "Let's talk", chat: "Talk", chatHelp: "Ask about your notes, think out loud, or say what happened. Your companion reads the library and writes down what is worth keeping.",
-      onboarding: "Getting to know you", onboardingHelp: "I will ask about your days, goals, and projects, a few questions at a time. It takes 15 to 30 minutes. You can stop whenever you like and carry on another day.", onboardingPhrase: "Set up my vault with me.",
-      unmet: "We have not met yet.", meet: "Let's meet", begin: "Start", meetingHelp: "I will prepare first, then we begin.",
-      write: "Write to your companion", send: "Send", stop: "Stop", back: "Back to the shelves", fresh: "New conversation", again: "Try again", opening: "Opening",
+      onboarding: "Getting to know you", onboardingHelp: "I will ask about your days, goals, and projects, a few questions at a time. It takes 15 to 30 minutes. You can stop whenever you like and carry on another day.", onboardingPhrase: "Open my Life Mentor library and get to know me. Set up my vault with me.", chatPhrase: "Open my Life Mentor library and let's talk.",
+      meet: "Let's meet", begin: "Start", meetingHelp: "I will prepare first, then we begin.",
+      write: "Write to your companion", send: "Send", stop: "Stop", fresh: "New conversation", again: "Try again", opening: "Opening",
       thinking: "Thinking", reading: "Reading your notes", searching: "Looking through the shelves", writing: "Writing it down",
       waiting: (n) => `${n} ${n === 1 ? "change waits" : "changes wait"} for your approval`, look: "Look and decide",
       pendingTitle: "Waiting for your approval", pendingHelp: "Goals, your profile, decisions, and other important notes change only when you say so.", accept: "Accept", decline: "Decline", acceptAll: (n) => `Accept all ${n}`,
@@ -75,7 +80,7 @@ export const STRINGS = {
       tidyHelp: "Your companion can sort the inbox, mend links, and refresh the plan between conversations.", tidyNow: "Tidy now", tidying: "Tidying the library.", tidied: (when, what) => `Last tidied ${when}. ${what}`, tidyFailed: (when) => `Tidying on ${when} did not finish.`
     },
     errors: {
-      busy: "Your companion is still answering. Wait a moment.", daily_limit: "Today's limit of answers is used up. It starts again tomorrow; you can raise it with \"dailyTurns\" in the config.", no_agent: "No agent is set up for this room.",
+      busy: "Your companion is still answering. Wait a moment.", daily_limit: "Today's limit of answers is used up. It starts again tomorrow; you can raise it with \"dailyTurns\" in the config.", no_agent: "No agent is set up for this room.", agent_set: "Another agent is already in the room. Change it on the server with: life-mentor agent set",
       agent_missing: "The agent's program was not found on the server. Install it there, then run: life-mentor service install", agent_signed_out: "The agent is not signed in on the server. Sign in to it there, then try again.", agent_limit: "Your AI plan's usage limit is reached. Try again later.",
       agent_timeout: "The answer took too long and was stopped.", agent_unsafe: "The agent had tools it must not have, so it was stopped. Update it on the server.", agent_failed: "The answer did not arrive. Try again; the server's log says why.",
       wrong_secret: "That secret is not right.", locked: "Too many wrong tries. Try again in 15 minutes.", signed_out: "You were signed out. Sign in again; your changes are still here.",
@@ -87,12 +92,11 @@ export const STRINGS = {
     }
   },
   tr: {
-    toRoom: "Kütüphane", goOn: "Kütüphaneye geç", title: "Karakter stüdyosu", language: "English", signOut: "Çıkış yap",
+    goOn: "Kütüphaneye dön", title: "Karakter stüdyosu", language: "English", signOut: "Çıkış yap",
     signInTitle: "Yoldaşınla tanış", signInHelp: "Kurulumun sonunda gösterilen parolayı yaz. Sunucunun kendi adresi varsa bu, sahip parolasıdır (owner secret).", secret: "Parola", signIn: "Giriş yap",
     steps: { look: "Görünüm", personality: "Kişilik", purpose: "Amaç" },
     name: "Adı", namePlaceholder: "Ona bir ad ver", skin: "Ten", color: "Renk", none: "Yok", shuffle: "Şaşırt beni", reset: "Baştan başla",
     categories: { hair: "Saç", headwear: "Başlık", face: "Yüz", top: "Üst", bottom: "Alt", accessory: "Aksesuar" },
-    moves: { idle: "Dur", walk: "Yürü", read: "Oku", talk: "Konuş" },
     sliders: {
       warmth: ["Samimiyet", "Sakin, biraz mesafeli", "Yakın arkadaş gibi"], directness: ["Doğrudanlık", "Yumuşak sorular", "Açık sözlü"],
       humor: ["Mizah", "Ciddi", "Hafif şakalar"], talkativeness: ["Konuşkanlık", "Bir iki cümle", "Uzun uzun anlatır"],
@@ -107,11 +111,13 @@ export const STRINGS = {
     save: "Kaydet", saving: "Kaydediliyor", saved: "Kaydedildi", unsaved: "Henüz kaydedilmedi",
     colors: { red: "Mercan", orange: "Turuncu", yellow: "Sarı", green: "Yeşil", blue: "Mavi", purple: "Mor", pink: "Pembe", brown: "Kahverengi", cream: "Krem", grey: "Gri", ink: "Lacivert", chestnut: "Kestane", blonde: "Sarışın", ginger: "Kızıl", silver: "Gümüş", light: "Açık", fair: "Çok açık", tan: "Buğday", deep: "Koyu" },
     room: {
+      map: "Kitaplıklar", entrance: "Giriş", goLeft: "Sola yürü", goRight: "Sağa yürü", find: "Ara", hello: "Hoş geldin. Etrafa bakalım mı?", unsavedLook: "Görünümümü değiştirdin ama kaydetmedin. Stüdyoda seni bekliyor.",
+      pageBack: "Önceki sayfa", pageOn: "Sonraki sayfa", pages: (which, all) => `Sayfa ${which} / ${all}`, about: "Bu kitap hakkında", settings: "Ayarlar", languageName: "Dil", sound: "Sesler", soundHelp: "Sayfa çevirince kâğıt hışırdar.", soundOn: "Açık", soundOff: "Kapalı", session: "Bu tarayıcı",
       title: "Kütüphane", studio: "Karakter", changes: "Değişiklikler", search: "Kütüphanede ara", searching: "Aranıyor", nothing: "Bundan bahseden kitap yok.", top: (n) => `En uygun ${n} kitap`, results: (n) => `${n} kitap`,
-      vault: "Vault", arrivals: "Son gelenler", showAll: (n) => `Tümünü göster (${n})`, showLess: "Daha az göster", unsorted: "Rafsız", empty: "Henüz kitap yok. Yoldaşınla konuştukça burada belirecekler.",
+      vault: "Vault", arrivals: "Son gelenler", unsorted: "Rafsız", empty: "Henüz kitap yok. Yoldaşınla konuştukça burada belirecekler.",
       dress: "Yoldaşının henüz adı yok.", dressLink: "Giydir ve ad ver", offline: "Bağlantı koptu. Tekrar deneniyor.",
       shelved: (title) => `“${title}” kitabını rafa koydum.`, updated: (title) => `“${title}” güncellendi.`, shelvedMany: (n) => `${n} kitabı rafa koydum.`,
-      close: "Kapat", back: "Raflara dön", untitled: "Adsız",
+      close: "Kapat", untitled: "Adsız",
       locked: { restricted: "Agent'lar bunu yalnızca sen izin verince görür.", none: "Agent'lar bunu hiçbir zaman açamaz." }, lockedShort: "kilitli",
       facts: { type: "Tür", area: "Raf", status: "Durum", created: "Yazıldı", updated: "Son değişiklik", source: "Kaynak", lastWrite: "Son yazan agent", path: "Dosya" },
       fromDay: (source, day) => `${source}, ${day}`, you: "Sen", api: "API bağlantısı", unknown: "Bilinmiyor", noWriter: "Kayıt yok",
@@ -122,10 +128,14 @@ export const STRINGS = {
       undo: "Geri al", confirmUndo: "Bu değişiklik geri alınsın mı?", confirmHelp: "Kitap bu değişiklikten önceki hâline döner. Bu işlem de kayda geçer.", cancel: "Kalsın", undoing: "Geri alınıyor", didUndo: "Geri alındı. Kitap önceki hâline döndü.", noUndoCreate: "Yeni bir kitap silinmez. Kapatılması gerekiyorsa yoldaşına söyle.",
       today: "Bugün", yesterday: "Dün",
       meetings: { "morning-plan": ["Sabah planı", "Günü planlayalım."], "daily-circle": ["Günlük değerlendirme", "Günlük değerlendirmeyi yapalım."], "weekly-review": ["Haftalık değerlendirme", "Haftalık değerlendirmeyi yapalım."], "monthly-review": ["Aylık değerlendirme", "Aylık değerlendirmeyi yapalım."], "quarterly-review": ["Üç aylık değerlendirme", "Üç aylık değerlendirmeyi yapalım."] },
-      meetingNow: "Zamanı geldi", meetingWaiting: "Seni bekliyor", meetingHelp: "Kütüphanene bağlı AI uygulamasına şunu söyle:", copy: "Kopyala", copied: "Kopyalandı",
+      meetingNow: "Zamanı geldi", meetingWaiting: "Seni bekliyor",
       types: { daily: "Günlük", inbox: "Gelen kutusu", goal: "Hedef", project: "Proje", decision: "Karar", session: "Oturum", course: "Kurs", book: "Kitap", idea: "Fikir", finance: "Finans", area: "Hayat alanı", plan: "Plan", schedule: "Program", state: "Durum", profile: "Profil", method: "Yöntem", companion: "Yoldaş", outcome: "Sonuç", resource: "Kaynak", moc: "Dizin", note: "Not", "weekly-review": "Haftalık değerlendirme", "monthly-review": "Aylık değerlendirme", "quarterly-review": "Üç aylık değerlendirme" },
       areas: { life: "Hayat", projects: "Projeler", learning: "Öğrenme", finance: "Finans", system: "Burası nasıl işliyor", work: "İş", health: "Sağlık", career: "Kariyer" },
       statuses: { active: "aktif", done: "bitti", archived: "arşivde", planned: "planlandı", proposed: "önerildi", accepted: "kabul edildi", new: "yeni", inbox: "gelen kutusunda", dropped: "bırakıldı", paused: "beklemede", processed: "işlendi", superseded: "yerini yenisi aldı" }
+    },
+    meet: {
+      checking: "Sunucuda Claude Code ve Codex aranıyor", here: "Burada, kütüphanede", hereHelp: "Yoldaşın bu pencerede, senin kendi aboneliğinle cevap verir.", ready: "Burada başla", coming: "Geliyor", notInstalled: "Sunucuda kurulu değil. Nasıl kurulur?", notSignedIn: "Giriş yapılmamış. Sunucuda çalıştır:", again: "Tekrar bak",
+      otherVault: "Yoldaşın yaşadığı vault'ta konuşur. Ayarlar'dan o vault'u seç ya da bu uygulamalardan biriyle devam et.", elsewhere: "Kullandığın bir uygulamada", elsewhereHelp: "İlk mesaj senin için yazılır, sana yalnızca göndermek kalır. Uygulamanın kütüphanene bağlı olması gerekir.", opens: "Aç", notOpened: "Bir şey açılmadı mı?", copy: "Kopyala", copied: "Kopyalandı"
     },
     backup: {
       title: "Yedek", off: "Notların yalnızca bu makinede. Özel bir GitHub reposu, yeni bir makinede her şeyi geri getiren bir kopya tutabilir. Sunucuda şunu çalıştır:",
@@ -150,9 +160,9 @@ export const STRINGS = {
     },
     talk: {
       open: "Konuşalım", chat: "Sohbet", chatHelp: "Notlarını sor, sesli düşün ya da neler olduğunu anlat. Yoldaşın kütüphaneyi okur ve saklamaya değer olanı yazar.",
-      onboarding: "Tanışma", onboardingHelp: "Sana günlerini, hedeflerini ve projelerini soracağım; her seferinde birkaç soru. 15-30 dakika sürer. İstediğin yerde bırakıp başka bir gün devam edebilirsin.", onboardingPhrase: "Vault'umu benimle birlikte kur.",
-      unmet: "Henüz tanışmadık.", meet: "Tanışalım", begin: "Başla", meetingHelp: "Önce ben hazırlanacağım, sonra başlayacağız.",
-      write: "Yoldaşına yaz", send: "Gönder", stop: "Durdur", back: "Raflara dön", fresh: "Yeni konuşma", again: "Tekrar dene", opening: "Açılıyor",
+      onboarding: "Tanışma", onboardingHelp: "Sana günlerini, hedeflerini ve projelerini soracağım; her seferinde birkaç soru. 15-30 dakika sürer. İstediğin yerde bırakıp başka bir gün devam edebilirsin.", onboardingPhrase: "Life Mentor kütüphanemi aç ve benimle tanış. Vault'umu benimle birlikte kur.", chatPhrase: "Life Mentor kütüphanemi aç, biraz konuşalım.",
+      meet: "Tanışalım", begin: "Başla", meetingHelp: "Önce ben hazırlanacağım, sonra başlayacağız.",
+      write: "Yoldaşına yaz", send: "Gönder", stop: "Durdur", fresh: "Yeni konuşma", again: "Tekrar dene", opening: "Açılıyor",
       thinking: "Düşünüyor", reading: "Notlarını okuyor", searching: "Raflara bakıyor", writing: "Yazıyor",
       waiting: (n) => `${n} değişiklik onayını bekliyor`, look: "Bak ve karar ver",
       pendingTitle: "Onayını bekleyenler", pendingHelp: "Hedeflerin, profilin, kararların ve diğer önemli notlar yalnızca sen onaylayınca değişir.", accept: "Onayla", decline: "Reddet", acceptAll: (n) => `Hepsini onayla (${n})`,
@@ -161,7 +171,7 @@ export const STRINGS = {
       tidyHelp: "Yoldaşın konuşmaların arasında gelen kutusunu ayırabilir, bağlantıları onarabilir ve planı güncelleyebilir.", tidyNow: "Şimdi düzenle", tidying: "Kütüphaneyi düzenliyor.", tidied: (when, what) => `Son düzenleme: ${when}. ${what}`, tidyFailed: (when) => `${when} düzenlemesi tamamlanamadı.`
     },
     errors: {
-      busy: "Yoldaşın hâlâ cevap yazıyor. Biraz bekle.", daily_limit: "Bugünkü cevap sınırı doldu. Yarın yeniden başlar; ayar dosyasındaki \"dailyTurns\" ile yükseltebilirsin.", no_agent: "Bu oda için agent kurulmamış.",
+      busy: "Yoldaşın hâlâ cevap yazıyor. Biraz bekle.", daily_limit: "Bugünkü cevap sınırı doldu. Yarın yeniden başlar; ayar dosyasındaki \"dailyTurns\" ile yükseltebilirsin.", no_agent: "Bu oda için agent kurulmamış.", agent_set: "Odada zaten başka bir agent var. Sunucuda şununla değiştir: life-mentor agent set",
       agent_missing: "Agent programı sunucuda bulunamadı. Orada kur, sonra şunu çalıştır: life-mentor service install", agent_signed_out: "Agent sunucuda giriş yapmamış. Orada giriş yapıp tekrar dene.", agent_limit: "AI planının kullanım sınırı doldu. Daha sonra tekrar dene.",
       agent_timeout: "Cevap çok uzun sürdü ve durduruldu.", agent_unsafe: "Agent'ta olmaması gereken araçlar vardı, bu yüzden durduruldu. Sunucuda güncelle.", agent_failed: "Cevap gelmedi. Tekrar dene; nedeni sunucu günlüğünde yazıyor.",
       wrong_secret: "Bu parola doğru değil.", locked: "Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.", signed_out: "Oturumun kapandı. Tekrar giriş yap; değişikliklerin duruyor.",

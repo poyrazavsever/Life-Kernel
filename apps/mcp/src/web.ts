@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { BackupError, Backups, COMPANION_NOTE, LinkError, localDate, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, SessionLinks, SLIDERS, type FieldValue, type LifeMentor, type VaultConfig } from "@life-mentor/core";
+import { AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
 import { TALKS } from "./agent/prompt.js";
 import { TalkError, type RoomAgent, type TalkEvent } from "./agent/room.js";
 import { AttemptGuard, secretMatches } from "./attempts.js";
@@ -17,6 +17,8 @@ export interface WebOptions {
   publicUrl?: URL;
   /** The agent that answers in the room, when one is configured. */
   agent?: RoomAgent;
+  /** Puts one of the known agents in the room when none is configured yet, and keeps the choice in the config. */
+  chooseAgent?: (runner: Runner) => Promise<RoomAgent>;
   /** Injectable clock in milliseconds, for tests. */
   now?: () => number;
 }
@@ -110,6 +112,7 @@ const ResolveSchema = z.object({ ...VaultPick, keep: z.enum(["here", "backup"]),
 const talk = { kind: z.enum(TALKS) };
 const TalkSchema = z.object(talk);
 const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional() });
+const ChooseSchema = z.strictObject({ runner: z.enum(RUNNERS) });
 const TidySchema = z.object({ lang: z.enum(["en", "tr"]) });
 const DecideSchema = z.object({ requestIds: z.array(requestId).min(1).max(200), approve: z.boolean() });
 
@@ -120,7 +123,7 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 }
 
 /** The library room: shelves, books, search, and what agents changed. Reading only, except for undo. */
-function roomApi(kernel: LifeMentor, agent?: RoomAgent) {
+function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined) {
   const library = new OwnerLibrary(kernel), links = new SessionLinks(kernel), backups = new Backups(kernel);
   const copy = async <T>(work: Promise<T>): Promise<T> => {
     try { return await work; } catch (error) { throw error instanceof BackupError ? new WebError(409, `backup_${error.code}`, error.message) : error; }
@@ -141,7 +144,7 @@ function roomApi(kernel: LifeMentor, agent?: RoomAgent) {
   return {
     async room(body: unknown) {
       const { vault: id, version } = parse(LibrarySchema, body);
-      const vault = pick(id);
+      const vault = pick(id), agent = current();
       const [shelves, rituals, companion, helper, backup] = await Promise.all([library.books(vault), kernel.ritualStatus(vault), studioState(kernel).catch(() => null), agent?.status(), backups.status(vault)]);
       const recorded = shelves.books.filter((book) => book.type === "session");
       const scheduled = rituals.rituals.some((ritual) => ritual.state !== "not-scheduled");
@@ -281,7 +284,8 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   api.get("/companion", signedIn, handle(() => studioState(kernel)));
   api.put("/companion", signedIn, handle((req) => save(kernel, req.body, now)));
   // Reads that name a note or carry a search are POSTs, so neither ends up in a proxy's access log.
-  const room = roomApi(kernel, options.agent);
+  let { agent } = options;
+  const room = roomApi(kernel, () => agent);
   api.post("/library", signedIn, handle((req) => room.room(req.body)));
   api.post("/note", signedIn, handle((req) => room.note(req.body)));
   api.post("/search", signedIn, handle((req) => room.search(req.body)));
@@ -298,11 +302,33 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   api.post("/backup/resolve", signedIn, handle((req) => room.backupResolve(req.body)));
 
   // ---- the agent in the room ----
-  const { agent } = options;
   const present = (): RoomAgent => {
     if (!agent) throw new WebError(404, "no_agent", "No agent is configured for the room.");
     return agent;
   };
+  // The owner can put Claude Code or Codex in the room from here. Only the name of one of the two is taken, never a
+  // program or its settings, and an agent that is already there is changed on the server only.
+  let choosing = false;
+  const checkBoth = () => Promise.all(RUNNERS.map(async (runner) => {
+    const { installed, signedIn: ready } = await checkAgent(AgentSchema.parse({ runner }));
+    return { runner, name: RUNNER_NAMES[runner], installed, signedIn: ready };
+  }));
+  api.post("/agent", signedIn, handle(async () => ({ chosen: agent?.config.runner ?? null, choice: Boolean(options.chooseAgent), agents: await checkBoth() })));
+  api.post("/agent/choose", signedIn, handle(async (req) => {
+    const { runner } = parse(ChooseSchema, req.body);
+    if (agent?.config.runner === runner) return { chosen: runner };
+    if (agent || choosing) throw new WebError(409, "agent_set", "An agent is already in the room. Change it on the server with life-mentor agent set.");
+    if (!options.chooseAgent) throw new WebError(404, "no_agent", "An agent can only be set up on the server.");
+    choosing = true;
+    try {
+      const { installed, signedIn: ready } = await checkAgent(AgentSchema.parse({ runner }));
+      if (!installed) throw new WebError(409, "agent_missing", `${RUNNER_NAMES[runner]} was not found on the server.`);
+      if (!ready) throw new WebError(409, "agent_signed_out", `${RUNNER_NAMES[runner]} is not signed in on the server.`);
+      agent = await options.chooseAgent(runner);
+      await audit("web_agent_chosen");
+    } finally { choosing = false; }
+    return { chosen: runner };
+  }));
   api.post("/talk", signedIn, handle((req) => present().show(parse(TalkSchema, req.body).kind)));
   api.post("/talk/say", signedIn, handle(async (req) => {
     const { kind, lang, requestId: id, text, fresh } = parse(SaySchema, req.body);

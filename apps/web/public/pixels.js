@@ -1,0 +1,132 @@
+// Small interface drawings in the companion's own pixels: icons and the speech cloud. Rows of colours, for `paint`.
+
+const INK = "#1D2440", WHITE = "#FFFFFF", SHADE = "#CFE3FB";
+const LETTERS = { k: INK, W: WHITE, y: "#FFC73B", Y: "#E0A21F", R: "#E8475B", D: "#B02A45" };
+const drawing = (rows) => rows.map((row) => [...row].map((letter) => LETTERS[letter] ?? null));
+
+/**
+ * Draw with simple shapes on an empty grid. With `outline`, every coloured shape gets the dark edge of the companion's
+ * own drawings, so a drawing should leave one pixel free around itself.
+ */
+export function sketch(width, height, draw, outline = INK) {
+  const rows = Array.from({ length: height }, () => new Array(width).fill(null));
+  const dot = (color, x, y) => { const row = rows[Math.round(y)], at = Math.round(x); if (row && at >= 0 && at < width) row[at] = color; };
+  const box = (color, x, y, wide, high) => { for (let j = 0; j < high; j += 1) for (let i = 0; i < wide; i += 1) dot(color, x + i, y + j); };
+  const disc = (color, cx, cy, wide, high = wide) => {
+    for (let y = Math.ceil(cy - high); y <= cy + high; y += 1) for (let x = Math.ceil(cx - wide); x <= cx + wide; x += 1) if (((x - cx) / wide) ** 2 + ((y - cy) / high) ** 2 <= 1) dot(color, x, y);
+  };
+  const line = (color, x, y, toX, toY, thick = 1) => {
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(toX - x), Math.abs(toY - y))));
+    for (let step = 0; step <= steps; step += 1) box(color, Math.round(x + ((toX - x) * step) / steps), Math.round(y + ((toY - y) * step) / steps), thick, thick);
+  };
+  draw({ dot, box, disc, line });
+  if (!outline) return rows;
+  return rows.map((row, y) => row.map((color, x) => color ?? ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => rows[y + dy]?.[x + dx]) ? outline : null)));
+}
+
+export const ICONS = {
+  search: sketch(16, 16, ({ disc, line }) => { line("#B9794A", 10, 10, 13, 13, 2); disc("#F4E3C5", 6, 6, 5); disc("#8FC4F2", 6, 6, 3.4); disc(WHITE, 5, 5, 1.2); }),
+  /** A written scroll: what changed. */
+  changes: sketch(16, 16, ({ box }) => { box("#F4E3C5", 3, 2, 10, 12); box("#D6BD94", 3, 12, 10, 2); box("#2E9E83", 5, 4, 6, 1); box("#2E9E83", 5, 6, 4, 1); box("#E8475B", 5, 8, 6, 1); box("#E8475B", 5, 10, 3, 1); }),
+  /** Two joined rings: other computers. */
+  links: sketch(16, 16, ({ box }) => { box("#3D6FD8", 1, 5, 8, 6); box("#FFC73B", 7, 5, 8, 6); box(INK, 3, 7, 4, 2); box(INK, 9, 7, 4, 2); box("#3D6FD8", 7, 9, 2, 2); }),
+  settings: sketch(16, 16, ({ box, disc }) => { box("#8C95AB", 6, 1, 4, 14); box("#8C95AB", 1, 6, 14, 4); box("#8C95AB", 3, 3, 10, 10); disc("#C9D1E0", 7.5, 7.5, 4.2); disc(INK, 7.5, 7.5, 1.9); }),
+  talk: sketch(16, 16, ({ box }) => { box(WHITE, 1, 2, 14, 9); box(WHITE, 4, 11, 3, 2); box(INK, 4, 6, 2, 2); box(INK, 7, 6, 2, 2); box(INK, 10, 6, 2, 2); }),
+  close: sketch(12, 12, ({ line }) => { line(INK, 1, 1, 9, 9, 2); line(INK, 9, 1, 1, 9, 2); }, null),
+  left: sketch(12, 12, ({ line }) => { line(INK, 7, 1, 2, 5, 2); line(INK, 2, 5, 7, 9, 2); }, null),
+  right: sketch(12, 12, ({ line }) => { line(INK, 3, 1, 8, 5, 2); line(INK, 8, 5, 3, 9, 2); }, null),
+  /** A wrapped present: what is inside is a surprise. */
+  surprise: drawing([
+    "...kkk....kkk...",
+    "..kyyyk..kyyyk..",
+    "..kykyykkyykyk..",
+    "...kyyyyyyyyk...",
+    ".kkkkkkkkkkkkkk.",
+    ".kRRRRRyyRRRRRk.",
+    ".kRRRRRyyRRRRRk.",
+    ".kkkkkkkkkkkkkk.",
+    "..kRRRRyyRRRRk..",
+    "..kRRRRyyRRRRk..",
+    "..kRRRRyyRRRRk..",
+    "..kRRRRyyRRRRk..",
+    "..kDDDDYYDDDDk..",
+    "..kkkkkkkkkkkk.."
+  ]),
+  /** An arrow that turns back to the start. */
+  back: drawing([
+    ".....k..........",
+    "....kk..........",
+    "...kkk..........",
+    "..kkkkkkkkkk....",
+    ".kkkkkkkkkkkkk..",
+    "..kkkkkkkkkkkk..",
+    "...kkk.....kkkk.",
+    "....kk......kkk.",
+    ".....k......kkk.",
+    "...........kkkk.",
+    "....kkkkkkkkkk..",
+    "....kkkkkkkkk..."
+  ]),
+  alert: drawing([
+    "..kkkkkkkk..",
+    ".kRRRRRRRRk.",
+    "kRRRRWWRRRRk",
+    "kRRRRWWRRRRk",
+    "kRRRRWWRRRRk",
+    "kRRRRWWRRRRk",
+    "kRRRRWWRRRRk",
+    "kRRRRRRRRRRk",
+    "kRRRRWWRRRRk",
+    "kRRRRWWRRRRk",
+    ".kDDDDDDDDk.",
+    "..kkkkkkkk.."
+  ])
+};
+
+/** How far the tail of a cloud reaches past its body, in pixels of the drawing. */
+export const TAIL = 6;
+/** How high above the bottom of the cloud a tail to the left starts: level with the mouth of the companion beside it. */
+const MOUTH = 21;
+/** Where the middle of the puffs lies, how far apart they are, and how far each one swells outward. */
+const EDGE = 7, APART = 15, PUFFS = [6, 4.4, 5.6, 4.8];
+
+/**
+ * A speech cloud whose body is `width` x `height`: puffs along the edge, an outline, and a stepped tail that
+ * points `down` or `left` to whoever is talking; `at` is where a tail down starts. The grid is larger than the body by the tail on that side.
+ */
+export function cloud(width, height, tail = "down", at = Math.floor(width / 2)) {
+  const left = tail === "left" ? TAIL : 0, columns = width + left, rows = height + (tail === "down" ? TAIL : 0);
+  const filled = Array.from({ length: rows }, () => new Array(columns).fill(false));
+  const fill = (x, y) => { if (y >= 0 && y < rows && x >= 0 && x < columns) filled[y][x] = true; };
+
+  for (let y = EDGE - 3; y < height - EDGE + 3; y += 1) for (let x = EDGE - 3; x < width - EDGE + 3; x += 1) {
+    // The corners are left to the puffs, which round them off.
+    if ((x < EDGE || x >= width - EDGE) && (y < EDGE || y >= height - EDGE)) continue;
+    fill(x + left, y);
+  }
+  const spots = (length) => {
+    const span = length - 1 - EDGE * 2, count = Math.max(1, Math.round(span / APART));
+    return Array.from({ length: count + 1 }, (_, index) => EDGE + (span * index) / count);
+  };
+  const puff = (cx, cy, wide, high) => {
+    for (let y = Math.floor(cy - high); y <= cy + high; y += 1) for (let x = Math.floor(cx - wide); x <= cx + wide; x += 1) {
+      if (((x - cx) / wide) ** 2 + ((y - cy) / high) ** 2 <= 1) fill(x + left, y);
+    }
+  };
+  // Round corners, and between them wide flat puffs that overlap their neighbours.
+  const right = width - 1 - EDGE, bottom = height - 1 - EDGE, long = APART * 0.6;
+  for (const x of [EDGE, right]) for (const y of [EDGE, bottom]) puff(x, y, EDGE - 1, EDGE - 1);
+  spots(width).slice(1, -1).forEach((x, index) => { puff(x, EDGE, long, PUFFS[index % PUFFS.length]); puff(x, bottom, long, PUFFS[(index + 1) % PUFFS.length]); });
+  spots(height).slice(1, -1).forEach((y, index) => { puff(EDGE, y, PUFFS[index % PUFFS.length], long); puff(right, y, PUFFS[(index + 2) % PUFFS.length], long); });
+  // The tail gets one step narrower with every pixel and ends one pixel short of the grid, where its outline goes.
+  const reach = TAIL + 3;
+  for (let step = 0; step < reach; step += 1) for (let across = 0; across < Math.ceil((reach - step) * 0.8); across += 1) {
+    if (tail === "down") fill(at - 3 + across, height - 4 + step);
+    else fill(left + 3 - step, Math.max(EDGE, height - MOUTH) + across);
+  }
+
+  return filled.map((row, y) => row.map((inside, x) => {
+    if (inside) return y < height && filled[y + 1]?.[x] === false ? SHADE : WHITE;
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => filled[y + dy]?.[x + dx]) ? INK : null;
+  }));
+}

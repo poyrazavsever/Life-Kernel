@@ -20,6 +20,8 @@ export interface Book {
   updated: string;
   /** When the file last changed, in milliseconds. */
   touched: number;
+  /** How many characters the text has, without its frontmatter; it decides how thick the book is. */
+  length: number;
   /** Set when agents need explicit permission (`restricted`) or can never open the note (`none`). */
   locked?: "restricted" | "none";
 }
@@ -85,11 +87,11 @@ export class OwnerLibrary {
         const known = this.cache.get(file);
         if (known?.stamp === stamp) return { file, stamp, book: known.book };
         const content = await readFile(file, "utf8");
-        const data = readFrontmatter(content) ?? {};
+        const data = readFrontmatter(content) ?? {}, lines = content.split(/\r?\n/);
         const book: Book = {
           path, title: noteTitle(content, path), type: text(data.type), area: text(data.area), status: text(data.status),
           updated: /^\d{4}-\d{2}-\d{2}/.exec(text(data.updated) || text(data.created))?.[0] ?? isoInZone(info.mtime, this.kernel.config.timezone).slice(0, 10),
-          touched: Math.round(info.mtimeMs), ...lock(aiAccessFor(content))
+          touched: Math.round(info.mtimeMs), length: lines.slice(frontmatterEnd(lines)).join("\n").trim().length, ...lock(aiAccessFor(content))
         };
         return { file, stamp, book };
       } catch (error) {

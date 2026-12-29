@@ -138,15 +138,15 @@ You can skip this and come back later. Your companion works without it.
 
 ## Visit the library
 
-`/room` on the same address is your companion's library. Each area of your life is a shelf and each note is a book; daily notes are bound into one volume a month. You can open and search every book, see who wrote it and from which source, and follow links between books. When an agent writes something, your companion carries the book to the shelf while you watch. A sign shows the next meeting; click it to start.
+`/room` on the same address is your companion's library. It is a room you walk through from left to right, with the arrow keys, the mouse wheel, by dragging, or with the map at the bottom. Each area of your life has a bookcase and each note is a book, thicker the more is written in it; daily notes are bound into one volume a month. A book opens as a book: turn its pages with the arrows, the arrow keys, or a swipe. You can open and search every book, see who wrote it and from which source, and follow links between books. When an agent writes something, your companion carries the book to the shelf while you watch. A sign shows the next meeting; click it to start.
 
-**Changes** lists what agents wrote, line by line, and can undo the latest change to a book. Notes are only read here; you edit them in Obsidian or any editor. Books with a lock are notes that agents cannot open, or only with your permission.
+**Changes** lists what agents wrote, line by line, and can undo the latest change to a book. **Settings** holds the language, the page sound, and signing out. Notes are only read here; you edit them in Obsidian or any editor. Books with a lock are notes that agents cannot open, or only with your permission.
 
 ## Let your companion answer in the library
 
 Your companion can talk with you in the library itself: the first interview, the daily and weekly meetings, and anything in between. Claude Code or Codex does the thinking, with your own subscription.
 
-1. Install [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli) on the machine that runs the server, and sign in as the same user (`claude auth login` or `codex login`).
+1. Install [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli) on the machine that runs the server, and sign in as the same user (`claude auth login` or `codex login`). Then press **Let's meet** in the library and pick it there, or go on with the next step.
 2. If you chose it during the install, only the last line is needed. It also restarts the server, so that the server finds the program:
 
    ```bash

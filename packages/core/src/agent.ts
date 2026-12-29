@@ -1,5 +1,9 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { delimiter, join, resolve } from "node:path";
 import { z } from "zod";
+import { replaceFile } from "./files.js";
 
 /** The agent CLI that answers in the library room. It runs on the server with the owner's own sign-in. */
 export const RUNNERS = ["claude", "codex"] as const;
@@ -35,6 +39,34 @@ export function agentEnv(runner: Runner, env: NodeJS.ProcessEnv = process.env): 
   return passed;
 }
 
+/**
+ * Where npm on Windows keeps Claude Code. Its launcher is a script that a program cannot start directly, so the
+ * program behind it is used. Undefined means the usual name is enough.
+ */
+export function findAgent(runner: Runner, env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): string | undefined {
+  if (platform !== "win32" || runner !== "claude") return undefined;
+  const folders = (env.PATH ?? env.Path ?? "").split(delimiter).filter(Boolean);
+  if (folders.some((folder) => existsSync(join(folder, "claude.exe")))) return undefined;
+  return folders.map((folder) => join(folder, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe")).find((file) => existsSync(file));
+}
+
+/** Choose who answers in the library room, in the config file. Other settings of an agent that is already there stay. */
+export async function setAgent(configPath: string, runner: Runner | "off"): Promise<AgentConfig | null> {
+  const path = resolve(configPath);
+  const config = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
+  let agent: AgentConfig | null = null;
+  if (runner === "off") delete config.agent;
+  else {
+    const before = config.agent as Record<string, unknown> | undefined;
+    // A program and a model belong to one agent, so they do not move to another.
+    const { command: _command, model: _model, ...kept } = before ?? { dailyTurns: 80, tidyTime: "05:00" };
+    const command = findAgent(runner);
+    config.agent = agent = AgentSchema.parse(before?.runner === runner ? before : { ...kept, runner, ...(command ? { command } : {}) });
+  }
+  await replaceFile(path, `${JSON.stringify(config, null, 2)}\n`);
+  return agent;
+}
+
 export interface AgentCheck { runner: Runner; installed: boolean; signedIn: boolean; version?: string }
 
 const ask = (command: string, args: string[], env: NodeJS.ProcessEnv) => new Promise<{ code: number | string; out: string }>((done) => {
@@ -43,7 +75,7 @@ const ask = (command: string, args: string[], env: NodeJS.ProcessEnv) => new Pro
 
 /** Whether the agent CLI is installed and signed in. It costs no usage. */
 export async function checkAgent(config: AgentConfig, env: NodeJS.ProcessEnv = process.env): Promise<AgentCheck> {
-  const { runner } = config, command = config.command ?? runner, passed = agentEnv(runner, env);
+  const { runner } = config, command = config.command ?? findAgent(runner, env) ?? runner, passed = agentEnv(runner, env);
   const version = await ask(command, ["--version"], passed);
   if (version.code !== 0) return { runner, installed: false, signedIn: false };
   const found = /\d+\.\d+\.\d+/.exec(version.out)?.[0];

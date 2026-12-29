@@ -19,7 +19,7 @@
   <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-FFC73B">
 </p>
 
-<p align="center"><img src="assets/screenshots/library-en.png" width="860" alt="The library: a pixel companion in front of a window, the latest books on a shelf, a sign for the daily circle, and a shelf of notes for each area of life"></p>
+<p align="center"><img src="assets/screenshots/library-en.png" width="860" alt="The library: a pixel companion standing in a room with a window, a sign for the daily circle, and a wooden bookcase full of books for each area of life"></p>
 
 Every AI chat starts from zero. Life Mentor Agent gives yours a memory: a library of plain Markdown notes on your own computer or server, looked after by a companion you design.
 
@@ -124,7 +124,7 @@ apps/cli                 setup, reminders, capture, tokens, and maintenance comm
 apps/mcp                 stdio MCP, HTTP MCP, OAuth, and REST API
 packages/core            vault, search, write, policy, rituals, reminders, and audit core
 skills/                  reusable behavior instructions for agents
-apps/web/                library room and companion studio, served by the HTTP server at /room and /studio
+apps/web/                library room and companion studio, served by the HTTP server at /room
 templates/               starter-vault (personal), startup-vault, and work-vault
 deploy/                  reverse proxy example for remote mode
 demo/                    live demo and launch film, made from the real web app

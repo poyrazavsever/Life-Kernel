@@ -16,8 +16,9 @@ export function createTalk(room) {
   const drafts = new Map();
   const title = () => kind === "chat" ? words().chat : kind === "onboarding" ? words().onboarding : text().room.meetings[kind][0];
   const lost = (error) => { if (error.code === "signed_out") { room.signedOut(error); return true; } return false; };
-  const atEnd = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 120;
-  const toEnd = () => scrollTo(0, document.documentElement.scrollHeight);
+  const paper = () => place.closest(".pages");
+  const atEnd = () => { const { scrollTop, clientHeight, scrollHeight } = paper(); return scrollTop + clientHeight >= scrollHeight - 120; };
+  const toEnd = () => { paper().scrollTop = paper().scrollHeight; };
 
   const bubble = (from, children, extra = {}) => el("li", { class: from, ...extra }, el("span", { class: "visually-hidden" }, from === "owner" ? `${text().room.you}: ` : `${room.name()}: `), el("div", { class: "speech" }, children));
   const message = ({ from, text: body }) => bubble(from, from === "owner" ? el("p", {}, body) : room.render(parseMarkdown(body)));
@@ -47,7 +48,7 @@ export function createTalk(room) {
     const form = el("form", { class: "say", onsubmit: (event) => { event.preventDefault(); const body = input.value.trim(); if (body && !answer) void say({ text: body }); } },
       input, busy ? button(words().stop, () => { void call("POST", "talk/stop").catch(lost); }) : el("button", { type: "submit", class: "button primary" }, el("span", {}, words().send)));
     place.replaceChildren(...[
-      el("div", { class: "talk-top" }, el("h2", {}, title()), el("a", { href: "#/" }, words().back),
+      el("div", { class: "talk-top" }, el("h2", {}, title()),
         kind === "chat" && !empty && !busy ? el("button", { type: "button", class: "link", onclick: () => { talk = { kind, messages: [] }; fresh = true; draw(); place.querySelector("textarea").focus(); } }, words().fresh) : null),
       empty && !busy ? el("div", { class: "start" }, el("p", {}, kind === "chat" ? words().chatHelp : kind === "onboarding" ? words().onboardingHelp : words().meetingHelp), kind === "chat" ? null : button(kind === "onboarding" ? words().meet : words().begin, () => say({}), { class: "button primary" })) : list,
       problem || failed ? el("p", { class: "error", role: "alert" }, problem || (text().errors[failed] ?? text().errors.agent_failed)) : null,

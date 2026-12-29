@@ -1,12 +1,17 @@
+// The studio, where the companion is dressed, named, and given its character. It opens as a window in the library.
 import { CATEGORIES, COLORED, COLORS, compose, DEFAULT_LOOK, HAIR_COLORS, normalizeLook, paint, SKINS } from "./companion.js";
-import { button, call, door as signInDoor, el, explain, language, play, text, toggleLanguage } from "./shared.js";
+import { button, call, el, explain, icon, iconButton, language, play, text } from "./shared.js";
+import { cloud, TAIL } from "./pixels.js";
 import { sampleSpeech } from "./strings.js";
 
 const SLIDERS = ["warmth", "directness", "humor", "talkativeness", "accountability", "outlook"];
 const PURPOSES = ["life", "goals", "career", "learning"];
 /** The part of the drawing a thumbnail shows for each category. */
 const CROPS = { hair: [0, 7, 48, 36], headwear: [0, 7, 48, 36], face: [4, 18, 40, 26], top: [4, 36, 40, 26], bottom: [4, 50, 40, 22], accessory: [0, 34, 48, 34] };
-const app = document.getElementById("app");
+/** On a narrow screen the companion stands beside its speech cloud instead of under it. */
+const narrow = matchMedia("(max-width: 820px)");
+/** Where the studio is drawn, and what the library lends it. */
+let root = document.createElement("div"), host = {};
 
 const state = {
   catalog: null, server: null, name: "", look: { ...DEFAULT_LOOK }, settings: {}, purposes: [], tab: "look", category: "hair", move: "idle", dirty: false, saving: false, status: "", failed: false, requestId: null
@@ -14,29 +19,46 @@ const state = {
 // ---- the moving companion ----
 
 function animate() {
-  const canvas = document.querySelector(".figure canvas");
-  if (canvas && state.catalog) play(canvas, state.catalog, state.look, state.move);
+  const canvas = root.querySelector(".figure canvas");
+  if (!canvas || !state.catalog) return;
+  // How many rows are empty above the head, so the speech cloud can sit right on top of it, hat or no hat.
+  root.querySelector(".stage").style.setProperty("--headroom", compose(state.catalog, state.look).findIndex((row) => row.some(Boolean)));
+  play(canvas, state.catalog, state.look, state.move);
 }
 
 /** Talk for a moment, then go back to what the companion was doing. */
 let quiet;
 function speak() {
-  const bubble = document.querySelector(".bubble");
+  const bubble = root.querySelector(".bubble span");
   if (bubble) bubble.textContent = sampleSpeech(language(), state.settings);
   clearTimeout(quiet);
   if (state.move !== "talk") { state.move = "talk"; animate(); }
   quiet = setTimeout(() => { state.move = "idle"; animate(); }, 1800);
 }
 
+const CLOUD_PIXEL = 4;
+/** Draw the cloud again whenever its text makes it another size. */
+const clouds = new ResizeObserver((entries) => { for (const { target } of entries) drawCloud(target); });
+function drawCloud(bubble) {
+  const canvas = bubble.querySelector("canvas"), tail = narrow.matches ? "left" : "down";
+  const width = Math.round(bubble.offsetWidth / CLOUD_PIXEL), height = Math.round(bubble.offsetHeight / CLOUD_PIXEL);
+  if (!width || !height) return;
+  paint(canvas, cloud(width, height, tail));
+  Object.assign(canvas.style, { width: `${canvas.width * CLOUD_PIXEL}px`, left: tail === "left" ? `${-TAIL * CLOUD_PIXEL}px` : "0" });
+}
+narrow.addEventListener("change", () => { const bubble = root.querySelector(".bubble"); if (bubble) drawCloud(bubble); });
+function speech() {
+  const bubble = el("p", { class: "bubble" }, el("canvas", { "aria-hidden": "true" }), el("span", { "aria-live": "polite" }, sampleSpeech(language(), state.settings)));
+  clouds.disconnect();
+  clouds.observe(bubble);
+  return bubble;
+}
+
 function stage() {
   const talking = state.tab === "personality";
   return el("section", { class: `stage${talking ? " speaking" : ""}`, "aria-label": state.name || text().title },
-    talking ? el("p", { class: "bubble", "aria-live": "polite" }, sampleSpeech(language(), state.settings)) : null,
-    el("div", { class: "figure" }, el("canvas", { width: 48, height: 72, "aria-hidden": "true" })),
-    el("div", { class: "moves" }, Object.entries(text().moves).map(([id, label]) => el("button", {
-      type: "button", class: "move", "aria-pressed": String(state.move === id),
-      onclick: (event) => { state.move = id; for (const other of event.target.parentNode.children) other.setAttribute("aria-pressed", String(other === event.target)); animate(); }
-    }, label))));
+    talking ? speech() : null,
+    el("div", { class: "figure" }, el("canvas", { width: 48, height: 72, "aria-hidden": "true" })));
 }
 
 // ---- changing things ----
@@ -72,8 +94,9 @@ async function save() {
     }));
     state.status = text().saved;
     state.failed = false;
+    host.saved({ name: state.server.name, look: state.server.look });
   } catch (error) {
-    if (error.code === "signed_out") { state.saving = false; return door(explain(error)); }
+    if (error.code === "signed_out") { state.saving = false; return host.signedOut(error); }
     state.status = explain(error);
     state.failed = true;
   }
@@ -129,10 +152,7 @@ function lookPanel() {
       swatches(text().skin, "skin", SKINS)),
     el("div", { class: "kinds", role: "tablist" }, CATEGORIES.map((id) => el("button", { type: "button", role: "tab", class: "kind", "data-focus": `kind-${id}`, "aria-selected": String(id === category), onclick: () => { state.category = id; draw(); } }, text().categories[id]))),
     radios(text().categories[category], "parts", [...(optional ? [choice("none", text().none)] : []), ...Object.entries(parts).map(([id, part]) => choice(id, part.name[language()]))]),
-    category === "hair" || (category === "face" && state.look.face === "beard") ? swatches(text().color, "hair_color", HAIR_COLORS) : chosen?.color ? swatches(text().color, `${category}_color`, COLORS) : null,
-    el("div", { class: "tools" },
-      el("button", { type: "button", class: "link", "data-focus": "shuffle", onclick: shuffle }, text().shuffle),
-      el("button", { type: "button", class: "link", "data-focus": "reset", onclick: () => { state.look = { ...DEFAULT_LOOK }; changed(); } }, text().reset))
+    category === "hair" || (category === "face" && state.look.face === "beard") ? swatches(text().color, "hair_color", HAIR_COLORS) : chosen?.color ? swatches(text().color, `${category}_color`, COLORS) : null
   ];
 }
 
@@ -165,46 +185,56 @@ function purposePanel() {
 }
 
 function drawFoot() {
-  const foot = document.querySelector(".foot");
+  const foot = root.querySelector(".foot");
   if (!foot) return;
   const status = state.saving ? text().saving : state.status || (state.dirty ? text().unsaved : "");
+  const failed = Boolean(state.status) && state.failed, waiting = !state.saving && (failed || (!state.status && state.dirty));
   foot.replaceChildren(
-    el("span", { class: `status${state.status && state.failed ? " error" : ""}`, role: "status" }, status),
-    // Once saved, the way on is the library, so the button leads there.
-    state.status && !state.failed && !state.dirty && !state.saving ? el("a", { class: "button primary", href: "../room/", "data-focus": "save" }, el("span", {}, text().goOn))
+    el("div", { class: `status${waiting ? " waiting" : ""}`, role: "status" }, waiting ? icon("alert") : null, el("span", {}, status)),
+    ...(state.tab === "look" ? [
+      iconButton("back", text().reset, () => { state.look = { ...DEFAULT_LOOK }; changed(); }, "reset"),
+      iconButton("surprise", text().shuffle, shuffle, "shuffle")
+    ] : []),
+    // Once saved, the way on is back to the library, so the button leads there.
+    state.status && !state.failed && !state.dirty && !state.saving ? button(text().goOn, () => host.close(), { class: "button primary", "data-focus": "save" })
       : button(text().save, save, { class: "button primary", "data-focus": "save", disabled: state.saving || !state.dirty }));
 }
 
 function draw() {
-  document.documentElement.lang = language();
-  document.title = `${text().title} · Life Mentor Agent`;
-  const focus = document.activeElement?.dataset?.focus, scroll = document.querySelector(".body")?.scrollTop ?? 0;
+  const focus = document.activeElement?.dataset?.focus, scroll = root.querySelector(".body")?.scrollTop ?? 0;
   const panels = { look: lookPanel, personality: personalityPanel, purpose: purposePanel };
-  app.replaceChildren(el("div", { class: "studio" }, stage(), el("section", { class: "panel" },
+  root.replaceChildren(el("div", { class: "studio" }, stage(), el("section", { class: "panel" },
     el("header", { class: "bar" },
-      el("h1", {}, text().title),
-      el("a", { class: "link", href: "../room/" }, text().toRoom),
-      el("button", { type: "button", class: "link", "data-focus": "language", onclick: () => { toggleLanguage(); state.status = ""; draw(); } }, text().language),
-      el("button", { type: "button", class: "link", onclick: async () => { await call("POST", "logout").catch(() => {}); state.server = null; state.dirty = false; door(); } }, text().signOut)),
-    el("div", { class: "tabs", role: "tablist" }, Object.entries(text().steps).map(([id, label]) => el("button", { type: "button", role: "tab", class: "tab", "data-focus": `tab-${id}`, "aria-selected": String(state.tab === id), onclick: () => { clearTimeout(quiet); state.tab = id; state.move = "idle"; draw(); document.querySelector(".body").scrollTop = 0; } }, label))),
+      el("h2", {}, text().title)),
+    el("div", { class: "tabs", role: "tablist" }, Object.entries(text().steps).map(([id, label]) => el("button", { type: "button", role: "tab", class: "tab", "data-focus": `tab-${id}`, "aria-selected": String(state.tab === id), onclick: () => { clearTimeout(quiet); state.tab = id; state.move = "idle"; draw(); root.querySelector(".body").scrollTop = 0; } }, label))),
     el("div", { class: "body" }, panels[state.tab]()),
     el("footer", { class: "foot" }))));
   drawFoot();
-  document.querySelector(".body").scrollTop = scroll;
-  if (focus) document.querySelector(`[data-focus="${focus}"]`)?.focus({ preventScroll: true });
+  root.querySelector(".body").scrollTop = scroll;
+  if (focus) root.querySelector(`[data-focus="${focus}"]`)?.focus({ preventScroll: true });
   animate();
 }
 
-function door(message = "") {
-  state.move = "idle";
-  signInDoor({ app, catalog: state.catalog, look: state.look, message, signedIn: async () => {
-    const server = await call("GET", "companion");
-    // Signing back in after a timeout keeps what was being edited.
-    if (state.dirty && state.server) state.status = ""; else adopt(server);
-    draw();
-  } });
-}
-
 addEventListener("beforeunload", (event) => { if (state.dirty) event.preventDefault(); });
-state.catalog = await (await fetch("parts.json")).json();
-try { adopt(await call("GET", "companion")); draw(); } catch (error) { door(error.code === "signed_out" ? "" : explain(error)); }
+
+/** Whether something was changed and not saved. It is kept until the page is closed. */
+export const unsaved = () => state.dirty;
+
+/**
+ * Show the studio in `place`. `saved` hears the new name and look, `signedOut` that the session ended, and `close`
+ * leads back to the library. What was being edited before is still there.
+ */
+export async function openStudio(place, { catalog, saved, signedOut, close }) {
+  root = place;
+  host = { saved, signedOut, close };
+  state.catalog = catalog;
+  state.move = "idle";
+  if (!state.dirty) {
+    state.status = "";
+    try { adopt(await call("GET", "companion")); } catch (error) {
+      if (error.code === "signed_out") return signedOut(error);
+      return place.replaceChildren(el("p", { class: "blank error", role: "alert" }, explain(error)));
+    }
+  }
+  if (root === place) draw();
+}

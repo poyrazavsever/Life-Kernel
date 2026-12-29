@@ -11,7 +11,7 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     files: ["apps/web/**/*.js"],
-    languageOptions: { globals: Object.fromEntries(["CSS", "URL", "addEventListener", "clearTimeout", "crypto", "document", "fetch", "AbortController", "TextDecoderStream", "scrollTo", "scrollY", "innerHeight", "innerWidth", "localStorage", "location", "matchMedia", "navigator", "performance", "setTimeout"].map((name) => [name, "readonly"])) }
+    languageOptions: { globals: Object.fromEntries(["CSS", "URL", "addEventListener", "clearTimeout", "crypto", "document", "fetch", "AbortController", "TextDecoderStream", "innerWidth", "localStorage", "location", "matchMedia", "navigator", "performance", "IntersectionObserver", "ResizeObserver", "cancelAnimationFrame", "getComputedStyle", "removeEventListener", "requestAnimationFrame", "setTimeout"].map((name) => [name, "readonly"])) }
   },
   {
     files: ["demo/**/*.js"],

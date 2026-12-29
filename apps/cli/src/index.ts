@@ -4,7 +4,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AgentSchema, BackupError, backupKey, Backups, defaultStateDir, parseRemote, restoreBackup, type RestoredSettings, briefAgenda, checkAgent, RUNNER_NAMES, RUNNERS, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, SessionLinks, sendTestNotification, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultLocale, vaultMetaDir, type RitualId } from "@life-mentor/core";
+import { AgentSchema, BackupError, backupKey, Backups, defaultStateDir, parseRemote, restoreBackup, type RestoredSettings, briefAgenda, checkAgent, RUNNER_NAMES, RUNNERS, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, SessionLinks, sendTestNotification, setAgent, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultLocale, vaultMetaDir, type RitualId, type Runner } from "@life-mentor/core";
 import { CLIENTS, connectSnippet, isClient } from "./connect.js";
 import { addLayoutRoutes } from "./routes.js";
 import { checkRemote } from "./remote-check.js";
@@ -55,7 +55,7 @@ async function main() {
     // A new vault keeps its history, which is what makes "undo" possible. A folder that already held files is left as it was.
     const history = fresh && !args.includes("--no-history") && await startHistory(target);
     const config = await registerVault(target, template, id, lang, history);
-    if (agent) await setAgent(agent);
+    if (agent) await setAgent(configPath, agent as Runner);
     output({ ok: true, target, template, history, ...(template === "personal" ? { lang, purposes } : {}), ...(agent ? { agent } : {}), config });
     return;
   }
@@ -81,7 +81,7 @@ ${content}
   }
   if (command === "agent" && args[0] === "set") {
     if (args[1] !== "off" && !(RUNNERS as readonly string[]).includes(args[1] ?? "")) throw new Error(`Usage: life-mentor agent set <${RUNNERS.join("|")}|off>`);
-    return output({ agent: await setAgent(args[1]!), next: args[1] === "off" ? "Restart the server: life-mentor service restart" : `Sign in with "${args[1] === "claude" ? "claude auth login" : "codex login"}" as the user that runs the server, then run "life-mentor service install", which also restarts it. A server you start by hand only needs a restart.` });
+    return output({ agent: await setAgent(configPath, args[1] as Runner | "off"), next: args[1] === "off" ? "Restart the server: life-mentor service restart" : `Sign in with "${args[1] === "claude" ? "claude auth login" : "codex login"}" as the user that runs the server, then run "life-mentor service install", which also restarts it. A server you start by hand only needs a restart.` });
   }
   if (command === "setup") return setup();
   if (command === "update") {
@@ -487,21 +487,6 @@ async function registerVault(vault: string, template: Template, id: string, lang
   existing.vaults.push(entry);
   await writeFile(path, `${JSON.stringify(existing, null, 2)}\n`, "utf8");
   return { path, created: false, added: id };
-}
-
-/** Choose who answers in the library room. Other settings of an agent that is already there stay. */
-async function setAgent(runner: string) {
-  const path = resolve(configPath);
-  const config = JSON.parse(await readFile(path, "utf8")) as ConfigFile;
-  if (runner === "off") delete config.agent;
-  else {
-    const before = config.agent as Record<string, unknown> | undefined;
-    // A program and a model belong to one agent, so they do not move to another.
-    const { command: _command, model: _model, ...kept } = before ?? { dailyTurns: 80, tidyTime: "05:00" };
-    config.agent = AgentSchema.parse(before?.runner === runner ? before : { ...kept, runner });
-  }
-  await writeFile(path, `${JSON.stringify(config, null, 2)}\n`, "utf8");
-  return config.agent ?? null;
 }
 
 const starterFolder = (lang: string) => lang === "tr" ? "starter-vault-tr" : "starter-vault";

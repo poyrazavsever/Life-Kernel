@@ -7,7 +7,7 @@ import { getOAuthProtectedResourceMetadataUrl, mcpAuthRouter } from "@modelconte
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
-import { capture, findAgentToken, grantsFromScopes, notificationsVault, performLinkedAction, type LifeMentor } from "@life-mentor/core";
+import { capture, findAgentToken, grantsFromScopes, notificationsVault, performLinkedAction, type LifeMentor, type Runner } from "@life-mentor/core";
 import type { RoomAgent } from "./agent/room.js";
 import { AttemptGuard } from "./attempts.js";
 import { mountLinks } from "./link.js";
@@ -33,6 +33,8 @@ export interface HttpAppOptions {
   sessions?: SessionOptions;
   /** The agent that answers in the library room. */
   agent?: RoomAgent;
+  /** Lets the signed-in owner put an agent in the room when there is none. */
+  chooseAgent?: (runner: Runner) => Promise<RoomAgent>;
 }
 
 const safeEqual = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -56,7 +58,7 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
   app.get("/health", (_req, res) => res.json({ ok: true, service: "life-mentor", version: VERSION, startedAt }));
 
   // The web studio, behind the owner's own sign-in: the owner secret, or on a local install the API token.
-  mountWeb(app, kernel, { secret: oauth?.ownerSecret ?? token!, attempts, ...(options.agent ? { agent: options.agent } : {}), ...(oauth ? { publicUrl: oauth.publicUrl } : {}) });
+  mountWeb(app, kernel, { secret: oauth?.ownerSecret ?? token!, attempts, ...(options.agent ? { agent: options.agent } : {}), ...(options.chooseAgent ? { chooseAgent: options.chooseAgent } : {}), ...(oauth ? { publicUrl: oauth.publicUrl } : {}) });
 
   mountLinks(app, kernel, attempts);
 

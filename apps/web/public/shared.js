@@ -1,5 +1,6 @@
 // What the studio and the library room share: elements, requests, language, sign-in, and the moving companion.
 import { ANIMATIONS, compose, paint } from "./companion.js";
+import { ICONS } from "./pixels.js";
 import { STRINGS } from "./strings.js";
 
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -8,10 +9,12 @@ const stored = (() => { try { return localStorage.getItem("language"); } catch {
 let current = stored === "tr" || stored === "en" ? stored : navigator.language.toLowerCase().startsWith("tr") ? "tr" : "en";
 export const language = () => current;
 export const text = () => STRINGS[current];
-export function toggleLanguage() {
-  current = current === "tr" ? "en" : "tr";
+export function setLanguage(next) {
+  current = next;
   try { localStorage.setItem("language", current); } catch { /* private mode: the choice lasts until reload */ }
 }
+
+export const toggleLanguage = () => setLanguage(current === "tr" ? "en" : "tr");
 
 /** Build an element: attributes, `on…` handlers, and children. Text is always set as text, never as HTML. */
 export function el(tag, attributes = {}, ...children) {
@@ -25,6 +28,13 @@ export function el(tag, attributes = {}, ...children) {
   return node;
 }
 export const button = (label, onclick, attributes = {}) => el("button", { type: "button", class: "button", onclick, ...attributes }, el("span", {}, label));
+export function icon(name) {
+  const canvas = el("canvas", { class: "icon", "aria-hidden": "true" });
+  paint(canvas, ICONS[name]);
+  canvas.style.width = `${canvas.width * 2}px`;
+  return canvas;
+}
+export const iconButton = (name, label, onclick, focus) => button(icon(name), onclick, { class: "button square", "aria-label": label, title: label, "data-focus": focus });
 
 export async function call(method, path, body) {
   let response;
@@ -70,7 +80,7 @@ export function door({ app, catalog, look, message = "", signedIn }) {
   } },
     el("h1", {}, text().signInTitle), el("p", {}, text().signInHelp),
     el("label", { class: "field" }, text().secret, input), error,
-    el("div", { class: "row" }, submit, el("button", { type: "button", class: "link", onclick: () => { toggleLanguage(); door({ app, catalog, look, signedIn }); } }, text().language)))));
+    el("div", { class: "row" }, submit, button(text().language, () => { toggleLanguage(); door({ app, catalog, look, signedIn }); })))));
   input.focus();
   play(canvas, catalog, look, "idle");
 }

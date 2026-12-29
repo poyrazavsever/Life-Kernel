@@ -1,10 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import express from "express";
 import { describe, expect, it } from "vitest";
-import { Backups, startHistory } from "@life-mentor/core";
+import { AgentSchema, Backups, startHistory } from "@life-mentor/core";
+import { RoomAgent } from "./agent/room.js";
 import { createHttpApp, type HttpAppOptions } from "./app.js";
 import { session } from "./testkit.js";
 import { LOOK_FIELDS, mountWeb } from "./web.js";
@@ -217,6 +219,54 @@ describe("backup", () => {
       expect(await readFile(join(s.root, "personal/Laptop.md"), "utf8")).toBe("# From the laptop\n");
       expect(git("-C", copy, "show", "main:Here.md")).toBe("# From here\n");
     } finally { await s.close(); }
+  });
+});
+
+describe("putting an agent in the room", () => {
+  const without = async (work: () => Promise<void>) => {
+    const { PATH } = process.env;
+    process.env.PATH = "";
+    try { await work(); } finally { process.env.PATH = PATH; }
+  };
+
+  it("is for the signed-in owner, on a server that allows it, and takes only a known name", async () => {
+    const s = await studio();
+    try {
+      expect((await s.send("POST", "/web/agent", {})).status).toBe(401);
+      expect((await s.send("POST", "/web/agent/choose", { runner: "claude" })).status).toBe(401);
+      const { cookie } = await s.signIn();
+      expect((await s.send("POST", "/web/agent/choose", { runner: "claude" }, { cookie, origin: "https://evil.example" })).status).toBe(403);
+      for (const body of [{ runner: "bash" }, { runner: "claude", command: "/bin/sh" }]) expect((await s.send("POST", "/web/agent/choose", body, { cookie })).status).toBe(400);
+      expect((await s.send("POST", "/web/agent/choose", { runner: "claude" }, { cookie })).status).toBe(404);
+    } finally { await s.close(); }
+  });
+
+  it("does not choose a program that is not on the server", async () => {
+    let chosen = 0;
+    const s = await studio({ chooseAgent: async () => { chosen += 1; throw new Error("not reached"); } });
+    try {
+      const { cookie } = await s.signIn();
+      await without(async () => {
+        const found = await (await s.send("POST", "/web/agent", {}, { cookie })).json() as { chosen: null; choice: boolean; agents: { runner: string; installed: boolean }[] };
+        expect(found).toMatchObject({ chosen: null, choice: true, agents: [{ runner: "claude", installed: false }, { runner: "codex", installed: false }] });
+        const response = await s.send("POST", "/web/agent/choose", { runner: "claude" }, { cookie });
+        expect([response.status, (await response.json() as { error: string }).error]).toEqual([409, "agent_missing"]);
+      });
+      expect(chosen).toBe(0);
+    } finally { await s.close(); }
+  });
+
+  it.skipIf(process.platform === "win32")("starts the one the owner picked, once", async () => {
+    const s = await studio({ chooseAgent: async (runner) => { s.kernel.config.agent = AgentSchema.parse({ runner }); return new RoomAgent(s.kernel, "personal", {}); } });
+    const bin = await mkdtemp(join(tmpdir(), "life-mentor-bin-")), { PATH } = process.env;
+    await writeFile(join(bin, "claude"), "#!/bin/sh\ncase \"$1\" in --version) echo 2.0.0;; *) echo '{\"loggedIn\": true}';; esac\n", { mode: 0o755 });
+    process.env.PATH = `${bin}:${PATH}`;
+    try {
+      const { cookie } = await s.signIn();
+      expect(await (await s.send("POST", "/web/agent/choose", { runner: "claude" }, { cookie })).json()).toEqual({ chosen: "claude" });
+      expect((await s.send("POST", "/web/agent/choose", { runner: "codex" }, { cookie })).status).toBe(409);
+      expect(await (await s.send("POST", "/web/agent", {}, { cookie })).json()).toMatchObject({ chosen: "claude" });
+    } finally { process.env.PATH = PATH; await s.close(); }
   });
 });
 

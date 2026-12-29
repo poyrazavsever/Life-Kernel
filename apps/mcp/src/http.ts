@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { Backups, checkAgent, replaceFile, defaultConfigPath, LifeMentor, loadConfig, loadEnvBeside, pollTelegram, tick } from "@life-mentor/core";
+import { Backups, checkAgent, replaceFile, defaultConfigPath, LifeMentor, loadConfig, loadEnvBeside, pollTelegram, setAgent, tick } from "@life-mentor/core";
 import { RoomAgent } from "./agent/room.js";
 import { createHttpApp } from "./app.js";
 import { validatePublicUrl } from "./oauth.js";
@@ -17,19 +17,31 @@ const publicUrl = process.env.LIFE_MENTOR_PUBLIC_URL;
 const ownerSecret = process.env.LIFE_MENTOR_OWNER_SECRET;
 if (Boolean(publicUrl) !== Boolean(ownerSecret)) throw new Error("Set both LIFE_MENTOR_PUBLIC_URL and LIFE_MENTOR_OWNER_SECRET to enable OAuth, or neither.");
 
-const agent = kernel.config.agent ? new RoomAgent(kernel, companionVault(kernel).vault.id) : undefined;
-if (agent) {
-  void checkAgent(agent.config).then(({ installed, signedIn }) => {
-    if (!installed) process.stderr.write(`The agent in the room cannot answer: ${agent.config.command ?? agent.config.runner} was not found. Install it, or set agent.command in the config.\n`);
-    else if (!signedIn) process.stderr.write(`The agent in the room cannot answer: sign in to ${agent.config.command ?? agent.config.runner} as the user that runs this server.\n`);
-  });
-  agent.start();
+let agent: RoomAgent | undefined;
+/** Let the configured agent into the room. */
+function enter(): RoomAgent {
+  const here = agent = new RoomAgent(kernel, companionVault(kernel).vault.id);
+  here.start();
   // Do not leave an answer running, and paid for, after the server is gone.
-  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => { void agent.close().finally(() => process.exit(0)); });
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => { void here.close().finally(() => process.exit(0)); });
+  return here;
+}
+if (kernel.config.agent) {
+  const { config } = enter();
+  void checkAgent(config).then(({ installed, signedIn }) => {
+    if (!installed) process.stderr.write(`The agent in the room cannot answer: ${config.command ?? config.runner} was not found. Install it, or set agent.command in the config.\n`);
+    else if (!signedIn) process.stderr.write(`The agent in the room cannot answer: sign in to ${config.command ?? config.runner} as the user that runs this server.\n`);
+  });
 }
 
 const app = createHttpApp(kernel, {
   ...(agent ? { agent } : {}),
+  chooseAgent: async (runner) => {
+    companionVault(kernel);
+    const chosen = await setAgent(configPath, runner);
+    if (chosen) kernel.config.agent = chosen;
+    return enter();
+  },
   token: process.env.LIFE_MENTOR_API_TOKEN || undefined,
   origins,
   host,
