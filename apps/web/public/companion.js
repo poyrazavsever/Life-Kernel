@@ -39,15 +39,17 @@ export function normalizeLook(catalog, saved = {}) {
   return look;
 }
 
-/** Frames per movement. `head` moves the head down; arms and legs are shortened from the elbow and knee; `ms` is how long a frame stays. */
+/** Frames per movement. `head` moves the head down, `look` the face to [right, down], `wave` lifts the right arm at that slope; arms and legs are shortened from the elbow and knee; `ms` is how long a frame stays. */
 export const ANIMATIONS = {
   idle: [{ ms: 700 }, { ms: 700, head: 1 }, { ms: 700 }, { ms: 700, head: 1 }, { ms: 140, face: "face-blink" }, { ms: 500 }, { ms: 700, head: 1 }],
   walk: [{ ms: 150, legLeft: 2, armRight: 1 }, { ms: 110, head: 1 }, { ms: 150, legRight: 2, armLeft: 1 }, { ms: 110, head: 1 }],
+  think: [{ ms: 900, look: [1, -1] }, { ms: 700, look: [1, -1], head: 1 }, { ms: 140, face: "face-blink", look: [1, -1] }, { ms: 800, look: [-1, -1] }, { ms: 700, look: [-1, -1], head: 1 }],
+  wave: [{ ms: 170, wave: 0.3 }, { ms: 170, wave: 0.75, face: "face-talk-small" }],
   read: [{ ms: 900, face: "face-down", held: "book" }, { ms: 900, face: "face-down", held: "book", head: 1 }, { ms: 220, face: "face-down", held: "book-turn", head: 1 }, { ms: 900, face: "face-down", held: "book" }, { ms: 140, face: "face-blink", held: "book" }],
   talk: [{ ms: 130, face: "face-talk-small" }, { ms: 150, face: "face-talk-wide", armRight: 1 }, { ms: 110 }, { ms: 140, face: "face-talk-small", head: 1 }, { ms: 160, face: "face-talk-wide", head: 1, armLeft: 1 }, { ms: 240 }]
 };
 
-const ELBOW = 48, HAND_END = 59, ARM_WIDTH = 15, KNEE = 61;
+const SHOULDER = 46, ELBOW = 48, HAND_END = 59, ARM_WIDTH = 15, KNEE = 61;
 
 function grid(catalog, sprite, color) {
   const rows = Array.from({ length: catalog.height }, () => new Array(catalog.width).fill(null));
@@ -59,6 +61,17 @@ function grid(catalog, sprite, color) {
 function shorten(rows, left, right, cut, end, count) {
   if (!count) return;
   for (let y = cut; y < end; y += 1) for (let x = left; x < right; x += 1) rows[y][x] = y + count < end ? rows[y + count][x] : null;
+}
+
+/** Lift the right arm from the shoulder: it is turned upside down, and leans out by `slope`. Returns the arm and takes it off its layer. */
+function lift(rows, slope) {
+  const left = rows[0].length - ARM_WIDTH, arm = rows.map((row) => new Array(row.length).fill(null));
+  for (let y = SHOULDER; y < HAND_END; y += 1) for (let x = left - 1; x < rows[0].length; x += 1) {
+    const color = rows[y][x], up = y - SHOULDER, across = x + 1 + Math.round(up * slope);
+    if (color && across < rows[0].length) arm[SHOULDER - up][across] = color;
+    if (x >= left) rows[y][x] = null;
+  }
+  return arm;
 }
 
 /** Put hair under a hat: nothing shows above the brim, and hair wider than the brim comes out from under it at a slope. */
@@ -102,21 +115,28 @@ export function compose(catalog, wanted, frame = {}) {
     shorten(layer, width / 2, width, knee, height, frame.legRight);
   }
 
+  const arms = frame.wave === undefined ? [] : [torso, top].map((layer) => [lift(layer, frame.wave), 0]);
   const headwear = part("headwear"), accessory = part("accessory");
   const head = draw(body.head, own), hairLayer = draw(part("hair"), own), hat = draw(headwear, colors("headwear"));
   if (headwear?.clip) tuck(head, hairLayer, hat, headwear.clip);
-  const down = frame.head ?? 0;
+  const down = frame.head ?? 0, [glance, below] = frame.look ?? [0, 0];
   const layers = [
     [draw(accessory?.behind, colors("accessory")), 0], [torso, 0], [bottom, 0], [top, 0],
     ...(accessory?.layer === "front" ? [] : [[draw(accessory, colors("accessory")), 0]]),
-    [head, down], [draw(body[frame.face ?? "face"], own), down], [draw(part("face"), own), down], [hairLayer, down], [hat, down],
+    [head, down], [draw(body[frame.face ?? "face"], own), down + below, glance], [draw(part("face"), own), down], [hairLayer, down], [hat, down],
     ...(accessory?.layer === "front" ? [[draw(accessory, colors("accessory")), 0]] : []),
-    [draw(body[frame.held], own), 0]
+    [draw(body[frame.held], own), 0], ...arms
   ];
   const result = Array.from({ length: height }, () => new Array(width).fill(null));
-  for (const [layer, offset] of layers) {
-    for (let y = 0; y < height - offset; y += 1) for (let x = 0; x < width; x += 1) if (layer[y][x]) result[y + offset][x] = layer[y][x];
+  for (const [layer, offset, aside = 0] of layers) {
+    for (let y = Math.max(0, -offset); y < height - Math.max(0, offset); y += 1) for (let x = 0; x < width; x += 1) if (layer[y][x]) result[y + offset][x + aside] = layer[y][x];
   }
+  // A leaning arm opens its outline between two rows; ink closes it again.
+  const open = [];
+  for (const [arm] of arms) arm.forEach((row, y) => row.forEach((color, x) => {
+    if (color && color !== FIXED.k) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (x + dx < width && !result[y + dy][x + dx]) open.push([x + dx, y + dy]);
+  }));
+  for (const [x, y] of open) result[y][x] = FIXED.k;
   return result;
 }
 

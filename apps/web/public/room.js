@@ -3,6 +3,7 @@ import { compose, normalizeLook, paint } from "./companion.js";
 import { bind, breakable, colorOf, follow, light, news, nextMeeting, shelve, sizeOf, spread } from "./library.js";
 import { showBackup } from "./backup.js";
 import { createBook } from "./book.js";
+import { createCompany } from "./company.js";
 import { createLinks } from "./links.js";
 import { parseMarkdown, plain } from "./markdown.js";
 import { showMeet } from "./meet.js";
@@ -189,7 +190,7 @@ async function showPending(message = "", given) {
 }
 
 const conversation = createTalk({
-  render: (blocks) => render(blocks), act: (move) => { if (world && !world.actor.busy) world.act(move); }, refresh: () => refresh(), name: () => state.companion?.name || words().studio,
+  render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: light(Number(state.now.slice(11, 13))) }), rested: () => void deliver(), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
   waiting: waitingCount, signedOut: (error) => door(explain(error))
 });
 
@@ -204,13 +205,18 @@ function drawArrivals() {
     return link;
   }));
 }
+/** The companion is in one place at a time: in the room, or facing you in a conversation. */
+const seat = () => world?.absent(/^#\/(talk|meet)/.test(state.base) && !world.actor.busy);
 const night = () => light(Number(state.now.slice(11, 13))) === "night";
 
 /** Carry what came to its shelf, one book at a time, or all together when there are many. */
 async function deliver() {
   const here = world;
-  if (!here || here.actor.busy) return;
+  // It finishes what it is saying first.
+  if (!here || here.actor.busy || !queue.length || conversation.busy()) return;
   here.actor.busy = true;
+  conversation.away(true);
+  seat();
   while (queue.length && here === world) {
     const batch = queue.length > 3 ? queue.splice(0) : queue.splice(0, 1);
     const [{ item, isNew }] = batch;
@@ -236,6 +242,8 @@ async function deliver() {
     here.say();
   }
   here.actor.busy = false;
+  conversation.away(false);
+  seat();
 }
 
 // ---- windows: a sheet over the world, and a book over everything ----
@@ -496,13 +504,14 @@ const sheets = {
     const place = el("section", { class: "talk", "aria-label": text().talk.chat });
     openWindow("sheet", "side talking", text().talk.chat, [place]);
     void conversation.open(place, kind);
-    world?.say();
     world?.beside(innerWidth - app.querySelector("dialog.sheet .leaf").offsetWidth);
   },
   meet(kind) {
     const talk = text().talk, first = kind === "onboarding", name = first ? talk.onboarding : kind === "chat" ? talk.chat : words().meetings[kind][0];
     const place = el("div", {});
-    openWindow("sheet", "card-window meet", name, [el("section", { class: "settings" }, el("h2", {}, name), place)]);
+    const company = createCompany({ catalog: state.catalog, look: () => state.companion?.look, phase: light(Number(state.now.slice(11, 13))), title: name });
+    openWindow("sheet", "card-window meet", name, [company.node, el("section", { class: "settings" }, place)]);
+    company.enter(true);
     void showMeet(place, {
       intro: first ? talk.onboardingHelp : kind === "chat" ? talk.chatHelp : talk.meetingHelp, prompt: first ? talk.onboardingPhrase : kind === "chat" ? talk.chatPhrase : words().meetings[kind][1],
       begin: async () => { await refresh(true); location.hash = talkLink(kind); }, signedOut: (error) => door(explain(error))
@@ -524,7 +533,9 @@ function route() {
     if (base !== state.base || (base !== "#/") !== Boolean(open)) {
       state.base = base;
       if (!base.startsWith("#/talk")) conversation.close();
+      seat();
       if (base === "#/") shut("sheet"); else sheets[base.split("/")[1]](talks ? kind : key);
+      void deliver();
     }
   }
   for (const control of document.querySelectorAll(".hud button[data-focus]")) control.toggleAttribute("aria-current", state.base.startsWith(`#/${control.dataset.focus}`));

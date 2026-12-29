@@ -196,16 +196,35 @@ dl { display: grid; gap: 2px; } dt { font-size: 14px; color: var(--quiet); margi
 .diff .add { background: #DDF3EC; } .diff .remove { background: #FCE1E5; text-decoration: line-through; } .diff .gap { height: 14px; min-height: 0; background: repeating-linear-gradient(90deg, var(--sky) 0 8px, transparent 8px 16px) center / 100% 3px no-repeat; }
 .diff .add::before, .diff .remove::before { position: absolute; left: 11px; font-weight: 700; } .diff .add::before { content: "+"; } .diff .remove::before { content: "\2212"; }
 .undo .row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
-.talk-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; } .talk-top h2 { margin-right: auto; }
-.start { display: grid; gap: 18px; justify-items: start; padding: 12px 0; max-width: 56ch; font-size: 18px; }
+.talk-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; } 
+.start { display: grid; gap: 20px; justify-items: start; padding: 4px; max-width: 56ch; font-size: 18px; }
 .messages { list-style: none; padding: 4px; display: grid; gap: 16px; }
 .messages li { display: flex; } .messages .owner { justify-content: flex-end; }
 .speech { max-width: min(88%, 58ch); padding: 12px 16px; background: #fff; box-shadow: 0 0 0 3px var(--ink); overflow-wrap: anywhere; }
 .owner .speech { background: var(--sky); } .owner .speech p { white-space: pre-wrap; }
 .speech > * + * { margin-top: 10px; } .speech :is(ul, ol) { padding-left: 22px; } .speech li { display: list-item; } .speech li.task { list-style: none; } .speech :is(h2, h3, h4) { font: 700 16px/1.4 Figtree, system-ui, sans-serif; }
-.doing { color: var(--quiet); font-size: 15px; } .doing:empty { display: none; } .doing::after { content: "..."; }
+.doing { color: var(--quiet); font-size: 15px; } .doing:empty { display: none; } .doing .dots { margin-left: 8px; }
+/* Three dots, one hop after another, in whole pixels. */
+.dots { display: inline-flex; gap: 5px; } .dots i { width: 6px; height: 6px; background: currentColor; animation: hop 1.1s infinite; } .dots i:nth-child(2) { animation-delay: .16s; } .dots i:nth-child(3) { animation-delay: .32s; }
+@keyframes hop { 0%, 50%, 100% { translate: 0 0; } 12%, 38% { translate: 0 -3px; } 20%, 32% { translate: 0 -6px; } } .dots i { animation-timing-function: step-end; }
+.pen { display: inline-block; width: 9px; height: 1em; margin-left: 5px; vertical-align: -2px; background: var(--ink); animation: blink .8s step-end infinite; } @keyframes blink { 50% { opacity: 0; } }
+.spoken span { animation: word .06s step-end var(--at) backwards; } @keyframes word { from { opacity: 0; } }
+/* What it says first hangs from the companion above. */
+:is(.start, .meet .settings) .speech { position: relative; } :is(.start, .meet .settings) .speech::before, :is(.start, .meet .settings) .speech::after { content: ""; position: absolute; margin: 0; left: 34px; bottom: 100%; width: 24px; height: 19px; background: var(--ink); clip-path: polygon(0 100%, 0 75%, 17% 75%, 17% 50%, 34% 50%, 34% 25%, 50% 25%, 50% 0, 68% 0, 68% 100%); } :is(.start, .meet .settings) .speech::after { left: 37px; width: 16px; height: 12px; background: #fff; }
+.messages .new { animation: pop .2s steps(4) backwards; transform-origin: 0 100%; } .messages .owner.new { transform-origin: 100% 100%; } .messages .answer.new { animation-delay: .18s; } @keyframes pop { from { opacity: 0; scale: .7; } }
+/* ---- the companion, facing you ---- */
+.company { --wall: #5B7CA8; --middle: 50%; position: sticky; top: 0; z-index: 3; flex: none; height: 184px; overflow: hidden; background: var(--wall); border-bottom: 4px solid var(--ink); }
+.company[data-light=dawn] { --wall: #97798F; } .company[data-light=dusk] { --wall: #7B5876; } .company[data-light=night] { --wall: #2C365F; }
+.company::before { content: ""; position: absolute; inset: 0; background: var(--paper) 0 0 / 72px; image-rendering: pixelated; opacity: .07; }
+.company::after { content: ""; position: absolute; inset: auto 0 0; height: 44px; background: linear-gradient(#54291F 0 3px, #A35F3A 3px 6px, #7C4229 6px 12px, #1B1426 12px 15px, transparent 15px), var(--planks) 0 15px / 288px; image-rendering: pixelated; }
+.company canvas { image-rendering: pixelated; display: block; } .company h2 { position: absolute; z-index: 2; left: 18px; top: 16px; max-width: calc(100% - 100px); padding: 7px 16px 9px; background: #E9BE5E; box-shadow: inset 0 0 0 3px #1B1426, inset 0 0 0 6px #F7DD97, inset 0 -10px 0 #C9983C; color: #2A1710; }
+.guest { position: absolute; z-index: 1; left: var(--middle); bottom: 10px; translate: -50% 0; transform: translateX(-440px); transition: transform 1s linear; } .here .guest { transform: none; } .guest canvas { position: relative; width: 96px; height: 144px; }
+.guest::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: -3px; height: 8px; background: rgb(27 20 38 / .42); }
+.thought { position: absolute; z-index: 2; left: calc(var(--middle) + 30px); top: 6px; opacity: 0; scale: .5; transform-origin: 20% 100%; transition: opacity .15s steps(3), scale .15s steps(3); } .thought.shown { opacity: 1; scale: 1; } .thought canvas { width: 96px; } .thought .dots { position: absolute; left: 50%; top: 21px; translate: -50% 0; color: var(--ink); }
+.view { position: absolute; left: 22px; top: 70px; width: 104px; } .ledge { position: absolute; right: 26px; top: 48px; display: flex; align-items: flex-end; gap: 6px; padding: 0 8px; border-bottom: 8px solid #8F4E30; box-shadow: 0 3px #1B1426; } .ledge canvas { width: auto !important; height: 47px !important; }
+
 .waiting-strip { padding: 10px 14px; background: #FFF3CF; } .waiting-strip a { font-weight: 600; }
-.talk { min-height: 100%; display: flex; flex-direction: column; gap: 16px; padding: 20px 22px 0; } .talk-top { padding-right: 56px; min-height: 40px; align-items: center !important; }
+.talk { min-height: 100%; display: flex; flex-direction: column; gap: 16px; } .talk-body { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 20px 22px 0; } .talk-top { justify-content: flex-end; }
 .say { position: sticky; bottom: 0; margin: auto -22px 0; display: flex; align-items: flex-end; gap: 12px; padding: 12px 22px calc(16px + env(safe-area-inset-bottom)); background: #FFFDF6; }
 .say textarea { flex: 1; min-width: 0; min-height: 48px; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 0; background: #fff; font: inherit; color: inherit; resize: none; }
 .say textarea:disabled { background: #EEF4FD; }
@@ -230,8 +249,9 @@ dl { display: grid; gap: 2px; } dt { font-size: 14px; color: var(--quiet); margi
   dialog.open-book, dialog.studio-window { width: 100%; height: 100%; } .open-book .leaf { padding: 6px 6px 10px; }
   .page h1 { font-size: 32px; } .open-book .cover h1 { padding-right: 46px; }
   /* The conversation comes up from below, so the companion stays in sight above it. */
-  dialog.talking { width: 100%; height: 62%; margin: auto 0 0; } dialog.talking[open] { animation-name: rise; } .speech { max-width: 92%; }
+  dialog.talking { width: 100%; height: 82%; margin: auto 0 0; } dialog.talking[open] { animation-name: rise; } .speech { max-width: 92%; }
+  .company { --middle: 62%; height: 150px; } .guest canvas { width: 80px; height: 120px; } .company .decor { display: none; } .thought { left: calc(var(--middle) - 128px); top: 50px; transform-origin: 80% 100%; } .thought canvas { scale: -1 1; }
 }
 @keyframes rise { from { transform: translateY(60%); } }
-@media (max-height: 560px) { .window, .sign-place { display: none; } .invite { position: static; } .by-the-door { gap: 0; padding: 0; } dialog.talking { height: 100%; } }
-@media (prefers-reduced-motion: reduce) { .landing, dialog { animation: none !important; } .spine { transition: none; } .scene { transition: none; } }
+@media (max-height: 560px) { .window, .sign-place { display: none; } .invite { position: static; } .by-the-door { gap: 0; padding: 0; } dialog.talking { height: 100%; } .company { position: relative; height: 62px; } .company::after, .guest, .thought, .decor { display: none; } }
+@media (prefers-reduced-motion: reduce) { .landing, dialog, .dots i, .pen, .spoken span, .messages .new { animation: none !important; } .guest, .thought { transition: none; } .spine { transition: none; } .scene { transition: none; } }

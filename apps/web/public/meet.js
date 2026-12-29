@@ -1,5 +1,6 @@
 // Starting to talk when nobody answers in the room yet: put an agent here, or go on in an AI app the owner already uses.
 import { appLinks } from "./library.js";
+import { speak } from "./company.js";
 import { button, call, el, explain, text } from "./shared.js";
 
 const HELP = { claude: "https://code.claude.com/docs/en/setup", codex: "https://developers.openai.com/codex/cli" };
@@ -14,7 +15,7 @@ export async function showMeet(place, { intro, prompt, begin, signedOut }) {
     const label = event.currentTarget.firstChild;
     try { await navigator.clipboard.writeText(prompt); label.textContent = words().copied; } catch { /* the sentence can still be selected */ }
   }, { class: "button small" }) : null;
-  place.replaceChildren(el("p", { class: "lede" }, intro), here,
+  place.replaceChildren(el("div", { class: "speech" }, speak(intro, 900)), here,
     el("h3", {}, words().elsewhere), el("p", {}, words().elsewhereHelp),
     el("div", { class: "brands" }, appLinks(prompt).map(({ id, name, href }) => el("a", { class: `brand ${id}`, href, ...(href.startsWith("https:") ? { target: "_blank", rel: "noopener noreferrer" } : {}) }, mark(id), el("span", {}, el("strong", {}, name), el("small", {}, words().opens))))),
     el("details", {}, el("summary", {}, words().notOpened), el("div", { class: "command" }, el("code", { tabindex: "0" }, prompt), copy)));

@@ -103,6 +103,20 @@ export function events(buffer) {
 /** What the companion is doing, for the line under its answer. */
 export const doing = (tool) => /search|list|status|open|backlinks/.test(tool) ? "searching" : tool.startsWith("write_") ? "writing" : tool ? "reading" : "thinking";
 
+// A link is one word, whatever it is called, so it is never written half.
+const WORD = /\s*(?:!?\[\[[^\]\n]*\]\]|!?\[[^\]\n]*\]\([^)\n]*\)|\S)(?:\[\[[^\]\n]*\]\]|\[[^\]\n]*\]\([^)\n]*\)|[^\s[])*/g;
+/** How many words an answer has, for writing it one at a time. */
+export const countWords = (body) => body.match(WORD)?.length ?? 0;
+/** The first `count` words of an answer, with bold text and code closed where it is cut, so no loose signs show. */
+export function firstWords(body, count) {
+  const words = body.match(WORD) ?? [];
+  if (count >= words.length) return body;
+  const cut = words.slice(0, count).join(""), line = cut.slice(cut.lastIndexOf("\n") + 1);
+  if ((cut.match(/^\s*```/gm)?.length ?? 0) % 2) return cut;
+  if ((line.match(/`/g)?.length ?? 0) % 2) return `${cut}\``;
+  return (line.match(/\*\*/g)?.length ?? 0) % 2 ? line.endsWith("**") ? cut.slice(0, -2) : `${cut}**` : cut;
+}
+
 /** Addresses that open an app with a first message written, which the owner still sends. */
 export function appLinks(prompt) {
   const q = encodeURIComponent(prompt);

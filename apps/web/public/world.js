@@ -9,7 +9,7 @@ const PIXEL = 2, BOARD = 14, CROWN = 46, PLINTH = 16, GAP = 2, POST = 20, BASE =
 /** Walking speeds in pixels a second: strolling, on the arrow keys, and the most when it is in a hurry. */
 const STROLL = 110, KEYS = 420, HURRY = 2600, STEP = 40;
 
-const drawn = (rows, scale = PIXEL, attributes = {}) => {
+export const drawn = (rows, scale = PIXEL, attributes = {}) => {
   const canvas = el("canvas", { "aria-hidden": "true", ...attributes });
   paint(canvas, rows);
   canvas.style.width = `${canvas.width * scale}px`;
@@ -20,7 +20,7 @@ const standing = (rows, zoom, name = "") => {
   const foot = rows.at(-3), from = foot.findIndex(Boolean), to = foot.findLastIndex(Boolean) + 1;
   return el("div", { class: `standing ${name}`, style: { "--foot": `${from * zoom}px`, "--foot-wide": `${(to - from) * zoom}px` } }, drawn(rows, zoom));
 };
-const picture = (rows) => { const canvas = el("canvas"); paint(canvas, rows); return `url("${canvas.toDataURL()}")`; };
+export const picture = (rows) => { const canvas = el("canvas"); paint(canvas, rows); return `url("${canvas.toDataURL()}")`; };
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 /**
@@ -367,6 +367,8 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
   return {
     node, map, tip, actor, fill, walk, act, say, live, find, carry, wait,
     light(phase) { scene.dataset.light = phase; },
+    /** While the companion is in a conversation window, it is not in the room as well. */
+    absent(away) { figure.hidden = away; if (away) say(); },
     /** The camera stands so that the companion is in the middle of the free part of the screen, `free` wide or high. */
     beside(width) {
       if (width <= 0) return;
