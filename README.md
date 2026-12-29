@@ -31,7 +31,7 @@ Every AI chat starts from zero. Life Mentor Agent gives yours a memory: a librar
 - **Use it from any AI.** Claude, ChatGPT, Codex, Cursor, and others reach the same memory over MCP.
 - **Stay in charge.** Goals, your profile, and decisions change only when you accept. Every change can be seen, and undone.
 
-Claude Code or Codex does the thinking, with your own subscription. The notes stay yours: open them in Obsidian or any editor, and leave whenever you like.
+Choose Claude Code or Codex with your subscription, or [Gemini or Antigravity SDK](docs/clients.md#google-agents) with a Google API key. The notes stay yours: open them in Obsidian or any editor, and leave whenever you like.
 
 > [!IMPORTANT]
 > Life Mentor Agent is an early beta for one person per install. Running it on your own computer is the recommended way. Reaching it from the internet, which ChatGPT and Claude.ai need, should be deployed privately behind TLS; it signs in with OAuth or a bearer token. The OAuth flow is covered by automated tests and has been used live with Claude.ai; ChatGPT has not been verified yet.
@@ -174,7 +174,9 @@ See [Ritual reminders](docs/notifications.md#what-is-sent-where) and the [securi
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local development guidance. Security issues should follow [SECURITY.md](SECURITY.md).
+[Make your first contribution](CONTRIBUTING.md) · [Report a bug](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=bug.yml) · [Request a feature](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=feature.yml) · [Get help](.github/SUPPORT.md)
+
+Try drawing a hat, translating the room or improving a starter shelf. Security issues should follow [SECURITY.md](SECURITY.md).
 
 ## License
 

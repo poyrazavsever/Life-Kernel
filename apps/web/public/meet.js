@@ -3,9 +3,9 @@ import { appLinks } from "./library.js";
 import { speak } from "./company.js";
 import { button, call, el, explain, text } from "./shared.js";
 
-const HELP = { claude: "https://code.claude.com/docs/en/setup", codex: "https://developers.openai.com/codex/cli" };
+const HELP = { antigravity: "https://antigravity.google/docs/sdk/quickstart/", claude: "https://code.claude.com/docs/en/setup", codex: "https://developers.openai.com/codex/cli" };
 const SIGN_IN = { claude: "claude auth login", codex: "codex login" };
-const mark = (id) => el("img", { src: id === "claude" ? "brand-claude.svg" : "brand-openai.svg", alt: "", width: 26, height: 26 });
+const mark = (id) => id === "gemini" || id === "antigravity" ? el("strong", { "aria-hidden": "true" }, id === "gemini" ? "✦" : "△") : el("img", { src: id === "claude" ? "brand-claude.svg" : "brand-openai.svg", alt: "", width: 26, height: 26 });
 
 /** `prompt` is what an app should be asked; `begin` runs once an agent is in the room. */
 export async function showMeet(place, { intro, prompt, begin, signedOut }) {
@@ -30,7 +30,7 @@ export async function showMeet(place, { intro, prompt, begin, signedOut }) {
     const problem = el("p", { class: "error", role: "alert" });
     const choices = found.agents.map(({ runner, name, installed, signedIn }) => {
       if (!installed) return el("a", { class: `brand ${runner} away`, href: HELP[runner], target: "_blank", rel: "noopener noreferrer" }, mark(runner), el("span", {}, el("strong", {}, name), el("small", {}, words().notInstalled)));
-      if (!signedIn) return el("div", { class: `brand ${runner} away` }, mark(runner), el("span", {}, el("strong", {}, name), el("small", {}, words().notSignedIn, " ", el("code", {}, SIGN_IN[runner]))));
+      if (!signedIn) return el("div", { class: `brand ${runner} away` }, mark(runner), el("span", {}, el("strong", {}, name), el("small", {}, SIGN_IN[runner] ? words().notSignedIn : words().key, " ", el("code", {}, SIGN_IN[runner] ?? "LIFE_MENTOR_GEMINI_API_KEY"))));
       return el("button", { type: "button", class: `brand ${runner}`, onclick: async (event) => {
         for (const other of here.querySelectorAll("button")) other.disabled = true;
         event.currentTarget.querySelector("small").textContent = words().coming;

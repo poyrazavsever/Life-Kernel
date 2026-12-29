@@ -21,7 +21,7 @@ describe("connect snippets", () => {
   });
 
   it("nests the server under each editor's own key", () => {
-    for (const client of ["cursor", "windsurf", "gemini-cli"] as const) {
+    for (const client of ["cursor", "windsurf", "gemini-cli", "gemini", "antigravity", "agy"] as const) {
       expect(JSON.parse(connectSnippet(client, stdio, config).content).mcpServers["life-mentor"]).toEqual({ command: "node", args: [stdio], env: { LIFE_MENTOR_CONFIG: config } });
     }
     expect(JSON.parse(connectSnippet("vscode", stdio, config).content).servers["life-mentor"]).toEqual({ type: "stdio", command: "node", args: [stdio], env: { LIFE_MENTOR_CONFIG: config } });
@@ -31,6 +31,13 @@ describe("connect snippets", () => {
     expect(JSON.parse(connectSnippet("cursor", stdio, config, "startup:write").content).mcpServers["life-mentor"].env).toEqual({ LIFE_MENTOR_CONFIG: config, LIFE_MENTOR_VAULTS: "startup:write" });
     expect(connectSnippet("claude-code", stdio, config, "startup:write").content).toContain('--env LIFE_MENTOR_VAULTS="startup:write"');
     expect(connectSnippet("codex", stdio, config, "startup:write").content).toContain("LIFE_MENTOR_VAULTS = 'startup:write'");
+  });
+
+  it.each([["agy", "antigravity", "config/mcp_config.json"], ["gemini", "gemini-cli", "settings.json"]] as const)("scopes %s and its alias", (alias, client, file) => {
+    const result = connectSnippet(alias, stdio, config, "work:read");
+    expect(result).toEqual(connectSnippet(client, stdio, config, "work:read"));
+    expect(result.file).toContain("~/.gemini/" + file);
+    expect(JSON.parse(result.content).mcpServers["life-mentor"].env.LIFE_MENTOR_VAULTS).toBe("work:read");
   });
 
   it("recognizes only supported clients", () => {

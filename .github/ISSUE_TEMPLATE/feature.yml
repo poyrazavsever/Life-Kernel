@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose a change to a workflow, agent, shelf or integration.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: Describe a concrete situation using invented notes.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should happen?
+      description: Include an example and a way to check the result.
+    validations:
+      required: true
+  - type: textarea
+    id: access
+    attributes:
+      label: Access and compatibility
+      description: Would this read or change existing notes, require approval or share data with a provider?

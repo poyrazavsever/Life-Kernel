@@ -8,14 +8,14 @@ AI'ı nasıl kullandığına göre yolunu seç:
 
 | Kullandığın | Yol | Süre |
 | --- | --- | --- |
-| Claude Desktop, Claude Code, Codex, Cursor, VS Code, Windsurf ya da Gemini CLI | [A. Bilgisayarında](#a-bilgisayarında) | yaklaşık 5 dakika |
+| Claude Desktop, Claude Code, Codex, Cursor, VS Code, Windsurf Gemini CLI ya da Antigravity | [A. Bilgisayarında](#a-bilgisayarında) | yaklaşık 5 dakika |
 | Tarayıcıda ya da telefonda Claude.ai veya ChatGPT | [B. Uzaktan erişim](#b-uzaktan-erişim) | bir kez, yaklaşık 30 dakika |
 
 İkisi de aynı vault'u, aynı yöntemleri ve aynı ilk konuşmayı kullanır.
 
 ## A. Bilgisayarında
 
-[Node.js](https://nodejs.org) 22 ya da üstü ve Git gerekir. Yoldaşınla kütüphanede konuşmak için terminalde [Claude Code](https://code.claude.com/docs) ya da [Codex](https://developers.openai.com/codex/cli) de kurulu olmalı ve kendi aboneliğinle giriş yapmış olmalısın (`claude auth login` ya da `codex login`); masaüstü uygulamaları yetmez. İkisi de yoksa aşağıda bağlayacağın AI uygulamasında konuşursun.
+[Node.js](https://nodejs.org) 22 ya da üstü ve Git gerekir. Google için aşağıdaki [Google kurulumuna](#google) bak. Abonelikle sohbet için terminalde [Claude Code](https://code.claude.com/docs) ya da [Codex](https://developers.openai.com/codex/cli) de kurulu olmalı ve kendi aboneliğinle giriş yapmış olmalısın (`claude auth login` ya da `codex login`); masaüstü uygulamaları yetmez. İstersen aşağıda bağlayacağın AI uygulamasında da konuşabilirsin.
 
 macOS ya da Linux'ta:
 
@@ -144,7 +144,7 @@ Aynı adresteki `/room`, yoldaşının kütüphanesidir. Soldan sağa gezdiğin 
 
 ## Yoldaşın kütüphanede cevap versin
 
-Yoldaşın seninle kütüphanede konuşabilir: tanışma, günlük ve haftalık toplantılar ve aradaki her şey. Düşünme işini, kendi aboneliğinle Claude Code ya da Codex yapar.
+Yoldaşın seninle kütüphanede konuşabilir: tanışma, günlük ve haftalık toplantılar ve aradaki her şey. Kendi aboneliğinle Claude Code veya Codex’i, Google API anahtarıyla [Gemini veya Antigravity SDK’yı](quickstart.tr.md#google) seçebilirsin.
 
 1. Sunucunun çalıştığı makineye [Claude Code](https://code.claude.com/docs) ya da [Codex](https://developers.openai.com/codex/cli) kur ve aynı kullanıcıyla giriş yap (`claude auth login` ya da `codex login`). Sonra kütüphanede **Tanışalım**'a basıp oradan seçebilir ya da sonraki adımla devam edebilirsin.
 2. Kurulumda zaten seçtiysen yalnızca son satır gerekir. O satır, programı bulabilsin diye sunucuyu da yeniden başlatır:
@@ -161,6 +161,12 @@ Yoldaşın seninle kütüphanede konuşabilir: tanışma, günlük ve haftalık 
 Yoldaşının kendi başına yapabilecekleri sınırlıdır. Hedefler, profilin, kararlar, projeler ve diğer önemli notlar sen onaylayana kadar **Değişiklikler** altında bekler. Dosyalara ya da kabuğa erişemez, kısıtlı notları açamaz.
 
 Ayarlar config içinde `agent` altındadır: `dailyTurns` (günlük cevap sayısı, varsayılan 80), `tidyTime` (gelen kutusunu ayırıp bağlantıları onardığı saat, varsayılan `05:00`; kapatmak için satırı sil), `model`, `command` (bulunamazsa programın yolu; Windows'ta npm'in kurduğu `.cmd` değil, `.exe` olmalı) ve `vaults`. Abonelik yerine API anahtarıyla ödemek için `LIFE_MENTOR_AGENT_API_KEY` tanımla. Docker imajında iki program da yoktur; istediğini kendin kurarsın, bkz. [kendi sunucunda çalıştırma](self-hosting.tr.md#kapsayıcıda-agent).
+
+### Google
+
+**Antigravity veya Gemini CLI içinden bağlanmak** için `npm run cli -- connect antigravity --vaults personal:read` ya da `npm run cli -- connect gemini --vaults personal:read` çalıştır. Çıktıdaki JSON kaydını gösterilen dosyanın `mcpServers` bölümüne ekle. Yazma yetkisi vermek istersen `personal:write` kullan.
+
+**Kütüphanede sesli veya yazılı sohbet** için sunucuda `LIFE_MENTOR_GEMINI_API_KEY` tanımla. Gemini için `npm run cli -- agent set gemini` çalıştır. Antigravity için önce [Python ortamını kur](clients.md#google-agents), ardından `npm run cli -- agent set antigravity` çalıştır. Sunucuyu yeniden başlat. Anahtarı Git’e ekleme. İki seçenek de Google API kullanır. Sohbet, araçların getirdiği notlar ve zamanlanmış düzenleme içeriği Google’a gider, ücret doğabilir. Otomatik oturum özeti bağlantıları Claude Code ve Codex ile sınırlıdır.
 
 ### Sesli konuş
 

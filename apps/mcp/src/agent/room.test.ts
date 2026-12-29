@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AgentSchema, type AgentConfig, type LifeMentor } from "@life-mentor/core";
 import { createHttpApp } from "../app.js";
 import { session } from "../testkit.js";
@@ -42,6 +42,50 @@ async function room(agent: Partial<AgentConfig> = {}, now?: () => number) {
 }
 const hashOf = async (kernel: LifeMentor, path: string) => (await kernel.readNote("personal", path)).sha256;
 const write = (extra: Record<string, unknown>) => ({ requestId: `agent-${id()}`, vaultId: "personal", source: "test", sourceDate: "2026-12-01", ...extra });
+
+describe("Google room agents", () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+  it.each(["gemini", "antigravity"] as const)("does not send another provider's key to %s", async (runner) => {
+    const run = createRunner(AgentSchema.parse({ runner }), { LIFE_MENTOR_AGENT_API_KEY: "other" });
+    await expect(run({} as Parameters<typeof run>[0])).rejects.toMatchObject({ code: "agent_signed_out" });
+  });
+
+  it("keeps the Antigravity prompt and MCP address off argv and reads its answer", () => {
+    const cmd = commandFor(AgentSchema.parse({ runner: "antigravity", command: "python" }), { system: "private", mcpUrl: "private" });
+    expect(cmd.command).toBe("python");
+    expect(cmd.args.join(" ")).not.toContain("private");
+    expect(cmd.args.at(-1)).toMatch(/antigravity\.py$/);
+    const onText = vi.fn();
+    const parser = createReader("antigravity", { onText, onTool: vi.fn() });
+    parser.read({ type: "answer", text: "Selam" });
+    expect(parser.done).toBe(true);
+    expect(onText).toHaveBeenCalledWith("Selam");
+  });
+
+  it("runs Gemini through the real room door and queues review writes", async () => {
+    vi.stubEnv("LIFE_MENTOR_GEMINI_API_KEY", "fixture");
+    const { kernel, turn, helper } = await room({ runner: "gemini" });
+    const before = await kernel.readNote("personal", "goals/Goals.md");
+    const request = write({ operation: "append", route: "goal", targetPath: "goals/Goals.md", expectedSha256: before.sha256, body: "Practice.", approved: true });
+    const original = fetch;
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (url: string | URL | Request, options?: RequestInit) => {
+      if (!String(url).startsWith("https://generativelanguage.googleapis.com/")) return original(url, options);
+      sent.push(String(options?.body));
+      const parts = sent.length === 1 ? [{ thoughtSignature: "signature", functionCall: { id: "a", name: "write_apply", args: { request } } }] :
+        [{ thought: true, text: "hidden" }, { text: "Waiting." }];
+      return Response.json({ candidates: [{ content: { role: "model", parts } }] });
+    });
+    expect((await turn("Practice")).messages.at(-1)?.text).toBe("Waiting.");
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toContain("signature");
+    expect(sent[1]).toContain("functionResponse");
+    expect(sent[0]).not.toContain("Bearer ");
+    expect((await kernel.readNote("personal", "goals/Goals.md")).content).toBe(before.content);
+    expect(await helper.pending.list("personal")).toMatchObject([{ by: "Gemini" }]);
+  });
+});
 
 withCli.each(["claude", "codex"] as const)("a turn with %s", (runner) => {
   it("answers, remembers the CLI's conversation, and gives it nothing but a run token and an empty folder", async () => {

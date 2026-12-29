@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node .github/scripts/title.mjs --commit "$1"

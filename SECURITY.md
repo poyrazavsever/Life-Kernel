@@ -17,13 +17,14 @@ The beta supports one trusted user. Local stdio is the safest way to connect: no
 | `LIFE_MENTOR_CALENDAR_TOKEN` | Ritual names and times; it travels in a URL, so rotate it if the URL leaks | Your `.env` |
 | `LIFE_MENTOR_ACTION_SECRET` | Signing snooze and skip links | Your `.env`, or a random file in the state directory |
 | Telegram bot token, SMTP URL, ntfy topic and token, webhook secret | Sending reminders | Your `.env` |
+| `LIFE_MENTOR_GEMINI_API_KEY` or `GEMINI_API_KEY` | Gemini and Antigravity SDK room turns, including scheduled tidy | Server environment |
 | `ANTHROPIC_API_KEY` | Prepared briefs, if you enable them | Your `.env` |
 
 Use long random values, keep one per purpose, and rotate any that may have leaked. The full list of controls is in the [security model](docs/security-model.md).
 
 ## Data that leaves your machine
 
-Life Mentor Agent sends nothing on its own. Your AI client sends whatever you discuss and whatever notes the agent fetches to that provider. Reminders can carry a line from your plan to ntfy, Telegram, or your mail server when a channel uses `agenda` content. Prepared briefs, off by default, send a ritual's agenda to the Claude API. See [what is sent where](docs/notifications.md#what-is-sent-where).
+When you select Gemini or Antigravity SDK, Google receives prompts, conversation context and tool results, including during scheduled tidy. API charges may apply. Your AI client sends whatever you discuss and whatever notes the agent fetches to that provider. Reminders can carry a line from your plan to ntfy, Telegram, or your mail server when a channel uses `agenda` content. Prepared briefs, off by default, send a ritual's agenda to the Claude API. See [what is sent where](docs/notifications.md#what-is-sent-where).
 
 ## Reporting
 

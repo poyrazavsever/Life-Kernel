@@ -41,7 +41,7 @@ const TIDIES = new Set(["inbox", "plan", "state"]);
 const onlyLinks = (body: string) => body.trim() !== "" && body.trim().split("\n").every((line) => !line.trim() || /^\s*(?:[-*] )?(?:[^[\]]{1,40}[·:] ?)?\[\[[^[\]]{1,200}\]\]\.?\s*$/.test(line));
 
 /**
- * The agent in the library room: conversations, meetings, and tidying, answered by the CLI the owner chose. One turn
+ * The agent in the library room: conversations, meetings, and tidying, answered by the provider the owner chose. One turn
  * runs at a time. The turn belongs to the server, so closing the page does not cut an answer off.
  */
 export class RoomAgent {
