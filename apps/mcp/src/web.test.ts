@@ -53,6 +53,20 @@ describe("web sign-in", () => {
     } finally { await s.close(); }
   });
 
+  it("serves an app manifest whose icons and start page exist", async () => {
+    const s = await studio();
+    try {
+      for (const folder of ["/room/", "/studio/"]) {
+        const file = await s.send("GET", `${folder}app.webmanifest`);
+        expect(file.headers.get("content-type")).toContain("application/manifest+json");
+        const app = await file.json() as { start_url: string; icons: { src: string }[] };
+        for (const path of [app.start_url, "apple-touch-icon.png", ...app.icons.map((icon) => icon.src)]) {
+          expect((await s.send("GET", new URL(path, `http://library${folder}`).pathname)).status, path).toBe(200);
+        }
+      }
+    } finally { await s.close(); }
+  });
+
   it("refuses requests from another site", async () => {
     const s = await studio();
     try {
