@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { COMPANION_NOTE, inboxItems, localDate, PendingWrites, readCompanion, readFrontmatter, replaceFile, RUNNER_NAMES, WriteRequestSchema, type AgentConfig, type LifeMentor, type WriteContext } from "@life-mentor/core";
 import type { RoomAccess } from "../server.js";
 import { RunDoor } from "./door.js";
-import { opening, systemPrompt, TIDY, type Lang, type Talk } from "./prompt.js";
+import { opening, SPOKEN, systemPrompt, TIDY, type Lang, type Talk } from "./prompt.js";
 import { createRunner, RunError, type RunAgent, type RunErrorCode } from "./runner.js";
 
 export interface Message { from: "owner" | "companion"; text: string; at: string; requestId?: string }
@@ -130,7 +130,7 @@ export class RoomAgent {
   }
 
   /** Take the owner's message, or start or retry a talk without one, and begin the answer. */
-  async say(kind: Talk, lang: Lang, input: { requestId: string; text?: string; fresh?: boolean }): Promise<void> {
+  async say(kind: Talk, lang: Lang, input: { requestId: string; text?: string; fresh?: boolean; spoken?: boolean }): Promise<void> {
     let talk = input.fresh ? undefined : await this.current(kind);
     if (talk?.messages.some((message) => message.requestId === input.requestId)) return;
     if (this.turn?.id) throw new TalkError(409, "busy", "Your companion is still answering.");
@@ -148,7 +148,7 @@ export class RoomAgent {
       chosen.lang = lang;
       await this.save(chosen);
       await this.forgetOld();
-      return () => this.answer(turn, chosen, lang, since);
+      return () => this.answer(turn, chosen, lang, since, input.spoken);
     });
   }
 
@@ -219,10 +219,10 @@ export class RoomAgent {
     ].join(" ") + "]";
   }
 
-  private async answer(turn: Turn, talk: Conversation, lang: Lang, since: string | undefined): Promise<void> {
+  private async answer(turn: Turn, talk: Conversation, lang: Lang, since: string | undefined, spoken = false): Promise<void> {
     const last = talk.messages.at(-1);
     const asked = last?.from === "owner" ? last.text : talk.messages.length === 0 ? opening(talk.kind) : "Please continue.";
-    const news = await this.news(since);
+    const news = `${await this.news(since)}${spoken ? `\n\n${SPOKEN}` : ""}`;
     const earlier = talk.messages.slice(0, last?.from === "owner" ? -1 : undefined).slice(-REPLAY).map(({ from, text }) => `${from === "owner" ? "User" : "You"}: ${text}`).join("\n\n");
     // Without the CLI's own memory of the talk, it gets the written one.
     const retold = `${news}\n\n${talk.kind === "chat" || talk.messages.length === 0 ? "" : `${opening(talk.kind)}\n\n`}${earlier ? `The conversation so far:\n\n${earlier}\n\nThe user now says:\n\n` : ""}${asked}`;

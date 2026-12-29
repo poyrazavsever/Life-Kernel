@@ -162,6 +162,14 @@ Yoldaşının kendi başına yapabilecekleri sınırlıdır. Hedefler, profilin,
 
 Ayarlar config içinde `agent` altındadır: `dailyTurns` (günlük cevap sayısı, varsayılan 80), `tidyTime` (gelen kutusunu ayırıp bağlantıları onardığı saat, varsayılan `05:00`; kapatmak için satırı sil), `model`, `command` (bulunamazsa programın yolu; Windows'ta npm'in kurduğu `.cmd` değil, `.exe` olmalı) ve `vaults`. Abonelik yerine API anahtarıyla ödemek için `LIFE_MENTOR_AGENT_API_KEY` tanımla. Docker imajında iki program da yoktur; istediğini kendin kurarsın, bkz. [kendi sunucunda çalıştırma](self-hosting.tr.md#kapsayıcıda-agent).
 
+### Sesli konuş
+
+Yazı alanının yanındaki mikrofona ya da bir toplantının başında **Sesli başla**'ya bas. Yoldaşın dinler, iki saniye sustuğunda söylediğini gönderir, cevabını sana okur ve yeniden dinler. Durdurmak için mikrofona yeniden bas; sayfadan ayrılınca ya da bir süre konuşmayınca kendiliğinden de durur.
+
+- **Senin sesin:** Konuşmayı yazıya tarayıcı çevirir. Chrome ve Edge bunun için sesi kendi şirketlerinin sunucularına gönderir. Life Mentor Agent'a yalnızca yazı gelir, elle yazdığın bir mesaj gibi. Firefox dinleyemez; orada düğme cevapları sesli okur, sen yazarsın.
+- **Yoldaşının sesi:** Cihazında kurulu bir ses kullanılır; **Ayarlar**'dan seçersin. "İnternet üzerinden" yazan sesler daha doğal olabilir ama cevapları kendi şirketlerine gönderir. Dilin için ses yoksa sistemin konuşma ayarlarından ekle.
+- **Telefonda ya da başka bir bilgisayarda:** Tarayıcılar mikrofona yalnızca https üzerinden izin verir; [uzak adresini](remote.tr.md) kullan. Sunucunun çalıştığı bilgisayarda `http://localhost:8787` yeterlidir.
+
 ## Diğer işlerini getir
 
 Kütüphanede **Bağlantılar** altında **Bilgisayar bağla**'ya bas ve gösterdiği komutu bir projenin klasöründe çalıştır. Bundan sonra oradaki her Claude Code ya da Codex oturumu kütüphaneye kısa bir not bırakır. Ayrıntılar: [diğer oturumlardan hafıza](connections.tr.md).

@@ -157,6 +157,14 @@ withCli("conversations", () => {
     expect(last.prompt).toMatch(/onboarding[\s\S]*You: Hello\.[\s\S]*Deniz/);
   });
 
+  it("asks for short answers when the user talks aloud, and keeps that out of the conversation", async () => {
+    const { helper, calls } = await room();
+    await helper.say("chat", "en", { requestId: id(), text: DO({ say: "Hi." }), spoken: true });
+    await new Promise<void>((done) => { if (!helper.follow((event) => { if (event.type === "end") done(); })) done(); });
+    expect((await calls()).at(-1)!.prompt).toMatch(/talking aloud/);
+    expect(JSON.stringify(await helper.show("chat"))).not.toMatch(/talking aloud/);
+  });
+
   it("takes one message at a time and a repeated one once", async () => {
     const { helper, turn, calls } = await room();
     const again = { requestId: "the-same-request", text: DO({ wait: 300 }) };

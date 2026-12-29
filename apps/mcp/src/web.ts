@@ -111,7 +111,7 @@ const ResolveSchema = z.object({ ...VaultPick, keep: z.enum(["here", "backup"]),
 
 const talk = { kind: z.enum(TALKS) };
 const TalkSchema = z.object(talk);
-const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional() });
+const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional(), spoken: z.boolean().optional() });
 const ChooseSchema = z.strictObject({ runner: z.enum(RUNNERS) });
 const TidySchema = z.object({ lang: z.enum(["en", "tr"]) });
 const DecideSchema = z.object({ requestIds: z.array(requestId).min(1).max(200), approve: z.boolean() });
@@ -331,8 +331,8 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   }));
   api.post("/talk", signedIn, handle((req) => present().show(parse(TalkSchema, req.body).kind)));
   api.post("/talk/say", signedIn, handle(async (req) => {
-    const { kind, lang, requestId: id, text, fresh } = parse(SaySchema, req.body);
-    await present().say(kind, lang, { requestId: id, ...(text ? { text } : {}), ...(fresh ? { fresh } : {}) });
+    const { kind, lang, requestId: id, text, fresh, spoken } = parse(SaySchema, req.body);
+    await present().say(kind, lang, { requestId: id, ...(text ? { text } : {}), ...(fresh ? { fresh } : {}), ...(spoken ? { spoken } : {}) });
     return present().show(kind);
   }));
   api.post("/talk/stop", signedIn, handle(async () => { present().stop(); return { ok: true }; }));
