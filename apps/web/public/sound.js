@@ -7,31 +7,53 @@ export function setSound(value) {
   try { localStorage.setItem("sound", value ? "on" : "off"); } catch { /* private mode: the choice lasts until reload */ }
 }
 
-/** One sweep of filtered noise: `from` and `to` are its pitch, `length` its seconds, `loud` its volume. */
-function sweep(at, from, to, length, loud) {
-  const noise = context.createBuffer(1, Math.ceil(context.sampleRate * length), context.sampleRate), data = noise.getChannelData(0);
-  for (let index = 0; index < data.length; index += 1) data[index] = (Math.random() * 2 - 1) * (0.55 + 0.45 * Math.random());
-  const source = context.createBufferSource(), filter = context.createBiquadFilter(), volume = context.createGain();
-  source.buffer = noise;
-  filter.type = "bandpass"; filter.Q.value = 0.8;
-  filter.frequency.setValueAtTime(from, at); filter.frequency.exponentialRampToValueAtTime(to, at + length);
-  volume.gain.setValueAtTime(0.0001, at); volume.gain.exponentialRampToValueAtTime(loud, at + length * 0.35); volume.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  source.connect(filter).connect(volume).connect(context.destination);
-  source.start(at);
+/**
+ * Paper as samples from -1 to 1. A sheet has no tone: its sound is a soft rush of air, small creases that give way one by
+ * one, and a pat where it lands. `rush` is [loudness, seconds until loudest], `creases` how many, `pat` the loudness of the landing.
+ */
+export function paper(rate, seconds, { rush: [loud, peak], creases, pat }, random = Math.random) {
+  const length = Math.ceil(rate * seconds), data = new Float32Array(length), lands = seconds - 0.13;
+  const follow = (hertz) => 1 - Math.exp((-2 * Math.PI * hertz) / rate);
+  // The rush: noise without its hiss and without its rumble, which opens up and dies away.
+  const low = follow(420), body = follow(90);
+  let soft = 0, softer = 0, deep = 0, flutter = 0.5, aim = 0.5;
+  for (let at = 0; at < length; at += 1) {
+    const time = at / rate, noise = random() * 2 - 1, lift = time < peak ? Math.sin((time / peak) * Math.PI / 2) ** 2 : Math.exp(-(time - peak) * 11);
+    const open = follow(900 + 1500 * lift);
+    soft += (noise - soft) * open; softer += (soft - softer) * open; deep += (softer - deep) * low;
+    // The sheet flutters a little, never evenly.
+    if (at % Math.ceil(rate / 70) === 0) aim = 0.55 + 0.45 * random();
+    flutter += (aim - flutter) * body;
+    data[at] = (softer - deep) * lift * flutter * loud;
+  }
+  for (let crease = 0; crease < creases; crease += 1) {
+    const start = Math.floor(rate * (0.02 + (lands - 0.02) * Math.sqrt(random()))), last = Math.floor(rate * (0.002 + 0.005 * random())), strength = loud * 0.3 * random() ** 2, dull = follow(1400 + 1800 * random());
+    let tick = 0;
+    for (let at = 0; at < last && start + at < length; at += 1) { tick += ((random() * 2 - 1) - tick) * dull; data[start + at] += tick * strength * (1 - at / last); }
+  }
+  let thud = 0, round = 0;
+  for (let at = Math.floor(rate * lands); at < length; at += 1) {
+    const time = at / rate - lands;
+    thud += ((random() * 2 - 1) - thud) * follow(260); round += (thud - round) * follow(260);
+    data[at] += round * pat * Math.min(1, time / 0.004) * Math.exp(-time * 42);
+  }
+  const fade = Math.floor(rate * 0.02);
+  for (let at = 0; at < fade; at += 1) data[length - 1 - at] *= at / fade;
+  return data;
 }
-function ready() {
-  if (!on || !globalThis.AudioContext) return false;
-  try { context ??= new globalThis.AudioContext(); void context.resume(); return true; } catch { return false; }
+function sound(seconds, shape) {
+  if (!on || !globalThis.AudioContext) return;
+  try {
+    context ??= new globalThis.AudioContext();
+    void context.resume();
+    const samples = paper(context.sampleRate, seconds, shape), buffer = context.createBuffer(1, samples.length, context.sampleRate), source = context.createBufferSource();
+    buffer.copyToChannel(samples, 0);
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.start();
+  } catch { /* a browser without sound turns pages silently */ }
 }
-/** A page lifts, brushes past, and lands. */
-export function pageTurn() {
-  if (!ready()) return;
-  const now = context.currentTime + 0.01;
-  sweep(now, 1400, 5200, 0.22, 0.16); sweep(now + 0.17, 4200, 1500, 0.2, 0.12); sweep(now + 0.34, 500, 220, 0.08, 0.16);
-}
+/** A page lifts, brushes past, and lands. No two turns sound the same. */
+export const pageTurn = () => sound(0.62, { rush: [0.55 + 0.15 * Math.random(), 0.2 + 0.07 * Math.random()], creases: 14, pat: 1.1 });
 /** A book comes off the shelf, or goes back. */
-export function bookMoves() {
-  if (!ready()) return;
-  const now = context.currentTime + 0.01;
-  sweep(now, 900, 1900, 0.13, 0.08); sweep(now + 0.1, 320, 160, 0.1, 0.2);
-}
+export const bookMoves = () => sound(0.34, { rush: [0.28, 0.09], creases: 3, pat: 2.4 });

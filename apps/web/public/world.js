@@ -2,10 +2,10 @@
 import { normalizeLook, paint } from "./companion.js";
 import { sizeOf, spread, stock, thickness } from "./library.js";
 import { cloud, TAIL } from "./pixels.js";
-import { armchair, board, door, lamp, ORNAMENTS, palm, paper, PATTERNS, PICTURES, planks, post, shadows, spine } from "./scenery.js";
+import { armchair, board, door, lamp, ORNAMENTS, palm, paper, PATTERNS, PICTURES, planks, post, rug, shadows, spine } from "./scenery.js";
 import { calm, el, iconButton, play } from "./shared.js";
 
-const PIXEL = 2, BOARD = 14, CROWN = 46, PLINTH = 16, GAP = 2, POST = 20;
+const PIXEL = 2, BOARD = 14, CROWN = 46, PLINTH = 16, GAP = 2, POST = 20, BASE = 26;
 /** Walking speeds in pixels a second: strolling, on the arrow keys, and the most when it is in a hurry. */
 const STROLL = 110, KEYS = 420, HURRY = 2600, STEP = 40;
 
@@ -14,6 +14,11 @@ const drawn = (rows, scale = PIXEL, attributes = {}) => {
   paint(canvas, rows);
   canvas.style.width = `${canvas.width * scale}px`;
   return canvas;
+};
+/** Something that stands on the floor, with a shadow as wide as its foot. */
+const standing = (rows, zoom, name = "") => {
+  const foot = rows.at(-3), from = foot.findIndex(Boolean), to = foot.findLastIndex(Boolean) + 1;
+  return el("div", { class: `standing ${name}`, style: { "--foot": `${from * zoom}px`, "--foot-wide": `${(to - from) * zoom}px` } }, drawn(rows, zoom));
 };
 const picture = (rows) => { const canvas = el("canvas"); paint(canvas, rows); return `url("${canvas.toDataURL()}")`; };
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -43,8 +48,8 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
   function measure() {
     const height = node.clientHeight, narrow = node.clientWidth <= 820, low = height < 560;
     const floor = low ? 104 : narrow ? 138 : 168, top = narrow ? 66 : 78, zoom = low || narrow ? 2 : 3;
-    const free = Math.max(120, height - floor - top - CROWN - PLINTH), rows = Math.max(1, Math.floor(free / 138));
-    return { height, floor, zoom, rows, row: Math.min(178, Math.floor(free / rows)), inner: narrow ? Math.min(286, node.clientWidth - 84) : 336, narrow };
+    const free = Math.max(120, height - floor + BASE - top - CROWN - PLINTH), rows = Math.max(1, Math.floor(free / 138));
+    return { height, floor, zoom, stand: low ? 1.5 : zoom, rows, row: Math.min(178, Math.floor(free / rows)), inner: narrow ? Math.min(286, node.clientWidth - 84) : 336, narrow };
   }
 
   function boardOf(items, seed) {
@@ -59,8 +64,8 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
     }
     const dim = (wide) => { if (wide >= 16) row.append(drawn(shadows(Math.floor(wide / PIXEL), Math.floor((space - 16) / PIXEL), seed))); };
     let left = inner - used;
-    if (left >= 84) {
-      const thing = drawn(ORNAMENTS[seed % ORNAMENTS.length](), PIXEL, { class: "ornament" }), wide = thing.width * PIXEL + 16;
+    const thing = drawn(ORNAMENTS[seed % ORNAMENTS.length](), PIXEL, { class: "ornament" }), wide = thing.width * PIXEL + 16;
+    if (left >= wide && thing.height * PIXEL <= space - 4) {
       const before = seed % 3 === 0 ? 0 : Math.floor(((left - wide) * (seed % 5)) / 5);
       dim(before);
       row.append(thing);
@@ -92,18 +97,24 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
       el("div", { class: "crown" }, el("h2", {}, areaName(area), " ", el("small", {}, words().results(items.length)))), el("div", { class: "bays" }, holders));
   }
 
-  const between = (at) => el("div", { class: "between", "aria-hidden": "true" },
-    drawn(PICTURES[at % PICTURES.length](), PIXEL, { class: "hung" }), drawn(at % 2 ? lamp() : palm(), size.zoom, { class: at % 2 ? "standing lamp" : "standing" }));
+  /** The wall between two bookcases: a plant or a lamp on the floor, and a picture above it when there is room for both. */
+  function between(at) {
+    const thing = at % 2 ? lamp() : palm(), art = PICTURES[at % PICTURES.length](), room = size.rows * size.row + CROWN + PLINTH;
+    return el("div", { class: "between", "aria-hidden": "true" },
+      (art.length + thing.length + 8) * size.stand <= room ? drawn(art, size.stand, { class: "hung" }) : null, standing(thing, size.stand, at % 2 ? "lamp" : ""));
+  }
 
   function fill(next = shelves) {
     shelves = next;
     size = measure();
     for (const [name, value] of Object.entries({ "--floor": size.floor, "--row": size.row, "--inner": size.inner, "--case": size.rows * size.row + CROWN + PLINTH, "--board-high": BOARD })) scene.style.setProperty(name, `${value}px`);
     scene.style.setProperty("--zoom", size.zoom);
+    scene.style.setProperty("--stand", size.stand);
+    scene.style.setProperty("--base", `${BASE}px`);
     near.disconnect();
     bays = new Map();
     cases.replaceChildren(
-      el("section", { class: "entrance", "data-area": "door", "aria-label": words().entrance }, drawn(door(), size.zoom, { class: "standing door-way" }), entrance, drawn(armchair(), size.zoom, { class: "standing chair" })),
+      el("section", { class: "entrance", "data-area": "door", "aria-label": words().entrance }, drawn(door(), size.stand, { class: "door-way" }), entrance, drawn(rug(), size.stand, { class: "rug" }), standing(armchair(), size.stand, "chair")),
       ...(shelves.length ? shelves.flatMap((shelf, at) => [between(at), bookcase(shelf)]) : [el("section", { class: "case empty" }, el("p", { class: "blank" }, words().empty))]),
       between(shelves.length), el("div", { class: "between" }));
     // What is on the screen now is there at once; the rest as it comes near.

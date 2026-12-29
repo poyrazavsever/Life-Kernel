@@ -11,8 +11,9 @@ export function createBook(content, words) {
   const spreadNode = el("div", { class: "spread" }, glass);
   const table = el("div", { class: "table", tabindex: "-1" }, spreadNode);
   const back = iconButton("left", words().pageBack, () => turn(-1)), on = iconButton("right", words().pageOn, () => turn(1));
-  const number = el("p", { class: "folio", role: "status" });
-  const node = el("div", { class: "paged" }, table, el("div", { class: "pager" }, back, number, on));
+  // A number under each page, as in a printed book; the sentence is for screen readers.
+  const near = el("span", { class: "folio", "aria-hidden": "true" }), far = el("span", { class: "folio", "aria-hidden": "true" }), number = el("p", { class: "unseen", role: "status" });
+  const node = el("div", { class: "paged" }, table, el("div", { class: "pager" }, back, near, far, on, number));
   let at = 0, sides = 1, count = 1, step = 0, turning = false;
 
   const single = () => node.clientWidth <= 760;
@@ -39,6 +40,8 @@ export function createBook(content, words) {
   function foot() {
     const first = at * sides + 1, end = Math.min(count, first + sides - 1);
     number.textContent = words().pages(first === end ? `${first}` : `${first}-${end}`, count);
+    near.textContent = sides === 1 ? `${first} / ${count}` : `${first}`;
+    far.textContent = sides === 2 && first < count ? `${first + 1}` : "";
     back.disabled = at === 0;
     on.disabled = at === last();
     node.classList.toggle("whole", last() === 0);

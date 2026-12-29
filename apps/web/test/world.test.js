@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { appLinks, breakable, stock, thickness } from "../public/library.js";
-import { armchair, board, COVERS, door, lamp, ORNAMENTS, palm, paper, PATTERNS, PICTURES, planks, post, shadows, spine } from "../public/scenery.js";
+import { paper as paperSound } from "../public/sound.js";
+import { armchair, board, COVERS, door, lamp, ORNAMENTS, palm, paper, PATTERNS, PICTURES, planks, post, rug, shadows, spine, windowView } from "../public/scenery.js";
 
 const channel = (value) => value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 const brightness = (hex) => [1, 3, 5].reduce((sum, at, i) => sum + [0.2126, 0.7152, 0.0722][i] * channel(parseInt(hex.slice(at, at + 2), 16) / 255), 0);
@@ -44,7 +45,35 @@ describe("the drawings of the room", () => {
       const rows = spine({ width, height: 60, color, pattern, volume: pattern === 0 });
       expect([rows.length, rows[0].length, even(rows)]).toEqual([60, width, true]);
     }
-    for (const [i, draw] of [palm, lamp, door, armchair, board, planks, paper, () => post(10), () => shadows(80, 60, 3), ...ORNAMENTS, ...PICTURES].entries()) expect(even(typeof draw === "function" ? draw() : draw), `drawing ${i}`).toBe(true);
+    for (const [i, draw] of [palm, lamp, door, armchair, rug, board, planks, paper, () => post(10), () => shadows(80, 60, 3), ...ORNAMENTS, ...PICTURES].entries()) expect(even(typeof draw === "function" ? draw() : draw), `drawing ${i}`).toBe(true);
+  });
+});
+
+describe("furniture", () => {
+  it("reaches the edge of its drawing, so nothing floats above the floor or the shelf", () => {
+    for (const draw of [palm, lamp, door, armchair, rug, ...ORNAMENTS, ...PICTURES]) {
+      const rows = draw();
+      for (const edge of [rows[0], rows.at(-1), rows.map((row) => row[0]), rows.map((row) => row.at(-1))]) expect(edge.some(Boolean), draw.name).toBe(true);
+    }
+  });
+
+  it("draws the window at every hour in real colours", () => {
+    for (const phase of ["day", "dawn", "dusk", "night"]) for (const way of [-1, 0, 0.5, 1, 2]) for (const color of windowView(phase, way).flat()) if (color) expect(color).toMatch(/^#[\dA-F]{6}$/i);
+  });
+});
+
+describe("the sound of a page", () => {
+  it("is heard, never clips, starts and ends in silence, and is more air than hiss", () => {
+    const rate = 48_000;
+    for (let turn = 0; turn < 5; turn += 1) {
+      const data = paperSound(rate, 0.62, { rush: [0.7, 0.27], creases: 14, pat: 1.1 }), peak = data.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+      expect(peak).toBeGreaterThan(0.05);
+      expect(peak).toBeLessThan(0.9);
+      expect(Math.abs(data[0]) + Math.abs(data.at(-1))).toBeLessThan(0.01);
+      // Changes from one sample to the next measure the hiss; for plain noise this ratio is about 1.4.
+      const power = (values) => Math.sqrt(values.reduce((sum, value) => sum + value * value, 0) / values.length);
+      expect(power(data.slice(1).map((value, at) => value - data[at])) / power(data)).toBeLessThan(0.45);
+    }
   });
 });
 
@@ -57,7 +86,6 @@ describe("going on in another app", () => {
   it("writes a name that can be read on the brand's colour", () => {
     const css = readFileSync(new URL("../public/room.css", import.meta.url), "utf8");
     const color = (name) => new RegExp(`\\.brand\\.${name} \\{ --main: (#\\w{6})`).exec(css)[1];
-    expect(contrast(color("claude"), "#1F1108")).toBeGreaterThanOrEqual(4.5);
-    for (const name of ["chatgpt", "codex"]) expect(contrast(color(name), "#FFFFFF"), name).toBeGreaterThanOrEqual(4.5);
+    for (const name of ["claude", "chatgpt", "codex"]) expect(contrast(color(name), "#FFFFFF"), name).toBeGreaterThanOrEqual(4.5);
   });
 });

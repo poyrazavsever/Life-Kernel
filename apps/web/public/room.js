@@ -6,7 +6,7 @@ import { createBook } from "./book.js";
 import { createLinks } from "./links.js";
 import { parseMarkdown, plain } from "./markdown.js";
 import { showMeet } from "./meet.js";
-import { COVERS, PATTERNS, spine as drawSpine } from "./scenery.js";
+import { COVERS, PATTERNS, spine as drawSpine, WINDOW, windowView } from "./scenery.js";
 import { button, call, door as signInDoor, el, explain, icon, language, setLanguage, text } from "./shared.js";
 import { bookMoves, pageTurn, setSound, soundOn } from "./sound.js";
 import { openStudio, unsaved } from "./studio.js";
@@ -78,29 +78,13 @@ function drawShelves() { world?.fill(shelve(bind(state.books))); }
 
 // ---- by the door: window, latest books, and the meeting sign ----
 
-const SKY = {
-  day: ["#CFE3FB", "#FFC73B", "#2E9E83"], dawn: ["#FFD3C2", "#FFC73B", "#207562"], dusk: ["#F2A07E", "#E8475B", "#207562"], night: ["#1D2440", "#F4E3C5", "#202F4D"]
-};
-/** The window, 40 by 34 pixels: the sun climbs and sinks through the day, and the moon does at night. */
+/** The window: the sun climbs and sinks through the day, and the moon does at night. */
 function drawWindow() {
   const canvas = document.querySelector(".window");
   if (!canvas || !state.now) return;
   const hour = Number(state.now.slice(11, 13)) + Number(state.now.slice(14, 16)) / 60, phase = light(hour);
   world?.light(phase);
-  const [sky, body, ground] = SKY[phase], context = canvas.getContext("2d");
-  const box = (color, x, y, width, height) => { context.fillStyle = color; context.fillRect(x, y, width, height); };
-  box(sky, 0, 0, 40, 34);
-  if (phase === "night") for (const [x, y] of [[6, 7], [13, 12], [24, 6], [33, 11], [29, 18], [9, 19]]) box("#F7FAFF", x, y, 1, 1);
-  const way = phase === "night" ? ((hour + 3) % 24) / 9 : (hour - 6) / 15;
-  const x = Math.round(4 + way * 25), y = Math.round(18 - Math.sin(Math.max(0, Math.min(1, way)) * Math.PI) * 13);
-  box(body, x + 1, y, 5, 7); box(body, x, y + 1, 7, 5);
-  if (phase === "night") { box(sky, x + 3, y, 4, 4); box(sky, x + 4, y + 1, 3, 4); }
-  box(ground, 0, 27, 40, 7); box(ground, 5, 25, 11, 2); box(ground, 25, 24, 12, 3); box(ground, 28, 23, 6, 1);
-  for (const [color, inset, size] of [["#1D2440", 0, 1], ["#B9794A", 1, 2]]) {
-    box(color, inset, inset, 40 - 2 * inset, size); box(color, inset, 34 - inset - size, 40 - 2 * inset, size);
-    box(color, inset, inset, size, 34 - 2 * inset); box(color, 40 - inset - size, inset, size, 34 - 2 * inset);
-  }
-  box("#B9794A", 19, 1, 2, 32); box("#B9794A", 1, 16, 38, 2);
+  paint(canvas, windowView(phase, phase === "night" ? ((hour + 3) % 24) / 9 : (hour - 6) / 15));
 }
 
 function drawSign() {
@@ -562,7 +546,7 @@ function draw() {
   };
   world = createWorld({
     catalog: state.catalog, look: () => state.companion?.look, words, areaName, label: words().title, book: (item, size) => spine(item, size), onCompanion: openTalk,
-    entrance: el("div", { class: "by-the-door" }, el("canvas", { class: "window", width: 40, height: 34, "aria-hidden": "true" }),
+    entrance: el("div", { class: "by-the-door" }, el("canvas", { class: "window", width: WINDOW.width, height: WINDOW.height, "aria-hidden": "true" }),
       el("div", { class: "arrivals" }, el("h2", {}, words().arrivals), el("div", { class: "books" })), el("div", { class: "sign-place" }))
   });
   app.replaceChildren(el("div", { class: "room" }, world.node, world.tip,
