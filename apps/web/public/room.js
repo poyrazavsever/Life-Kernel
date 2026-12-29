@@ -12,7 +12,6 @@ import { button, call, door as signInDoor, el, explain, icon, language, setLangu
 import { bookMoves, pageTurn, setSound, soundOn } from "./sound.js";
 import { openStudio, unsaved } from "./studio.js";
 import { createTalk, TALKS } from "./talk.js";
-import { canSpeak, chooseVoice, chosenVoice, sample, voicesOf } from "./voice.js";
 import { createWorld } from "./world.js";
 
 /** How often the room looks for new books. */
@@ -481,15 +480,10 @@ const sheets = {
   },
   settings() {
     const choices = (label, options) => el("div", { class: "choices", role: "group", "aria-label": label }, options.map(([name, on, pick]) => el("button", { type: "button", class: "choice", "aria-pressed": String(on), onclick: pick }, name)));
-    const again = () => sheets.settings(), voices = voicesOf(language()), spoken = canSpeak() ? chosenVoice(language()) : null;
+    const again = () => sheets.settings();
     openWindow("sheet", "card-window", words().settings, [el("section", { class: "settings" }, el("h2", {}, words().settings),
       el("h3", {}, words().languageName), choices(words().languageName, [["tr", "Türkçe"], ["en", "English"]].map(([id, name]) => [name, language() === id, () => { if (language() !== id) { setLanguage(id); draw(); } }])),
       el("h3", {}, words().sound), el("p", { class: "quiet" }, words().soundHelp), choices(words().sound, [[words().soundOn, soundOn(), () => { setSound(true); pageTurn(); again(); }], [words().soundOff, !soundOn(), () => { setSound(false); again(); }]]),
-      canSpeak() ? [el("h3", {}, words().voice), el("p", { class: "quiet" }, voices.length ? words().voiceHelp : words().voiceNone), voices.length ? el("div", { class: "voices" },
-        el("select", { "aria-label": words().voice, onchange: (event) => { chooseVoice(language(), voices[event.target.value]); sample(language(), words().voiceSample); } },
-          spoken ? null : el("option", { value: "", disabled: true, selected: true }, "…"),
-          voices.map((voice, index) => el("option", { value: String(index), selected: voice === spoken }, voice.localService ? voice.name : `${voice.name} (${words().voiceOnline})`))),
-        spoken ? button(words().voiceTry, () => sample(language(), words().voiceSample)) : null) : null, voices.some((voice) => !voice.localService) ? el("p", { class: "quiet" }, words().voiceOnlineHelp) : null] : null,
       state.vaults.length > 1 ? [el("h3", {}, words().vault), choices(words().vault, state.vaults.map((id) => [id, id === state.vault, () => {
         if (id === state.vault) return;
         Object.assign(state, { vault: id, version: "", books: [], arrivals: [], query: "" });
