@@ -15,11 +15,12 @@ npm run demo
 
 ## Film
 
-34 seconds, English and Turkish, made with [HyperFrames](https://hyperframes.heygen.com). The companion is drawn by the product's own code.
+42 seconds, English and Turkish, made with [HyperFrames](https://hyperframes.heygen.com). The room, the book, and the change that waits are pictures of the demo; the companion and the furniture are drawn by the product's own code. The finished films are in `assets/video/`.
 
 ```bash
+npm run build && npm run demo
 demo/film/build.sh
 npx hyperframes render demo/film --variables '{"lang":"tr"}' --output demo/film/renders/life-mentor-agent-tr.mp4
 ```
 
-`build.sh` copies the fonts and drawings, and makes the sound when the `earshot` sound generator and `ffmpeg` are installed; without them, put your own `assets/sound.wav` there. Assets and renders stay out of Git.
+`build.sh` takes the pictures with an installed Chrome or Edge (`capture.mjs`; name another one with `CHROME=`) and makes the music and effects by code (`sound.mjs`). Its assets stay out of Git. When the room changes, run these again and replace the films in `assets/video/`.

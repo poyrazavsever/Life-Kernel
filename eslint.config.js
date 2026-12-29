@@ -18,6 +18,10 @@ export default tseslint.config(
     languageOptions: { globals: Object.fromEntries(["ReadableStream", "Response", "TextEncoder", "document", "location", "sessionStorage", "setInterval", "setTimeout", "window"].map((name) => [name, "readonly"])) }
   },
   {
+    files: ["demo/film/*.mjs"],
+    languageOptions: { globals: Object.fromEntries(["Buffer", "URL", "WebSocket", "fetch", "process", "setTimeout"].map((name) => [name, "readonly"])) }
+  },
+  {
     files: ["apps/mcp/src/agent/fake-cli.mjs"],
     languageOptions: { globals: { process: "readonly", fetch: "readonly", setTimeout: "readonly" } }
   },

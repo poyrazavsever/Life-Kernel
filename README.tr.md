@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://poyrazavsever.github.io/life-mentor-agent/">Demoyu dene</a> ·
+  <a href="assets/video/life-mentor-agent-tr.mp4">Filmi izle</a> ·
   <a href="docs/quickstart.tr.md">Hızlı başlangıç</a> ·
   <a href="README.md">English</a>
 </p>
