@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Connect Antigravity and Gemini CLI via MCP, or use Gemini and the Antigravity SDK for conversations in the library. See [Google setup](docs/clients.md#google-agents).
+
 - **Life Kernel is now Life Mentor Agent**, with a new icon, logo, and palette (`docs/brand.md`). The short name in commands, files, and variables is `life-mentor`, and the repository is `poyrazavsever/life-mentor-agent`. Existing installs keep working for this release: `LIFEKERNEL_*` variables, `lifekernel.config.json`, `.lifekernel-data`, a vault's `.lifekernel` folder, the `lifekernel` command, saved tokens, and connected apps are all still accepted, and webhooks carry their headers under both names. Docker needs two small steps. See `docs/upgrading.md`.
 - **New memory structure (vault layout 4)**: a goal map of life areas by horizon, weekday themes, capacity with a buffer, a list of open questions, shelves for courses, books, ideas, and finances (restricted), and a companion note with six character settings. Agendas include the day's theme, plannable hours, open questions, and what you are studying. Run `life-mentor migrate <vaultId>` to see the changes and add `--apply` to make them; existing notes are not replaced.
 - **Companion studio**, a window in the library (`/studio` opens it): dress your companion from 45 parts in six categories, name it, set its personality with six sliders while it shows how it would sound, and choose what it is for. It works on a phone, in English and Turkish, and saves to the companion note. Sign in with the owner secret, or with the API token on a server without OAuth.

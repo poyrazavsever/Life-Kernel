@@ -262,7 +262,7 @@ describe("putting an agent in the room", () => {
       const { cookie } = await s.signIn();
       await without(async () => {
         const found = await (await s.send("POST", "/web/agent", {}, { cookie })).json() as { chosen: null; choice: boolean; agents: { runner: string; installed: boolean }[] };
-        expect(found).toMatchObject({ chosen: null, choice: true, agents: [{ runner: "claude", installed: false }, { runner: "codex", installed: false }] });
+        expect(found).toMatchObject({ chosen: null, choice: true, agents: [{ runner: "claude", installed: false }, { runner: "codex", installed: false }, { runner: "gemini", installed: true }, { runner: "antigravity" }] });
         const response = await s.send("POST", "/web/agent/choose", { runner: "claude" }, { cookie });
         expect([response.status, (await response.json() as { error: string }).error]).toEqual([409, "agent_missing"]);
       });

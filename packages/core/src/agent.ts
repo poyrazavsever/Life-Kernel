@@ -6,9 +6,9 @@ import { z } from "zod";
 import { replaceFile } from "./files.js";
 
 /** The agent CLI that answers in the library room. It runs on the server with the owner's own sign-in. */
-export const RUNNERS = ["claude", "codex"] as const;
+export const RUNNERS = ["claude", "codex", "gemini", "antigravity"] as const;
 export type Runner = (typeof RUNNERS)[number];
-export const RUNNER_NAMES: Record<Runner, string> = { claude: "Claude Code", codex: "Codex" };
+export const RUNNER_NAMES: Record<Runner, string> = { claude: "Claude Code", codex: "Codex", gemini: "Gemini", antigravity: "Antigravity SDK" };
 
 export const AgentSchema = z.strictObject({
   runner: z.enum(RUNNERS),
@@ -34,6 +34,12 @@ const PASSED = ["PATH", "HOME", "USER", "LOGNAME", "USERPROFILE", "HOMEDRIVE", "
  */
 export function agentEnv(runner: Runner, env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const passed = Object.fromEntries(PASSED.flatMap((name) => env[name] === undefined ? [] : [[name, env[name]]]));
+  if (runner === "gemini" || runner === "antigravity") {
+    delete passed.CLAUDE_CODE_OAUTH_TOKEN;
+    const key = env.LIFE_MENTOR_GEMINI_API_KEY || env.GEMINI_API_KEY;
+    if (key) passed.GEMINI_API_KEY = key;
+    return passed;
+  }
   const key = env.LIFE_MENTOR_AGENT_API_KEY;
   if (key) passed[runner === "claude" ? "ANTHROPIC_API_KEY" : "CODEX_API_KEY"] = key;
   return passed;
@@ -76,6 +82,12 @@ const ask = (command: string, args: string[], env: NodeJS.ProcessEnv) => new Pro
 /** Whether the agent CLI is installed and signed in. It costs no usage. */
 export async function checkAgent(config: AgentConfig, env: NodeJS.ProcessEnv = process.env): Promise<AgentCheck> {
   const { runner } = config, command = config.command ?? findAgent(runner, env) ?? runner, passed = agentEnv(runner, env);
+  if (runner === "gemini") return { runner, installed: true, signedIn: Boolean(passed.GEMINI_API_KEY) };
+  if (runner === "antigravity") {
+    const probe = await ask(config.command ?? env.LIFE_MENTOR_PYTHON ?? "python3", ["-I", "-c", "from google.antigravity import Agent, BuiltinTools, CapabilitiesConfig, LocalAgentConfig, types; print(types.McpStreamableHttpServer.__name__)"], passed);
+    const installed = probe.code === 0 && probe.out.includes("McpStreamableHttpServer");
+    return { runner, installed, signedIn: installed && Boolean(passed.GEMINI_API_KEY) };
+  }
   const version = await ask(command, ["--version"], passed);
   if (version.code !== 0) return { runner, installed: false, signedIn: false };
   const found = /\d+\.\d+\.\d+/.exec(version.out)?.[0];

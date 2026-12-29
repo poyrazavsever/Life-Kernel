@@ -81,7 +81,12 @@ ${content}
   }
   if (command === "agent" && args[0] === "set") {
     if (args[1] !== "off" && !(RUNNERS as readonly string[]).includes(args[1] ?? "")) throw new Error(`Usage: life-mentor agent set <${RUNNERS.join("|")}|off>`);
-    return output({ agent: await setAgent(configPath, args[1] as Runner | "off"), next: args[1] === "off" ? "Restart the server: life-mentor service restart" : `Sign in with "${args[1] === "claude" ? "claude auth login" : "codex login"}" as the user that runs the server, then run "life-mentor service install", which also restarts it. A server you start by hand only needs a restart.` });
+    const runner = args[1] as Runner | "off";
+    const agent = await setAgent(configPath, runner);
+    if (runner === "off") return output({ agent, next: "Restart the server: life-mentor service restart" });
+    if (runner === "gemini" || runner === "antigravity") return output({ agent, next: googleSetup(runner) });
+    const login = runner === "claude" ? "claude auth login" : "codex login";
+    return output({ agent, next: `Sign in with "${login}" as the user that runs the server, then run "life-mentor service install", which also restarts it. A server you start by hand only needs a restart.` });
   }
   if (command === "setup") return setup();
   if (command === "update") {
@@ -140,8 +145,8 @@ ${content}
     return output({ ok: problems.length === 0, problems, server: { address, ...server, startsByItself: serviceInstalled(await service()) }, agent, backup: backups, updates: updates?.behind ?? null });
   }
   if (command === "agent") {
-    if (args[0] !== "status") throw new Error("Usage: life-mentor agent <status|set <claude|codex|off>>");
-    if (!kernel.config.agent) return output({ agent: null, next: "life-mentor agent set <claude|codex>" });
+    if (args[0] !== "status") throw new Error("Usage: life-mentor agent <status|set <claude|codex|gemini|antigravity|off>>");
+    if (!kernel.config.agent) return output({ agent: null, next: "life-mentor agent set <claude|codex|gemini|antigravity>" });
     const check = await checkAgent(kernel.config.agent);
     return output({ agent: RUNNER_NAMES[check.runner], ...check, dailyTurns: kernel.config.agent.dailyTurns, tidyTime: kernel.config.agent.tidyTime ?? null });
   }
@@ -361,10 +366,16 @@ async function writeRestored(path: string, before: string | null, existing: Conf
   }
 }
 
+function googleSetup(runner: string) {
+  return (runner === "antigravity" ? "Install google-antigravity in a venv and set LIFE_MENTOR_PYTHON to its Python executable. " : "") +
+    "Set LIFE_MENTOR_GEMINI_API_KEY on the server and restart it. See docs/clients.md.";
+}
+
 const AGENT_PACKAGES = { claude: "@anthropic-ai/claude-code", codex: "@openai/codex" } as const;
 /** Install the owner's choice from npm into the state directory. For the Docker image, which ships neither program. */
 async function installAgent(runner: string, stateDir: string) {
-  if (runner !== "claude" && runner !== "codex") throw new Error(`Usage: life-mentor agent install <${RUNNERS.join("|")}>`);
+  if (runner === "gemini" || runner === "antigravity") return { next: googleSetup(runner) };
+  if (runner !== "claude" && runner !== "codex") throw new Error("Usage: life-mentor agent install <claude|codex>");
   const prefix = join(stateDir, "tools");
   await mkdir(prefix, { recursive: true });
   if (process.env.HOME) await mkdir(process.env.HOME, { recursive: true });
@@ -401,10 +412,13 @@ async function setup() {
     if (url === null) throw new Error(words.badUrl);
 
     let agent = flag("--agent");
-    if (agent !== undefined && !["claude", "codex", "none"].includes(agent)) throw new Error("--agent must be claude, codex, or none.");
+    if (agent !== undefined && ![...RUNNERS, "none"].includes(agent)) throw new Error("--agent must be claude, codex, gemini, antigravity, or none.");
     if (!agent && !exists && !from) {
-      const found = (await Promise.all(RUNNERS.map(async (runner) => (await checkAgent(AgentSchema.parse({ runner }))).installed ? runner : ""))).filter(Boolean);
-      agent = await questions.ask(words.agent(found.join(", ")), found[0] ?? "none", (answer) => ["claude", "codex", "none"].includes(answer));
+      const checks = await Promise.all(RUNNERS.map(runner => checkAgent(AgentSchema.parse({ runner }))));
+      const found = checks.filter(({ runner, installed, signedIn }) =>
+        runner === "gemini" || runner === "antigravity" ? signedIn : installed
+      ).map(check => check.runner);
+      agent = await questions.ask(words.agent(found.join(", ")), found.find(runner => runner === "claude" || runner === "codex") ?? "none", (answer) => [...RUNNERS, "none"].includes(answer));
     }
 
     say(`\n${words.vault}`);
@@ -441,7 +455,8 @@ async function setup() {
     if (process.env.LIFE_MENTOR_PUBLIC_URL) say(words.tunnel);
     if (chosen) {
       const found = await checkAgent(chosen), signIn = chosen.runner === "claude" ? "claude auth login" : "codex login";
-      if (!found.installed) say(words.install(RUNNER_NAMES[chosen.runner], signIn)); else if (!found.signedIn) say(words.signIn(signIn));
+      if (chosen.runner === "gemini" || chosen.runner === "antigravity") { if (!found.signedIn) say(googleSetup(chosen.runner)); }
+      else if (!found.installed) say(words.install(RUNNER_NAMES[chosen.runner], signIn)); else if (!found.signedIn) say(words.signIn(signIn));
     }
     say(`\n${words.later}\n  ${name} status          ${words.status}\n  ${name} update          ${words.update}${backedUp ? "" : `\n  ${name} backup connect  ${words.backupLater}`}`);
     if (missing) say(`\n${words.path(missing)}`);

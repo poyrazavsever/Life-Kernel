@@ -43,7 +43,7 @@ export const STRINGS = {
       statuses: { active: "active", done: "done", archived: "archived", planned: "planned", proposed: "proposed", accepted: "accepted", new: "new", inbox: "inbox", dropped: "dropped", paused: "paused", processed: "processed", superseded: "replaced" }
     },
     meet: {
-      checking: "Looking for Claude Code and Codex on this server", here: "Here, in the library", hereHelp: "Your companion answers in this window, with your own subscription.", ready: "Start here", coming: "Coming in", notInstalled: "Not installed on the server. How to install it", notSignedIn: "Not signed in. Run this on the server:", again: "Look again",
+      key: "Set this on the server and restart it:", checking: "Checking available agents on this server", here: "Here, in the library", hereHelp: "Your companion answers in this window, using your subscription or a paid Google API key. Google receives the conversation and requested context when selected.", ready: "Start here", coming: "Coming in", notInstalled: "Not installed on the server. How to install it", notSignedIn: "Not signed in. Run this on the server:", again: "Look again",
       otherVault: "Your companion talks in the vault it lives in. Choose that vault in Settings, or go on in one of these apps.", elsewhere: "In an app you use", elsewhereHelp: "The first message is written for you; you only send it. The app has to be connected to your library.", opens: "Open", notOpened: "Nothing opened?", copy: "Copy", copied: "Copied"
     },
     backup: {
@@ -141,7 +141,7 @@ export const STRINGS = {
       statuses: { active: "aktif", done: "bitti", archived: "arşivde", planned: "planlandı", proposed: "önerildi", accepted: "kabul edildi", new: "yeni", inbox: "gelen kutusunda", dropped: "bırakıldı", paused: "beklemede", processed: "işlendi", superseded: "yerini yenisi aldı" }
     },
     meet: {
-      checking: "Sunucuda Claude Code ve Codex aranıyor", here: "Burada, kütüphanede", hereHelp: "Yoldaşın bu pencerede, senin kendi aboneliğinle cevap verir.", ready: "Burada başla", coming: "Geliyor", notInstalled: "Sunucuda kurulu değil. Nasıl kurulur?", notSignedIn: "Giriş yapılmamış. Sunucuda çalıştır:", again: "Tekrar bak",
+      key: "Sunucuda bu değişkeni ayarlayıp yeniden başlat:", checking: "Sunucudaki agent seçenekleri kontrol ediliyor", here: "Burada, kütüphanede", hereHelp: "Yoldaşın bu pencerede, aboneliğinle veya ücretli olabilen Google API anahtarıyla cevap verir. Google’ı seçersen sohbet ve istenen not içerikleri Google’a gider.", ready: "Burada başla", coming: "Geliyor", notInstalled: "Sunucuda kurulu değil. Nasıl kurulur?", notSignedIn: "Giriş yapılmamış. Sunucuda çalıştır:", again: "Tekrar bak",
       otherVault: "Yoldaşın yaşadığı vault'ta konuşur. Ayarlar'dan o vault'u seç ya da bu uygulamalardan biriyle devam et.", elsewhere: "Kullandığın bir uygulamada", elsewhereHelp: "İlk mesaj senin için yazılır, sana yalnızca göndermek kalır. Uygulamanın kütüphanene bağlı olması gerekir.", opens: "Aç", notOpened: "Bir şey açılmadı mı?", copy: "Kopyala", copied: "Kopyalandı"
     },
     backup: {

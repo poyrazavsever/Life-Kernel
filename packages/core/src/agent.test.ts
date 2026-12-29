@@ -2,11 +2,19 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { findAgent, setAgent } from "./agent.js";
+import { agentEnv, checkAgent, findAgent, setAgent } from "./agent.js";
 
 const folder = () => mkdtemp(join(tmpdir(), "life-mentor-agent-"));
 
 describe("the agent's program", () => {
+  it("isolates Google credentials and checks configuration offline", async () => {
+    const env = { LIFE_MENTOR_GEMINI_API_KEY: "scoped", GEMINI_API_KEY: "fallback", CLAUDE_CODE_OAUTH_TOKEN: "other", LIFE_MENTOR_AGENT_API_KEY: "other" };
+    expect(agentEnv("antigravity", env)).toEqual({ GEMINI_API_KEY: "scoped" });
+    expect(agentEnv("gemini", { GEMINI_API_KEY: "fallback" })).toEqual({ GEMINI_API_KEY: "fallback" });
+    expect(agentEnv("codex", env)).not.toHaveProperty("GEMINI_API_KEY");
+    expect(await checkAgent({ runner: "gemini", dailyTurns: 1 }, env)).toMatchObject({ installed: true, signedIn: true });
+  });
+
   it("is npm's own program on Windows, where the npm command is a script that cannot be started directly", async () => {
     const [empty, npm, native] = [await folder(), await folder(), await folder()];
     const bin = join(npm, "node_modules", "@anthropic-ai", "claude-code", "bin");

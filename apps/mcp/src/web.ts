@@ -306,14 +306,14 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
     if (!agent) throw new WebError(404, "no_agent", "No agent is configured for the room.");
     return agent;
   };
-  // The owner can put Claude Code or Codex in the room from here. Only the name of one of the two is taken, never a
+  // The owner chooses a supported runner here. Only its name is taken, never a
   // program or its settings, and an agent that is already there is changed on the server only.
   let choosing = false;
-  const checkBoth = () => Promise.all(RUNNERS.map(async (runner) => {
+  const checkAgents = () => Promise.all(RUNNERS.map(async (runner) => {
     const { installed, signedIn: ready } = await checkAgent(AgentSchema.parse({ runner }));
     return { runner, name: RUNNER_NAMES[runner], installed, signedIn: ready };
   }));
-  api.post("/agent", signedIn, handle(async () => ({ chosen: agent?.config.runner ?? null, choice: Boolean(options.chooseAgent), agents: await checkBoth() })));
+  api.post("/agent", signedIn, handle(async () => ({ chosen: agent?.config.runner ?? null, choice: Boolean(options.chooseAgent), agents: await checkAgents() })));
   api.post("/agent/choose", signedIn, handle(async (req) => {
     const { runner } = parse(ChooseSchema, req.body);
     if (agent?.config.runner === runner) return { chosen: runner };

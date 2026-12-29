@@ -8,14 +8,14 @@ Pick the path that fits how you use AI:
 
 | You use | Path | Time |
 | --- | --- | --- |
-| Claude Desktop, Claude Code, Codex, Cursor, VS Code, Windsurf, or Gemini CLI | [A. On your computer](#a-on-your-computer) | about 5 minutes |
+| Claude Desktop, Claude Code, Codex, Cursor, VS Code, Windsurf, Gemini CLI or Antigravity | [A. On your computer](#a-on-your-computer) | about 5 minutes |
 | Claude.ai or ChatGPT in the browser or phone app | [B. Reachable from the internet](#b-reachable-from-the-internet) | about 30 minutes, once |
 
 Both use the same vault, the same skills, and the same first conversation.
 
 ## A. On your computer
 
-You need [Node.js](https://nodejs.org) 22 or newer and Git. To talk with your companion in the library, you also need [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli) in the terminal, signed in with your own subscription (`claude auth login` or `codex login`); the desktop apps are not enough. Without either, you talk in the AI app you connect below.
+You need [Node.js](https://nodejs.org) 22 or newer and Git. For [Gemini or Antigravity](clients.md#google-agents), follow the Google setup after creating the vault. For subscription-based room chat, use [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli) in the terminal, signed in with your own subscription (`claude auth login` or `codex login`); the desktop apps are not enough. You can also talk in the AI app you connect below.
 
 On macOS or Linux:
 
@@ -144,7 +144,7 @@ You can skip this and come back later. Your companion works without it.
 
 ## Let your companion answer in the library
 
-Your companion can talk with you in the library itself: the first interview, the daily and weekly meetings, and anything in between. Claude Code or Codex does the thinking, with your own subscription.
+Your companion can talk with you in the library itself: the first interview, the daily and weekly meetings, and anything in between. Choose Claude Code or Codex with your subscription, or [Gemini or Antigravity SDK](clients.md#google-agents) with a Google API key.
 
 1. Install [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli) on the machine that runs the server, and sign in as the same user (`claude auth login` or `codex login`). Then press **Let's meet** in the library and pick it there, or go on with the next step.
 2. If you chose it during the install, only the last line is needed. It also restarts the server, so that the server finds the program:

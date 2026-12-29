@@ -25,7 +25,7 @@ Her AI sohbeti sıfırdan başlıyor. Life Mentor Agent seninkine bir hafıza ve
 - **İstediğin AI'dan kullan.** Claude, ChatGPT, Codex, Cursor ve diğerleri MCP ile aynı hafızaya ulaşır.
 - **Söz sende kalsın.** Hedeflerin, profilin ve kararların yalnızca sen onaylayınca değişir. Her değişikliği görebilir ve geri alabilirsin.
 
-Düşünme işini, kendi aboneliğinle Claude Code ya da Codex yapar. Notlar senindir: Obsidian'da ya da herhangi bir düzenleyicide açarsın, istediğin zaman alıp gidersin.
+Kendi aboneliğinle Claude Code veya Codex’i, Google API anahtarıyla [Gemini veya Antigravity SDK’yı](docs/quickstart.tr.md#google) seçebilirsin. Notlar senindir: Obsidian'da ya da herhangi bir düzenleyicide açarsın, istediğin zaman alıp gidersin.
 
 > [!IMPORTANT]
 > Bu, her kurulumu tek kişi için olan erken bir beta. Önerilen yol, kendi bilgisayarında çalıştırmak. ChatGPT ve Claude.ai için gereken internetten erişimde sunucuyu HTTPS arkasına koy. Claude.ai ile gerçekten denendi; ChatGPT henüz denenmedi.

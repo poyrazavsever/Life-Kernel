@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+import { gemini } from "./gemini.js";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { agentEnv, type AgentConfig, type Runner } from "@life-mentor/core";
@@ -36,6 +38,10 @@ const CODEX_OFF = ["shell_tool", "unified_exec", "apps", "plugins", "hooks", "br
 
 /** The exact command line for a turn. The prompt goes in on stdin and the token through the environment, so neither shows up in a process list. */
 export function commandFor(config: AgentConfig, input: Pick<RunInput, "system" | "session" | "mcpUrl">): { command: string; args: string[] } {
+  if (config.runner === "gemini") throw new Error("Gemini uses the API directly.");
+  if (config.runner === "antigravity") return {
+    command: config.command ?? "python3", args: ["-I", "-X", "utf8", fileURLToPath(new URL("../../antigravity.py", import.meta.url))]
+  };
   const command = config.command ?? config.runner;
   if (config.runner === "claude") {
     const mcp = { mcpServers: { [SERVER]: { type: "http", url: input.mcpUrl, headers: { Authorization: `Bearer \${${TOKEN_VARIABLE}}` } } } };
@@ -84,6 +90,13 @@ export function createReader(runner: Runner, on: Pick<RunInput, "onText" | "onTo
   const reader: Reader = {
     failure: "", done: false,
     read(line) {
+      if (runner === "antigravity") {
+        if (line.type === "answer" && string(line.text).trim()) {
+          text(string(line.text));
+          reader.done = true;
+        } else if (line.type === "error") reader.failure = line.status === 403 ? "401" : String(line.status);
+        return;
+      }
       if (runner === "claude") {
         if (line.type === "system" && line.subtype === "init") {
           reader.session = string(line.session_id) || undefined;
@@ -129,9 +142,25 @@ export function classify(detail: string): RunErrorCode {
 
 /** Runs one turn with the CLI the owner installed and signed in to. The CLI is a child process with a small environment. */
 export function createRunner(config: AgentConfig, env: NodeJS.ProcessEnv = process.env): RunAgent {
+  const google = config.runner === "gemini" || config.runner === "antigravity";
+  const key = google ? agentEnv(config.runner, env).GEMINI_API_KEY : undefined;
+  if (google && !key) return async () => { throw new RunError("agent_signed_out", "Set LIFE_MENTOR_GEMINI_API_KEY."); };
+  if (config.runner === "gemini") return async (input) => {
+    const timeout = AbortSignal.timeout(input.timeoutMs);
+    const signal = AbortSignal.any([input.signal, timeout]);
+    try {
+      signal.throwIfAborted();
+      return await gemini({ ...input, signal }, key!, config.model);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "";
+      const code = input.signal.aborted ? "agent_stopped" : timeout.aborted ? "agent_timeout" : reason === "unsafe" ? "agent_unsafe" : classify(reason);
+      throw new RunError(code, "Gemini could not finish the turn.");
+    }
+  };
   return (input) => new Promise((resolve, reject) => {
     if (input.signal.aborted) return void reject(new RunError("agent_stopped", "Stopped."));
-    const { command, args } = commandFor(config, input);
+    const python = config.command ?? env.LIFE_MENTOR_PYTHON;
+    const { command, args } = commandFor(google && python ? { ...config, command: python } : config, input);
     const child = spawn(command, args, { cwd: input.cwd, env: { ...agentEnv(config.runner, env), [TOKEN_VARIABLE]: input.mcpToken }, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     const reader = createReader(config.runner, input);
     let stopped: RunError | undefined, errors = "";
@@ -155,7 +184,7 @@ export function createRunner(config: AgentConfig, env: NodeJS.ProcessEnv = proce
       try { reader.read(parsed); } catch (error) { stop(error instanceof RunError ? error : new RunError("agent_failed", String(error))); }
     });
     child.stdin.on("error", () => undefined);
-    child.stdin.end(input.prompt);
+    child.stdin.end(google ? JSON.stringify({ prompt: input.prompt, system: input.system, model: config.model, url: input.mcpUrl }) : input.prompt);
     const finish = (settle: () => void) => {
       clearTimeout(timer);
       input.signal.removeEventListener("abort", abort);
@@ -175,7 +204,7 @@ export function createRunner(config: AgentConfig, env: NodeJS.ProcessEnv = proce
         if (stopped) return reject(stopped);
         if (reader.done) return resolve(reader.session ? { session: reader.session } : {});
         const detail = reader.failure || errors.trim().split("\n").at(-1) || `exit code ${code}`;
-        reject(new RunError(classify(`${reader.failure}\n${errors}`), detail.slice(0, 500)));
+        reject(new RunError(classify(`${reader.failure}\n${errors}`), google ? "Antigravity could not finish the turn." : detail.slice(0, 500)));
       });
     });
   });
