@@ -168,12 +168,11 @@ Ayarlar config içinde `agent` altındadır: `dailyTurns` (günlük cevap sayıs
 
 **Kütüphanede sesli veya yazılı sohbet** için sunucuda `LIFE_MENTOR_GEMINI_API_KEY` tanımla. Gemini için `npm run cli -- agent set gemini` çalıştır. Antigravity için önce [Python ortamını kur](clients.md#google-agents), ardından `npm run cli -- agent set antigravity` çalıştır. Sunucuyu yeniden başlat. Anahtarı Git’e ekleme. İki seçenek de Google API kullanır. Sohbet, araçların getirdiği notlar ve zamanlanmış düzenleme içeriği Google’a gider, ücret doğabilir. Otomatik oturum özeti bağlantıları Claude Code ve Codex ile sınırlıdır.
 
-### Sesli konuş
+### Konuşarak yaz
 
-Yazı alanının yanındaki mikrofona ya da bir toplantının başında **Sesli başla**'ya bas. Yoldaşın dinler, iki saniye sustuğunda söylediğini gönderir, cevabını sana okur ve yeniden dinler. Durdurmak için mikrofona yeniden bas; sayfadan ayrılınca ya da bir süre konuşmayınca kendiliğinden de durur.
+Yazı alanının yanındaki mikrofona bas ve konuş. Söylediklerin, arada duraklasan da, konuştukça alana yazılır. **Gönder** ya da Enter ile gönder; önce düzeltmek istersen mikrofona yeniden basıp dinlemeyi bitir. Yoldaşın yazarak cevap verir. Yazmaya başlayınca, sayfadan ayrılınca ya da bir süre konuşmayınca dinleme kendiliğinden de durur.
 
-- **Senin sesin:** Konuşmayı yazıya tarayıcı çevirir. Chrome ve Edge bunun için sesi kendi şirketlerinin sunucularına gönderir. Life Mentor Agent'a yalnızca yazı gelir, elle yazdığın bir mesaj gibi. Firefox dinleyemez; orada düğme cevapları sesli okur, sen yazarsın.
-- **Yoldaşının sesi:** Cihazında kurulu bir ses kullanılır; **Ayarlar**'dan seçersin. "İnternet üzerinden" yazan sesler daha doğal olabilir ama cevapları kendi şirketlerine gönderir. Dilin için ses yoksa sistemin konuşma ayarlarından ekle.
+- **Senin sesin:** Konuşmayı yazıya tarayıcı çevirir. Chrome ve Edge bunun için sesi kendi şirketlerinin sunucularına gönderir. Life Mentor Agent'a yalnızca yazı gelir, elle yazdığın bir mesaj gibi. Firefox dinleyemediği için orada mikrofon görünmez.
 - **Telefonda ya da başka bir bilgisayarda:** Tarayıcılar mikrofona yalnızca https üzerinden izin verir; [uzak adresini](remote.tr.md) kullan. Sunucunun çalıştığı bilgisayarda `http://localhost:8787` yeterlidir.
 
 ## Diğer işlerini getir

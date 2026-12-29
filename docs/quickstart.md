@@ -162,12 +162,11 @@ What your companion may do on its own is limited. Goals, your profile, decisions
 
 The settings live under `agent` in the config: `dailyTurns` (answers a day, 80 by default), `tidyTime` (when it sorts the inbox and mends links, `05:00` by default; remove the line to turn it off), `model`, `command` (the program's path, if it is not found; on Windows it has to be the `.exe`, not the `.cmd` that npm installs), and `vaults`. To pay by API key instead of a subscription, set `LIFE_MENTOR_AGENT_API_KEY`. The Docker image contains neither program; you install the one you want into it, see [self-hosting](self-hosting.md#an-agent-in-the-container).
 
-### Talk aloud
+### Speak instead of typing
 
-Press the microphone beside the text field, or **Start aloud** at the beginning of a meeting. Your companion listens, sends what you said after two seconds of silence, reads its answer to you, and listens again. Press the microphone again to stop; it also stops when you leave the page or say nothing for a while.
+Press the microphone beside the text field and talk. Your words appear in the field as you say them, through pauses too. Send them with **Send** or Enter, or press the microphone again to stop and correct something first. Your companion answers in writing. Listening also stops when you type, leave the page, or say nothing for a while.
 
-- **Your voice:** the browser turns speech into text. Chrome and Edge send the sound to their makers' servers for that. Life Mentor Agent receives only the text, like a message you typed. Firefox cannot listen; there the button reads the answers aloud and you type.
-- **The companion's voice:** it uses a voice installed on your device; choose one in **Settings**. Voices marked "over the internet" sound better but send the answers to their maker. If your language has no voice, add one in the system's speech settings.
+- **Your speech:** the browser turns speech into text. Chrome and Edge send the sound to their makers' servers for that. Life Mentor Agent receives only the text, like a message you typed. Firefox cannot listen, so it shows no microphone.
 - **On a phone or another computer:** browsers allow the microphone only over https, so use your [remote address](remote.md). On the computer that runs the server, `http://localhost:8787` is enough.
 
 ## Bring in your other work

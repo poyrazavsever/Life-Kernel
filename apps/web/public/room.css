@@ -230,9 +230,8 @@ dl { display: grid; gap: 2px; } dt { font-size: 14px; color: var(--quiet); margi
 .say textarea:disabled { background: #EEF4FD; }
 .mic[aria-pressed=true] > span { background: #FFC73B; }
 .voice-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; background: #EEF4FD; } .voice-strip[hidden] { display: none; } .voice-strip p { flex: 1 1 220px; }
-.voice-strip[data-state=ask] p { flex-basis: 100%; } .voices + .quiet { margin-top: 12px; }
+.voice-strip[data-state=ask] p { flex-basis: 100%; }
 .voice-strip[data-state=listening] { background: #FFF3CF; } .voice-strip .dots { margin-left: 8px; }
-.voices { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; } .voices select { flex: 1 1 220px; min-width: 0; max-width: 100%; min-height: 48px; padding: 8px 10px; border: 3px solid var(--ink); border-radius: 0; background: #fff; font: inherit; color: inherit; }
 .pending .entries { margin-top: 14px; } .pending > p { margin-top: 14px; } .pending .row { display: flex; flex-wrap: wrap; gap: 14px; }
 .draft { background: #FFFDF6; box-shadow: inset 0 0 0 3px var(--sky); padding: 16px 20px; }
 .tidy { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 34px 0; padding: 14px 16px; background: #EEF4FD; } .tidy p { flex: 1 1 260px; overflow-wrap: anywhere; }

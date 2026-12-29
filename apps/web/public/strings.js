@@ -21,7 +21,7 @@ export const STRINGS = {
     colors: { red: "Coral", orange: "Orange", yellow: "Yellow", green: "Green", blue: "Blue", purple: "Purple", pink: "Pink", brown: "Brown", cream: "Cream", grey: "Grey", ink: "Ink", chestnut: "Chestnut", blonde: "Blonde", ginger: "Ginger", silver: "Silver", light: "Light", fair: "Fair", tan: "Tan", deep: "Deep" },
     room: {
       map: "Bookcases", entrance: "Entrance", goLeft: "Walk left", goRight: "Walk right", find: "Search", hello: "Good to see you. Shall we look around?", unsavedLook: "You changed how I look but did not save it. It waits in the studio.",
-      pageBack: "Previous page", pageOn: "Next page", pages: (which, all) => `Page ${which} of ${all}`, about: "About this book", settings: "Settings", languageName: "Language", sound: "Sounds", soundHelp: "Pages rustle when you turn them.", voice: "Your companion's voice", voiceHelp: "Reads answers aloud when you talk aloud.", voiceTry: "Try it", voiceSample: "Good evening. How was your day?", voiceOnline: "over the internet", voiceOnlineHelp: "A voice marked \"over the internet\" sends the answers to its maker's servers.", voiceNone: "This device has no English voice. Add one in the system's speech settings, then restart the browser.", soundOn: "On", soundOff: "Off", session: "This browser",
+      pageBack: "Previous page", pageOn: "Next page", pages: (which, all) => `Page ${which} of ${all}`, about: "About this book", settings: "Settings", languageName: "Language", sound: "Sounds", soundHelp: "Pages rustle when you turn them.", soundOn: "On", soundOff: "Off", session: "This browser",
       title: "Library", studio: "Companion", changes: "Changes", search: "Search the library", searching: "Searching", nothing: "No book mentions that.", top: (n) => `The best ${n} books`, results: (n) => `${n} ${n === 1 ? "book" : "books"}`,
       vault: "Vault", arrivals: "Latest", unsorted: "Unsorted", empty: "No books yet. They appear here as you talk with your companion.",
       dress: "Your companion has no name yet.", dressLink: "Dress and name it", offline: "Connection lost. Trying again.",
@@ -71,10 +71,9 @@ export const STRINGS = {
       open: "Let's talk", chat: "Talk", chatHelp: "Ask about your notes, think out loud, or say what happened. Your companion reads the library and writes down what is worth keeping.",
       onboarding: "Getting to know you", onboardingHelp: "I will ask about your days, goals, and projects, a few questions at a time. It takes 15 to 30 minutes. You can stop whenever you like and carry on another day.", onboardingPhrase: "Open my Life Mentor library and get to know me. Set up my vault with me.", chatPhrase: "Open my Life Mentor library and let's talk.",
       voice: {
-        talk: "Talk aloud", read: "Read answers aloud", off: "Turn the voice off", start: "Start aloud", startRead: "Start and read aloud", begin: "Start talking", notNow: "Not now", skip: "Skip the rest",
-        listening: "I'm listening. Pause for two seconds when you have finished", waiting: "Just a moment", speaking: "Speaking", ready: "Your turn: write and send",
-        known: "Your browser turns your speech into text. Chrome and Edge send the sound to their makers' servers for that. Life Mentor Agent never receives the sound, only the text. Answers are read with this device's own voice.",
-        noVoice: "This device has no voice for this language, so answers are only written. See Settings.",
+        talk: "Speak instead of typing", off: "Stop listening", begin: "Start talking", notNow: "Not now",
+        listening: "I'm listening and writing it down. Send it when you are ready",
+        known: "Your browser turns your speech into text. Chrome and Edge send the sound to their makers' servers for that. Life Mentor Agent never receives the sound, only the text.",
         problems: { blocked: "The browser may not use the microphone. Allow it for this page, then press the microphone again.", microphone: "No microphone was found.", network: "The browser could not reach its speech service. You can go on in writing.", quiet: "I have not heard you for a while, so I stopped listening. Press the microphone to go on.", failed: "Listening did not work in this browser. You can go on in writing." }
       },
       meet: "Let's meet", begin: "Start", meetingHelp: "I will prepare first, then we begin.",
@@ -119,7 +118,7 @@ export const STRINGS = {
     colors: { red: "Mercan", orange: "Turuncu", yellow: "Sarı", green: "Yeşil", blue: "Mavi", purple: "Mor", pink: "Pembe", brown: "Kahverengi", cream: "Krem", grey: "Gri", ink: "Lacivert", chestnut: "Kestane", blonde: "Sarışın", ginger: "Kızıl", silver: "Gümüş", light: "Açık", fair: "Çok açık", tan: "Buğday", deep: "Koyu" },
     room: {
       map: "Kitaplıklar", entrance: "Giriş", goLeft: "Sola yürü", goRight: "Sağa yürü", find: "Ara", hello: "Hoş geldin. Etrafa bakalım mı?", unsavedLook: "Görünümümü değiştirdin ama kaydetmedin. Stüdyoda seni bekliyor.",
-      pageBack: "Önceki sayfa", pageOn: "Sonraki sayfa", pages: (which, all) => `Sayfa ${which} / ${all}`, about: "Bu kitap hakkında", settings: "Ayarlar", languageName: "Dil", sound: "Sesler", soundHelp: "Sayfa çevirince kâğıt hışırdar.", voice: "Yoldaşının sesi", voiceHelp: "Sesli konuşurken cevapları okur.", voiceTry: "Dinle", voiceSample: "İyi akşamlar. Günün nasıl geçti?", voiceOnline: "internet üzerinden", voiceOnlineHelp: "\"İnternet üzerinden\" yazan ses, cevapları kendi şirketinin sunucularına gönderir.", voiceNone: "Bu cihazda Türkçe ses yok. Sistemin konuşma ayarlarından ekle, sonra tarayıcıyı yeniden başlat.", soundOn: "Açık", soundOff: "Kapalı", session: "Bu tarayıcı",
+      pageBack: "Önceki sayfa", pageOn: "Sonraki sayfa", pages: (which, all) => `Sayfa ${which} / ${all}`, about: "Bu kitap hakkında", settings: "Ayarlar", languageName: "Dil", sound: "Sesler", soundHelp: "Sayfa çevirince kâğıt hışırdar.", soundOn: "Açık", soundOff: "Kapalı", session: "Bu tarayıcı",
       title: "Kütüphane", studio: "Karakter", changes: "Değişiklikler", search: "Kütüphanede ara", searching: "Aranıyor", nothing: "Bundan bahseden kitap yok.", top: (n) => `En uygun ${n} kitap`, results: (n) => `${n} kitap`,
       vault: "Vault", arrivals: "Son gelenler", unsorted: "Rafsız", empty: "Henüz kitap yok. Yoldaşınla konuştukça burada belirecekler.",
       dress: "Yoldaşının henüz adı yok.", dressLink: "Giydir ve ad ver", offline: "Bağlantı koptu. Tekrar deneniyor.",
@@ -169,10 +168,9 @@ export const STRINGS = {
       open: "Konuşalım", chat: "Sohbet", chatHelp: "Notlarını sor, sesli düşün ya da neler olduğunu anlat. Yoldaşın kütüphaneyi okur ve saklamaya değer olanı yazar.",
       onboarding: "Tanışma", onboardingHelp: "Sana günlerini, hedeflerini ve projelerini soracağım; her seferinde birkaç soru. 15-30 dakika sürer. İstediğin yerde bırakıp başka bir gün devam edebilirsin.", onboardingPhrase: "Life Mentor kütüphanemi aç ve benimle tanış. Vault'umu benimle birlikte kur.", chatPhrase: "Life Mentor kütüphanemi aç, biraz konuşalım.",
       voice: {
-        talk: "Sesli konuş", read: "Cevapları sesli oku", off: "Sesi kapat", start: "Sesli başla", startRead: "Sesli okuyarak başla", begin: "Konuşmaya başla", notNow: "Şimdi değil", skip: "Gerisini geç",
-        listening: "Seni dinliyorum. Bitirince iki saniye dur", waiting: "Bir saniye", speaking: "Konuşuyor", ready: "Sıra sende: yaz ve gönder",
-        known: "Konuşmanı tarayıcın yazıya çevirir. Chrome ve Edge bunun için sesi kendi şirketlerinin sunucularına gönderir. Life Mentor Agent sesini hiç almaz, yalnızca yazıya dönen hâlini görür. Cevaplar bu cihazın kendi sesiyle okunur.",
-        noVoice: "Bu cihazda bu dil için ses yok, cevaplar yalnızca yazılı gelir. Ayarlar'a bak.",
+        talk: "Konuşarak yaz", off: "Dinlemeyi bitir", begin: "Konuşmaya başla", notNow: "Şimdi değil",
+        listening: "Seni dinliyorum ve yazıyorum. Hazır olunca gönder",
+        known: "Konuşmanı tarayıcın yazıya çevirir. Chrome ve Edge bunun için sesi kendi şirketlerinin sunucularına gönderir. Life Mentor Agent sesini hiç almaz, yalnızca yazıya dönen hâlini görür.",
         problems: { blocked: "Tarayıcının mikrofonu kullanma izni yok. Bu sayfa için izin ver, sonra mikrofona yeniden bas.", microphone: "Mikrofon bulunamadı.", network: "Tarayıcı konuşma servisine ulaşamadı. Yazarak devam edebilirsin.", quiet: "Bir süredir seni duymadım, dinlemeyi bıraktım. Devam etmek için mikrofona bas.", failed: "Dinleme bu tarayıcıda çalışmadı. Yazarak devam edebilirsin." }
       },
       meet: "Tanışalım", begin: "Başla", meetingHelp: "Önce ben hazırlanacağım, sonra başlayacağız.",

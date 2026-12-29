@@ -41,7 +41,7 @@ export function opening(kind: Talk): string {
   return "The user opened a conversation. Greet them in one sentence and ask what is on their mind.";
 }
 
-/** Goes with a message that was said aloud. */
-export const SPOKEN = "[Room: the user is talking aloud and hears your answer read out. Speak as in a conversation: two or three short sentences and one question, without lists, links, or symbols. What they said was written down by a speech recognizer; if a name or number could be a mishearing, check it before you save it.]";
+/** Goes with a message that was dictated. */
+export const SPOKEN = "[Room: the user dictated this message and reads your answer. A speech recognizer wrote it down; if a name or number could be a mishearing, check it before you save it.]";
 
 export const TIDY = "It is time for the daily tidying. Call skill_get with tidy and follow it.";
