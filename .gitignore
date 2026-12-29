@@ -25,3 +25,9 @@ evals/runs/
 # Names from before the project became Life Mentor Agent; they can still hold secrets.
 .lifekernel-data/
 lifekernel.config.json
+
+# Built from the web app: node scripts/build-demo.mjs and demo/film/build.sh.
+demo/dist/
+demo/film/assets/
+demo/film/renders/
+demo/film/.hyperframes/

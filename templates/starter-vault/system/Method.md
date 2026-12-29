@@ -5,6 +5,7 @@ status: "active"
 area: "system"
 privacy: "personal"
 ai_access: "context"
+purposes: ""
 morning_plan_time: ""
 morning_plan_days: ""
 daily_circle_time: ""
@@ -20,11 +21,13 @@ quiet_hours: ""
 
 # Planning method
 
+`purposes` holds what this vault is for: any of `life`, `goals`, `career`, and `learning`.
+
 The user chooses how planning works during onboarding. Agents follow this note instead of imposing a method. Until onboarding is complete, leave this blank and offer the options.
 
 ## Chosen approach
 
-Examples to offer: themed days, time blocks, a short daily top-three, a weekly outcomes list, or a lighter mix. Record the choice and the reason.
+Examples to offer: themed days ([[schedule/Week Themes]]), time blocks, a short daily top-three, a weekly outcomes list, or a lighter mix. Record the choice and the reason.
 
 ## Daily circle
 

@@ -17,6 +17,8 @@ What exists today is the base: a vault, constrained reads and writes, rituals an
 | **6. Install and forget** | One-command install, start at boot, updates, and an optional private GitHub backup | A blank machine can be restored from the backup alone |
 | **7. End-to-end test and launch** | Real user testing, documentation in both languages, demo, contributor guide | Someone installs it without help and completes the first daily |
 
+**Status (2026-12-28):** phases 0 to 6 are done. Phase 7 has its documentation, demo, film, and contributor guide, and a simulated first run from install to the first daily; a real newcomer has not tried it yet. The launch checklist is in the [Turkish version](roadmap.tr.md).
+
 Later: more rooms and outfit packs, voice, chat in Telegram, importing ChatGPT and Claude history, and community plugins.
 
 ## Rules for every phase

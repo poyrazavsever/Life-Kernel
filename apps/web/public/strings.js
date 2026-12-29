@@ -1,0 +1,215 @@
+// Everything the studio says, in both languages.
+export const STRINGS = {
+  en: {
+    goOn: "Back to the library", title: "Companion studio", language: "Türkçe", signOut: "Sign out",
+    signInTitle: "Meet your companion", signInHelp: "Enter the password the installer showed. If this server has its own address, that is the owner secret.", secret: "Password", signIn: "Sign in",
+    steps: { look: "Look", personality: "Personality", purpose: "Purpose" },
+    name: "Name", namePlaceholder: "Give them a name", skin: "Skin", color: "Color", none: "None", shuffle: "Surprise me", reset: "Start over",
+    categories: { hair: "Hair", headwear: "Head", face: "Face", top: "Top", bottom: "Bottom", accessory: "Extra" },
+    sliders: {
+      warmth: ["Warmth", "Calm, a little distant", "Like a close friend"], directness: ["Directness", "Gentle questions", "Plain speech"],
+      humor: ["Humor", "Serious", "Light jokes"], talkativeness: ["Talkativeness", "A sentence or two", "Explains at length"],
+      accountability: ["Follow-up", "Leaves it to you", "Asks about promises"], outlook: ["Outlook", "Practical", "Reflective"]
+    },
+    personalityHelp: "Your companion speaks this way when you plan, close the day, or review the week. It stays out of coding and other work.",
+    purposeHelp: "Choose one or more. This decides the first questions, the first shelves, and what your meetings cover.",
+    purposes: {
+      life: ["Organize my life", "Routines, responsibilities, and a week that holds together"], goals: ["Keep my goals moving", "A few goals that matter, and someone who remembers them"],
+      career: ["Projects and career", "Finish what you start and see the proof"], learning: ["Learning and school", "Courses, exams, and books, at a pace that works"]
+    },
+    save: "Save", saving: "Saving", saved: "Saved", unsaved: "Not saved yet",
+    colors: { red: "Coral", orange: "Orange", yellow: "Yellow", green: "Green", blue: "Blue", purple: "Purple", pink: "Pink", brown: "Brown", cream: "Cream", grey: "Grey", ink: "Ink", chestnut: "Chestnut", blonde: "Blonde", ginger: "Ginger", silver: "Silver", light: "Light", fair: "Fair", tan: "Tan", deep: "Deep" },
+    room: {
+      map: "Bookcases", entrance: "Entrance", goLeft: "Walk left", goRight: "Walk right", find: "Search", hello: "Good to see you. Shall we look around?", unsavedLook: "You changed how I look but did not save it. It waits in the studio.",
+      pageBack: "Previous page", pageOn: "Next page", pages: (which, all) => `Page ${which} of ${all}`, about: "About this book", settings: "Settings", languageName: "Language", sound: "Sounds", soundHelp: "Pages rustle when you turn them.", soundOn: "On", soundOff: "Off", session: "This browser",
+      title: "Library", studio: "Companion", changes: "Changes", search: "Search the library", searching: "Searching", nothing: "No book mentions that.", top: (n) => `The best ${n} books`, results: (n) => `${n} ${n === 1 ? "book" : "books"}`,
+      vault: "Vault", arrivals: "Latest", unsorted: "Unsorted", empty: "No books yet. They appear here as you talk with your companion.",
+      dress: "Your companion has no name yet.", dressLink: "Dress and name it", offline: "Connection lost. Trying again.",
+      shelved: (title) => `I put “${title}” on the shelf.`, updated: (title) => `“${title}” was updated.`, shelvedMany: (n) => `I put ${n} books on the shelf.`,
+      close: "Close", untitled: "Untitled",
+      locked: { restricted: "Agents see this only when you allow it.", none: "Agents can never open this." }, lockedShort: "locked",
+      facts: { type: "Kind", area: "Shelf", status: "Status", created: "Written", updated: "Last changed", source: "Source", lastWrite: "Last agent to write", path: "File" },
+      fromDay: (source, day) => `${source}, ${day}`, you: "You", api: "API connection", unknown: "Unknown", noWriter: "None recorded",
+      linked: "Books that mention this one", history: "Changes to this book", previous: "Previous day", next: "Next day", days: (n) => `${n} ${n === 1 ? "day" : "days"}`, done: "done", open: "not done",
+      changesTitle: "What did they change?", changesHelp: "Everything agents and you wrote through Life Mentor Agent, newest first. Edits you make directly in your files are not listed.", changesOf: (title) => `Changes to “${title}”`, allChanges: "All changes",
+      noChanges: "Nothing has been written yet.", more: "Older changes", noHistory: "This vault keeps no history, so changes cannot be compared or undone. Set \"history\": \"git\" for it in the config and make its folder a Git repository.",
+      kinds: { create: "New book", append: "Added text", update_section: "Rewrote a section", set_frontmatter: "Changed details", undo: "Undone" }, undone: "undone", openBook: "Open the book", noDiff: "The lines of this change were not kept.", added: "added", removed: "removed",
+      undo: "Undo", confirmUndo: "Undo this change?", confirmHelp: "The book goes back to how it was before it. This is recorded too.", cancel: "Keep it", undoing: "Undoing", didUndo: "Undone. The book is back to how it was.", noUndoCreate: "A new book is not deleted. Tell your companion if it should be closed.",
+      today: "Today", yesterday: "Yesterday",
+      meetings: { "morning-plan": ["Morning plan", "Let's plan the day."], "daily-circle": ["Daily circle", "Let's do the circle."], "weekly-review": ["Weekly review", "Let's do the weekly review."], "monthly-review": ["Monthly review", "Let's do the monthly review."], "quarterly-review": ["Quarterly review", "Let's do the quarterly review."] },
+      meetingNow: "It's time", meetingWaiting: "Waiting for you",
+      types: { daily: "Daily", inbox: "Inbox", goal: "Goal", project: "Project", decision: "Decision", session: "Session", course: "Course", book: "Book", idea: "Idea", finance: "Finance", area: "Life area", plan: "Plan", schedule: "Schedule", state: "State", profile: "Profile", method: "Method", companion: "Companion", outcome: "Outcome", resource: "Resource", moc: "Index", note: "Note", "weekly-review": "Weekly review", "monthly-review": "Monthly review", "quarterly-review": "Quarterly review" },
+      areas: { life: "Life", projects: "Projects", learning: "Learning", finance: "Finance", system: "How this works", work: "Work", health: "Health", career: "Career" },
+      statuses: { active: "active", done: "done", archived: "archived", planned: "planned", proposed: "proposed", accepted: "accepted", new: "new", inbox: "inbox", dropped: "dropped", paused: "paused", processed: "processed", superseded: "replaced" }
+    },
+    meet: {
+      checking: "Looking for Claude Code and Codex on this server", here: "Here, in the library", hereHelp: "Your companion answers in this window, with your own subscription.", ready: "Start here", coming: "Coming in", notInstalled: "Not installed on the server. How to install it", notSignedIn: "Not signed in. Run this on the server:", again: "Look again",
+      otherVault: "Your companion talks in the vault it lives in. Choose that vault in Settings, or go on in one of these apps.", elsewhere: "In an app you use", elsewhereHelp: "The first message is written for you; you only send it. The app has to be connected to your library.", opens: "Open", notOpened: "Nothing opened?", copy: "Copy", copied: "Copied"
+    },
+    backup: {
+      title: "Backup", off: "Your notes are only on this machine. A private GitHub repository can keep a copy that brings everything back on a new one. Run this on the server:",
+      on: "Every change is copied within a few minutes.", where: (name) => `Copy: ${name}.`, last: (when) => `Last copied ${when}.`, now: "Copy now", again: "Try again",
+      diverged: (n) => n === 1 ? "The copy has a change that is not here." : `The copy has ${n} changes that are not here.`, clean: "Nothing was overwritten. The changes do not touch the same lines, so they can be brought together.",
+      clash: "Nothing was overwritten. These notes were changed on both sides. Everything else comes together by itself; for these, choose which side to keep. The other stays in the history.",
+      combine: "Bring together", keepHere: "Keep the ones here", keepBackup: "Keep the copy's", stopped: "The copy is not being updated. Your notes here are safe.",
+      problems: {
+        denied: "The repository does not accept the server's key. It may have been removed, or the repository renamed. Run \"life-mentor backup connect\" on the server again.", public: "The repository is public, so nothing more is sent. Make it private on GitHub, then try again.",
+        unrelated: "The repository now holds something else. Connect another one.", too_large: "GitHub refuses files over 100 MB. Move the large file out of the vault.", offline: "The repository cannot be reached right now. It is tried again every few minutes.",
+        busy: "Another Git operation in the vault is not finished.", failed: "Git could not finish."
+      }
+    },
+    links: {
+      tab: "Connections", title: "Your other work", help: "Connect a project, and when an AI session in it ends, a short note arrives here: what was done, what was decided, and the next step. Your companion brings it up in your meetings.",
+      stays: "The note is written on that computer, with your own Claude Code or Codex. Code and keys stay there, and the connection cannot read your library.",
+      connect: "Connect a computer", another: "New code", run: "On that computer, run this in the project's folder:", once: (time) => `It works once, until ${time}.`, copy: "Copy", copied: "Copied",
+      here: "This address only works on this computer. For another one, open the library at its public address.", plainHttp: "This address is not encrypted. Use it only on a network you trust.",
+      none: "No computer is connected yet.", more: "For another project on a connected computer, run this in its folder:", since: (day) => `Connected ${day}`,
+      last: (n, when) => `${n} ${n === 1 ? "session" : "sessions"}, last one ${when}`, waiting: "No session yet", noProjects: "No project is connected.",
+      removeProject: "Remove project", removeDevice: "Remove computer", remove: "Remove", sure: "Remove it?", sureHelp: "It can no longer send notes. The ones already here stay.", keep: "Keep it"
+    },
+    talk: {
+      open: "Let's talk", chat: "Talk", chatHelp: "Ask about your notes, think out loud, or say what happened. Your companion reads the library and writes down what is worth keeping.",
+      onboarding: "Getting to know you", onboardingHelp: "I will ask about your days, goals, and projects, a few questions at a time. It takes 15 to 30 minutes. You can stop whenever you like and carry on another day.", onboardingPhrase: "Open my Life Mentor library and get to know me. Set up my vault with me.", chatPhrase: "Open my Life Mentor library and let's talk.",
+      meet: "Let's meet", begin: "Start", meetingHelp: "I will prepare first, then we begin.",
+      write: "Write to your companion", send: "Send", stop: "Stop", fresh: "New conversation", again: "Try again", opening: "Opening",
+      thinking: "Thinking", reading: "Reading your notes", searching: "Looking through the shelves", writing: "Writing it down",
+      waiting: (n) => `${n} ${n === 1 ? "change waits" : "changes wait"} for your approval`, look: "Look and decide",
+      pendingTitle: "Waiting for your approval", pendingHelp: "Goals, your profile, decisions, and other important notes change only when you say so.", accept: "Accept", decline: "Decline", acceptAll: (n) => `Accept all ${n}`,
+      accepted: (n) => `${n} ${n === 1 ? "change is" : "changes are"} on the shelves.`, declined: "Declined. Nothing was changed.", someFailed: (n) => `${n} could not be applied because the note changed. Decline them, or talk to your companion about them.`,
+      stale: "The same place in this note changed after this was proposed, so it no longer fits.",
+      tidyHelp: "Your companion can sort the inbox, mend links, and refresh the plan between conversations.", tidyNow: "Tidy now", tidying: "Tidying the library.", tidied: (when, what) => `Last tidied ${when}. ${what}`, tidyFailed: (when) => `Tidying on ${when} did not finish.`
+    },
+    errors: {
+      busy: "Your companion is still answering. Wait a moment.", daily_limit: "Today's limit of answers is used up. It starts again tomorrow; you can raise it with \"dailyTurns\" in the config.", no_agent: "No agent is set up for this room.", agent_set: "Another agent is already in the room. Change it on the server with: life-mentor agent set",
+      agent_missing: "The agent's program was not found on the server. Install it there, then run: life-mentor service install", agent_signed_out: "The agent is not signed in on the server. Sign in to it there, then try again.", agent_limit: "Your AI plan's usage limit is reached. Try again later.",
+      agent_timeout: "The answer took too long and was stopped.", agent_unsafe: "The agent had tools it must not have, so it was stopped. Update it on the server.", agent_failed: "The answer did not arrive. Try again; the server's log says why.",
+      wrong_secret: "That secret is not right.", locked: "Too many wrong tries. Try again in 15 minutes.", signed_out: "You were signed out. Sign in again; your changes are still here.",
+      changed: "Your companion was changed somewhere else. Reload the page to see it.", invalid: "The name can contain letters, numbers, spaces, and . ' -", no_companion: "This vault has no companion yet. Run \"life-mentor migrate\" for it and restart the server.",
+      backup_changed: "The copy changed again in the meantime. Look at it once more.", backup_busy: "The notes are being changed right now. Try again in a moment.",
+      no_session_route: "This vault cannot take session notes. Its session route must be writable with the policy \"auto\".",
+      not_undoable: "This change can no longer be undone: the note changed after it.", not_found: "This book is not on the shelf any more.",
+      origin: "Open this page from its own address.", offline: "The server did not answer. Your changes are still here; try again.", failed: "That did not work. Try again."
+    }
+  },
+  tr: {
+    goOn: "Kütüphaneye dön", title: "Karakter stüdyosu", language: "English", signOut: "Çıkış yap",
+    signInTitle: "Yoldaşınla tanış", signInHelp: "Kurulumun sonunda gösterilen parolayı yaz. Sunucunun kendi adresi varsa bu, sahip parolasıdır (owner secret).", secret: "Parola", signIn: "Giriş yap",
+    steps: { look: "Görünüm", personality: "Kişilik", purpose: "Amaç" },
+    name: "Adı", namePlaceholder: "Ona bir ad ver", skin: "Ten", color: "Renk", none: "Yok", shuffle: "Şaşırt beni", reset: "Baştan başla",
+    categories: { hair: "Saç", headwear: "Başlık", face: "Yüz", top: "Üst", bottom: "Alt", accessory: "Aksesuar" },
+    sliders: {
+      warmth: ["Samimiyet", "Sakin, biraz mesafeli", "Yakın arkadaş gibi"], directness: ["Doğrudanlık", "Yumuşak sorular", "Açık sözlü"],
+      humor: ["Mizah", "Ciddi", "Hafif şakalar"], talkativeness: ["Konuşkanlık", "Bir iki cümle", "Uzun uzun anlatır"],
+      accountability: ["Hesap sorma", "Takibi sana bırakır", "Verdiğin sözü sorar"], outlook: ["Bakış açısı", "Pratik", "Düşünsel"]
+    },
+    personalityHelp: "Yoldaşın plan yaparken, günü kapatırken ve haftayı değerlendirirken böyle konuşur. Kod yazarken ve diğer işlerde araya girmez.",
+    purposeHelp: "Bir veya birkaçını seç. İlk soruları, ilk rafları ve toplantılarda konuşulanları bu belirler.",
+    purposes: {
+      life: ["Hayatımı düzenle", "Rutinler, sorumluluklar ve dağılmayan bir hafta"], goals: ["Hedeflerimi canlı tut", "Önemli birkaç hedef ve onları unutmayan biri"],
+      career: ["Projeler ve kariyer", "Başladığını bitir, kanıtını gör"], learning: ["Öğrenme ve okul", "Dersler, sınavlar ve kitaplar, sana uyan hızda"]
+    },
+    save: "Kaydet", saving: "Kaydediliyor", saved: "Kaydedildi", unsaved: "Henüz kaydedilmedi",
+    colors: { red: "Mercan", orange: "Turuncu", yellow: "Sarı", green: "Yeşil", blue: "Mavi", purple: "Mor", pink: "Pembe", brown: "Kahverengi", cream: "Krem", grey: "Gri", ink: "Lacivert", chestnut: "Kestane", blonde: "Sarışın", ginger: "Kızıl", silver: "Gümüş", light: "Açık", fair: "Çok açık", tan: "Buğday", deep: "Koyu" },
+    room: {
+      map: "Kitaplıklar", entrance: "Giriş", goLeft: "Sola yürü", goRight: "Sağa yürü", find: "Ara", hello: "Hoş geldin. Etrafa bakalım mı?", unsavedLook: "Görünümümü değiştirdin ama kaydetmedin. Stüdyoda seni bekliyor.",
+      pageBack: "Önceki sayfa", pageOn: "Sonraki sayfa", pages: (which, all) => `Sayfa ${which} / ${all}`, about: "Bu kitap hakkında", settings: "Ayarlar", languageName: "Dil", sound: "Sesler", soundHelp: "Sayfa çevirince kâğıt hışırdar.", soundOn: "Açık", soundOff: "Kapalı", session: "Bu tarayıcı",
+      title: "Kütüphane", studio: "Karakter", changes: "Değişiklikler", search: "Kütüphanede ara", searching: "Aranıyor", nothing: "Bundan bahseden kitap yok.", top: (n) => `En uygun ${n} kitap`, results: (n) => `${n} kitap`,
+      vault: "Vault", arrivals: "Son gelenler", unsorted: "Rafsız", empty: "Henüz kitap yok. Yoldaşınla konuştukça burada belirecekler.",
+      dress: "Yoldaşının henüz adı yok.", dressLink: "Giydir ve ad ver", offline: "Bağlantı koptu. Tekrar deneniyor.",
+      shelved: (title) => `“${title}” kitabını rafa koydum.`, updated: (title) => `“${title}” güncellendi.`, shelvedMany: (n) => `${n} kitabı rafa koydum.`,
+      close: "Kapat", untitled: "Adsız",
+      locked: { restricted: "Agent'lar bunu yalnızca sen izin verince görür.", none: "Agent'lar bunu hiçbir zaman açamaz." }, lockedShort: "kilitli",
+      facts: { type: "Tür", area: "Raf", status: "Durum", created: "Yazıldı", updated: "Son değişiklik", source: "Kaynak", lastWrite: "Son yazan agent", path: "Dosya" },
+      fromDay: (source, day) => `${source}, ${day}`, you: "Sen", api: "API bağlantısı", unknown: "Bilinmiyor", noWriter: "Kayıt yok",
+      linked: "Bu kitaptan bahsedenler", history: "Bu kitaptaki değişiklikler", previous: "Önceki gün", next: "Sonraki gün", days: (n) => `${n} gün`, done: "yapıldı", open: "yapılmadı",
+      changesTitle: "Neyi değiştirdi?", changesHelp: "Agent'ların ve senin Life Mentor Agent üzerinden yazdığı her şey, en yenisi üstte. Dosyalarında kendi yaptığın düzenlemeler burada görünmez.", changesOf: (title) => `“${title}” kitabındaki değişiklikler`, allChanges: "Tüm değişiklikler",
+      noChanges: "Henüz bir şey yazılmadı.", more: "Daha eski değişiklikler", noHistory: "Bu vault geçmiş tutmuyor; bu yüzden değişiklikler karşılaştırılamıyor ve geri alınamıyor. Ayar dosyasında bu vault için \"history\": \"git\" yaz ve klasörünü Git deposu yap.",
+      kinds: { create: "Yeni kitap", append: "Metin eklendi", update_section: "Bölüm yeniden yazıldı", set_frontmatter: "Bilgiler değişti", undo: "Geri alındı" }, undone: "geri alındı", openBook: "Kitabı aç", noDiff: "Bu değişikliğin satırları saklanmamış.", added: "eklendi", removed: "silindi",
+      undo: "Geri al", confirmUndo: "Bu değişiklik geri alınsın mı?", confirmHelp: "Kitap bu değişiklikten önceki hâline döner. Bu işlem de kayda geçer.", cancel: "Kalsın", undoing: "Geri alınıyor", didUndo: "Geri alındı. Kitap önceki hâline döndü.", noUndoCreate: "Yeni bir kitap silinmez. Kapatılması gerekiyorsa yoldaşına söyle.",
+      today: "Bugün", yesterday: "Dün",
+      meetings: { "morning-plan": ["Sabah planı", "Günü planlayalım."], "daily-circle": ["Günlük değerlendirme", "Günlük değerlendirmeyi yapalım."], "weekly-review": ["Haftalık değerlendirme", "Haftalık değerlendirmeyi yapalım."], "monthly-review": ["Aylık değerlendirme", "Aylık değerlendirmeyi yapalım."], "quarterly-review": ["Üç aylık değerlendirme", "Üç aylık değerlendirmeyi yapalım."] },
+      meetingNow: "Zamanı geldi", meetingWaiting: "Seni bekliyor",
+      types: { daily: "Günlük", inbox: "Gelen kutusu", goal: "Hedef", project: "Proje", decision: "Karar", session: "Oturum", course: "Kurs", book: "Kitap", idea: "Fikir", finance: "Finans", area: "Hayat alanı", plan: "Plan", schedule: "Program", state: "Durum", profile: "Profil", method: "Yöntem", companion: "Yoldaş", outcome: "Sonuç", resource: "Kaynak", moc: "Dizin", note: "Not", "weekly-review": "Haftalık değerlendirme", "monthly-review": "Aylık değerlendirme", "quarterly-review": "Üç aylık değerlendirme" },
+      areas: { life: "Hayat", projects: "Projeler", learning: "Öğrenme", finance: "Finans", system: "Burası nasıl işliyor", work: "İş", health: "Sağlık", career: "Kariyer" },
+      statuses: { active: "aktif", done: "bitti", archived: "arşivde", planned: "planlandı", proposed: "önerildi", accepted: "kabul edildi", new: "yeni", inbox: "gelen kutusunda", dropped: "bırakıldı", paused: "beklemede", processed: "işlendi", superseded: "yerini yenisi aldı" }
+    },
+    meet: {
+      checking: "Sunucuda Claude Code ve Codex aranıyor", here: "Burada, kütüphanede", hereHelp: "Yoldaşın bu pencerede, senin kendi aboneliğinle cevap verir.", ready: "Burada başla", coming: "Geliyor", notInstalled: "Sunucuda kurulu değil. Nasıl kurulur?", notSignedIn: "Giriş yapılmamış. Sunucuda çalıştır:", again: "Tekrar bak",
+      otherVault: "Yoldaşın yaşadığı vault'ta konuşur. Ayarlar'dan o vault'u seç ya da bu uygulamalardan biriyle devam et.", elsewhere: "Kullandığın bir uygulamada", elsewhereHelp: "İlk mesaj senin için yazılır, sana yalnızca göndermek kalır. Uygulamanın kütüphanene bağlı olması gerekir.", opens: "Aç", notOpened: "Bir şey açılmadı mı?", copy: "Kopyala", copied: "Kopyalandı"
+    },
+    backup: {
+      title: "Yedek", off: "Notların yalnızca bu makinede. Özel bir GitHub reposu, yeni bir makinede her şeyi geri getiren bir kopya tutabilir. Sunucuda şunu çalıştır:",
+      on: "Her değişiklik birkaç dakika içinde kopyalanıyor.", where: (name) => `Kopya: ${name}.`, last: (when) => `Son kopya: ${when}.`, now: "Şimdi kopyala", again: "Tekrar dene",
+      diverged: (n) => `Kopyada burada olmayan ${n} değişiklik var.`, clean: "Hiçbir şeyin üzerine yazılmadı. Değişiklikler aynı satırlara dokunmuyor, bu yüzden birleştirilebilir.",
+      clash: "Hiçbir şeyin üzerine yazılmadı. Bu notlar iki tarafta da değişmiş. Geri kalan her şey kendiliğinden birleşir; bunlar için hangi tarafın kalacağını seç. Diğeri geçmişte durur.",
+      combine: "Birleştir", keepHere: "Buradakiler kalsın", keepBackup: "Kopyadakiler kalsın", stopped: "Kopya güncellenmiyor. Buradaki notların güvende.",
+      problems: {
+        denied: "Repo, sunucunun anahtarını kabul etmiyor. Anahtar silinmiş ya da reponun adı değişmiş olabilir. Sunucuda \"life-mentor backup connect\" komutunu yeniden çalıştır.", public: "Repo herkese açık, bu yüzden artık bir şey gönderilmiyor. GitHub'da özel yapıp tekrar dene.",
+        unrelated: "Repoda artık başka bir şey var. Başka bir repo bağla.", too_large: "GitHub 100 MB'tan büyük dosyaları almıyor. Büyük dosyayı vault'tan çıkar.", offline: "Repoya şu anda ulaşılamıyor. Birkaç dakikada bir yeniden deneniyor.",
+        busy: "Vault'ta başka bir Git işlemi yarım kalmış.", failed: "Git işlemi bitiremedi."
+      }
+    },
+    links: {
+      tab: "Bağlantılar", title: "Diğer işlerin", help: "Bir projeyi bağla; oradaki AI oturumu bitince buraya kısa bir not gelsin: ne yapıldı, ne karar verildi, sıradaki adım ne. Yoldaşın bunları toplantılarda hatırlatır.",
+      stays: "Not o bilgisayarda, senin kendi Claude Code ya da Codex'inle yazılır. Kod ve anahtarlar orada kalır; bu bağlantı kütüphaneni okuyamaz.",
+      connect: "Bilgisayar bağla", another: "Yeni kod", run: "O bilgisayarda, projenin klasöründe şunu çalıştır:", once: (time) => `Bir kez çalışır, ${time} saatine kadar geçerli.`, copy: "Kopyala", copied: "Kopyalandı",
+      here: "Bu adres yalnızca bu bilgisayarda çalışır. Başka bir bilgisayar için kütüphaneyi genel adresinden aç.", plainHttp: "Bu adres şifreli değil. Yalnızca güvendiğin bir ağda kullan.",
+      none: "Henüz bağlı bilgisayar yok.", more: "Bağlı bir bilgisayardaki başka bir proje için, onun klasöründe şunu çalıştır:", since: (day) => `Bağlandı: ${day}`,
+      last: (n, when) => `${n} oturum, sonuncusu ${when}`, waiting: "Henüz oturum yok", noProjects: "Bağlı proje yok.",
+      removeProject: "Projeyi kaldır", removeDevice: "Bilgisayarı kaldır", remove: "Kaldır", sure: "Kaldırılsın mı?", sureHelp: "Artık not gönderemez. Buradaki notlar kalır.", keep: "Kalsın"
+    },
+    talk: {
+      open: "Konuşalım", chat: "Sohbet", chatHelp: "Notlarını sor, sesli düşün ya da neler olduğunu anlat. Yoldaşın kütüphaneyi okur ve saklamaya değer olanı yazar.",
+      onboarding: "Tanışma", onboardingHelp: "Sana günlerini, hedeflerini ve projelerini soracağım; her seferinde birkaç soru. 15-30 dakika sürer. İstediğin yerde bırakıp başka bir gün devam edebilirsin.", onboardingPhrase: "Life Mentor kütüphanemi aç ve benimle tanış. Vault'umu benimle birlikte kur.", chatPhrase: "Life Mentor kütüphanemi aç, biraz konuşalım.",
+      meet: "Tanışalım", begin: "Başla", meetingHelp: "Önce ben hazırlanacağım, sonra başlayacağız.",
+      write: "Yoldaşına yaz", send: "Gönder", stop: "Durdur", fresh: "Yeni konuşma", again: "Tekrar dene", opening: "Açılıyor",
+      thinking: "Düşünüyor", reading: "Notlarını okuyor", searching: "Raflara bakıyor", writing: "Yazıyor",
+      waiting: (n) => `${n} değişiklik onayını bekliyor`, look: "Bak ve karar ver",
+      pendingTitle: "Onayını bekleyenler", pendingHelp: "Hedeflerin, profilin, kararların ve diğer önemli notlar yalnızca sen onaylayınca değişir.", accept: "Onayla", decline: "Reddet", acceptAll: (n) => `Hepsini onayla (${n})`,
+      accepted: (n) => `${n} değişiklik rafa kondu.`, declined: "Reddedildi. Hiçbir şey değişmedi.", someFailed: (n) => `${n} değişiklik uygulanamadı, çünkü not bu arada değişmiş. Reddet ya da yoldaşınla konuş.`,
+      stale: "Bu öneriden sonra notun aynı yeri değişmiş; öneri artık uymuyor.",
+      tidyHelp: "Yoldaşın konuşmaların arasında gelen kutusunu ayırabilir, bağlantıları onarabilir ve planı güncelleyebilir.", tidyNow: "Şimdi düzenle", tidying: "Kütüphaneyi düzenliyor.", tidied: (when, what) => `Son düzenleme: ${when}. ${what}`, tidyFailed: (when) => `${when} düzenlemesi tamamlanamadı.`
+    },
+    errors: {
+      busy: "Yoldaşın hâlâ cevap yazıyor. Biraz bekle.", daily_limit: "Bugünkü cevap sınırı doldu. Yarın yeniden başlar; ayar dosyasındaki \"dailyTurns\" ile yükseltebilirsin.", no_agent: "Bu oda için agent kurulmamış.", agent_set: "Odada zaten başka bir agent var. Sunucuda şununla değiştir: life-mentor agent set",
+      agent_missing: "Agent programı sunucuda bulunamadı. Orada kur, sonra şunu çalıştır: life-mentor service install", agent_signed_out: "Agent sunucuda giriş yapmamış. Orada giriş yapıp tekrar dene.", agent_limit: "AI planının kullanım sınırı doldu. Daha sonra tekrar dene.",
+      agent_timeout: "Cevap çok uzun sürdü ve durduruldu.", agent_unsafe: "Agent'ta olmaması gereken araçlar vardı, bu yüzden durduruldu. Sunucuda güncelle.", agent_failed: "Cevap gelmedi. Tekrar dene; nedeni sunucu günlüğünde yazıyor.",
+      wrong_secret: "Bu parola doğru değil.", locked: "Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.", signed_out: "Oturumun kapandı. Tekrar giriş yap; değişikliklerin duruyor.",
+      changed: "Yoldaşın başka bir yerden değiştirildi. Görmek için sayfayı yenile.", invalid: "Adda harf, rakam, boşluk ve . ' - kullanılabilir.", no_companion: "Bu vault'ta henüz yoldaş yok. Vault için \"life-mentor migrate\" komutunu çalıştırıp sunucuyu yeniden başlat.",
+      backup_changed: "Bu arada kopya yine değişti. Bir daha bak.", backup_busy: "Notlar şu anda değişiyor. Biraz sonra tekrar dene.",
+      no_session_route: "Bu vault oturum notu alamıyor. Oturum rotası yazılabilir ve kuralı \"auto\" olmalı.",
+      not_undoable: "Bu değişiklik artık geri alınamıyor: not ondan sonra değişmiş.", not_found: "Bu kitap artık rafta değil.",
+      origin: "Bu sayfayı kendi adresinden aç.", offline: "Sunucu cevap vermedi. Değişikliklerin duruyor; tekrar dene.", failed: "Bu olmadı. Tekrar dene."
+    }
+  }
+};
+
+const LINES = {
+  en: {
+    hello: ["Good evening.", "Hi, good to see you.", "Hey you! I was hoping you'd drop by."],
+    point: ["How did the presentation go today?", "The presentation is still open.", "The presentation is still not done, and it is due Friday."],
+    promise: ["", "", "On Monday you said you would finish it today. What happened?"],
+    detail: "You have three free hours tomorrow, and the last two sections are the longest, so I would start there.",
+    outlook: ["Next step: 30 minutes on the last two slides, tomorrow at 10.", "Shall we find a time for it?", "What would finishing it mean to you this week?"],
+    joke: "The slides won't write themselves. I asked."
+  },
+  tr: {
+    hello: ["İyi akşamlar.", "Merhaba, seni görmek güzel.", "Hey, hoş geldin! Ben de seni bekliyordum."],
+    point: ["Bugün sunum nasıl gitti?", "Sunum hâlâ açık duruyor.", "Sunum hâlâ bitmedi ve cuma günü teslim."],
+    promise: ["", "", "Pazartesi bugün bitireceğini söylemiştin. Ne oldu?"],
+    detail: "Yarın üç saatin boş ve en uzun iki bölüm sona kaldı; ben olsam oradan başlardım.",
+    outlook: ["Sıradaki adım: yarın 10.00'da son iki slayta 30 dakika.", "Ona bir zaman bulalım mı?", "Bunu bitirmek bu hafta senin için ne demek olurdu?"],
+    joke: "Slaytlar kendi kendini yazmıyor. Sordum."
+  }
+};
+
+/** An example of how these settings sound, so a slider can be heard while it moves. */
+export function sampleSpeech(language, settings) {
+  const lines = LINES[language];
+  const level = (slider) => settings[slider] <= 2 ? 0 : settings[slider] >= 4 ? 2 : 1;
+  const parts = [lines.hello[level("warmth")], lines.point[level("directness")], lines.promise[level("accountability")]];
+  if (level("talkativeness") === 2) parts.push(lines.detail);
+  if (level("humor") === 2) parts.push(lines.joke);
+  if (level("talkativeness") > 0 || level("outlook") !== 1) parts.push(lines.outlook[level("outlook")]);
+  return parts.filter(Boolean).join(" ");
+}

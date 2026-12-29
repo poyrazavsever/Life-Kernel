@@ -1,11 +1,13 @@
 # Remote mode for ChatGPT and Claude.ai
 
+*[Türkçe](remote.tr.md)*
+
 ChatGPT and Claude.ai connect to an MCP server over HTTPS and sign in with OAuth. Claude Desktop, Claude Code, and Codex do not need this; use [local stdio](clients.md).
 
 Life Mentor Agent includes a small single-user OAuth 2.1 authorization server. It supports dynamic client registration, PKCE (S256), short-lived access tokens, rotating refresh tokens, and an owner-secret consent page. It is not a multi-user system.
 
 > [!NOTE]
-> The OAuth flow is covered by automated tests that play the client role, including a real MCP client over HTTP. It has not been verified against live ChatGPT or Claude.ai accounts, and those products change their connector screens and requirements. If a connection fails, check the audit log and the server output first, and open an issue with the client's error.
+> The OAuth flow is covered by automated tests that play the client role, including a real MCP client over HTTP. It has been used live with Claude.ai; ChatGPT has not been verified yet. Both products change their connector screens and requirements. If a connection fails, check the audit log and the server output first, and open an issue with the client's error.
 
 ## What you need
 
@@ -91,12 +93,12 @@ After connecting, say "Set up my Life Mentor Agent vault." The agent loads the o
 
 ## Operate
 
-- **Revoke one client:** disconnect the connector in the client. Its tokens stop working when they expire (one hour) and the refresh token is rotated away.
+- **Revoke one client:** disconnect the connector in the client. Many clients revoke their tokens then. If one does not, its access token expires within an hour, but its refresh token works until it has been unused for 30 days; to be certain, revoke everything.
 - **Revoke everything:** delete `oauth.json` from the state directory and restart; then rotate `LIFE_MENTOR_OWNER_SECRET`.
 - **Audit:** `audit.jsonl` records client registration, approvals, denials, failed sign-ins, and every applied write (path, hashes, and size, never note text). It never contains secrets or tokens.
 - **No standalone event stream.** `GET /mcp` answers 405, which the protocol allows for a server that never pushes unrequested messages. Life Mentor Agent never does, and a held-open GET would be cut by a proxy after 100 seconds (Cloudflare's 524). Replies to `POST` requests still stream.
 - **Failed sign-ins:** five wrong owner secrets from one address lock the consent page for 15 minutes.
-- **Back up** the vault and the state directory.
+- **Back up** the vault to a [private repository](backup.md), and the state directory if you want to keep tokens and the audit log.
 - **Reminders:** set `LIFE_MENTOR_SCHEDULER=on` and an ntfy topic or webhook to send ritual reminders from the server, and `LIFE_MENTOR_CALENDAR_TOKEN` for a calendar feed. See [ritual reminders](notifications.md).
 
 ## Security notes

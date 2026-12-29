@@ -13,7 +13,7 @@
           "folder": "sessions",
           "type": "session",
           "status": "active",
-          "area": "system",
+          "area": "projects",
           "policy": "auto",
           "fields": [
             "status"
@@ -87,6 +87,7 @@
           "policy": "review",
           "fields": [
             "status",
+            "area",
             "horizon",
             "target_date"
           ]
@@ -99,6 +100,7 @@
           "policy": "review",
           "fields": [
             "status",
+            "area",
             "due",
             "next_action"
           ]
@@ -142,6 +144,7 @@
           "area": "system",
           "policy": "review",
           "fields": [
+            "purposes",
             "morning_plan_time",
             "morning_plan_days",
             "daily_circle_time",
@@ -174,6 +177,88 @@
           "rollup": true,
           "fields": [
             "status"
+          ]
+        },
+        "companion": {
+          "folder": "companion",
+          "type": "companion",
+          "status": "active",
+          "area": "system",
+          "policy": "review",
+          "fields": [
+            "name",
+            "warmth",
+            "directness",
+            "humor",
+            "talkativeness",
+            "accountability",
+            "outlook",
+            "skin",
+            "hair",
+            "hair_color",
+            "headwear",
+            "headwear_color",
+            "face",
+            "top",
+            "top_color",
+            "bottom",
+            "bottom_color",
+            "accessory",
+            "accessory_color"
+          ]
+        },
+        "course": {
+          "folder": "courses",
+          "type": "course",
+          "status": "active",
+          "area": "learning",
+          "policy": "auto",
+          "fields": [
+            "status",
+            "area",
+            "provider",
+            "due",
+            "next_action"
+          ]
+        },
+        "book": {
+          "folder": "books",
+          "type": "book",
+          "status": "planned",
+          "area": "learning",
+          "policy": "auto",
+          "fields": [
+            "status",
+            "author",
+            "next_action",
+            "finished_on",
+            "rating"
+          ]
+        },
+        "idea": {
+          "folder": "ideas",
+          "type": "idea",
+          "status": "new",
+          "area": "life",
+          "policy": "auto",
+          "fields": [
+            "status",
+            "area"
+          ]
+        },
+        "finance": {
+          "folder": "finances",
+          "type": "finance",
+          "status": "active",
+          "area": "finance",
+          "policy": "review",
+          "aiAccess": "restricted",
+          "fields": [
+            "status",
+            "amount",
+            "currency",
+            "repeats",
+            "next_date"
           ]
         }
       }

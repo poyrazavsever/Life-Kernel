@@ -49,7 +49,7 @@ The token is printed once; only its hash is stored. Writes by that agent appear 
 
 ## Undo a write
 
-Put a vault in a git repository and set `"history": "git"` on it in the config:
+A vault made by `init` in a new folder keeps its history from the start (add `--no-history` if you do not want that). For an older vault, put it in a git repository and set `"history": "git"` on it in the config:
 
 ```bash
 git -C ./vaults/startup init
@@ -57,7 +57,7 @@ git -C ./vaults/startup add .
 git -C ./vaults/startup commit -m "Start"
 ```
 
-Every applied write then becomes a commit that names the request and the client, never the note text. To reverse one:
+Every applied write then becomes a commit that names the request and the client, never the note text. The easiest place to compare and undo changes is **Changes** in the library room (`/room` on your server). From the command line:
 
 ```bash
 npm run cli -- undo <requestId>          # report what would be restored

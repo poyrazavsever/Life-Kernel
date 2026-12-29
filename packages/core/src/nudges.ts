@@ -43,7 +43,7 @@ export const TEXT: Record<Locale, Record<RitualId, Phrases> & { catchUp: string;
     "daily-circle": { title: "Günlük değerlendirme", reminder: "Günü kapatmak için 10-20 dakika.", followUp: "Bu akşam günü kapatmak için hâlâ zaman var; istersen atlayabilirsin.", prompt: "Günlük değerlendirmeyi yapalım." },
     "weekly-review": { title: "Haftalık değerlendirme", reminder: "Haftaya geri bakıp gelecek haftanın taahhütlerini seçme zamanı.", followUp: "Haftalık değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Haftalık değerlendirmeyi yapalım." },
     "monthly-review": { title: "Aylık değerlendirme", reminder: "Ayı hedeflerinle karşılaştırma zamanı.", followUp: "Aylık değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Aylık değerlendirmeyi yapalım." },
-    "quarterly-review": { title: "Çeyreklik değerlendirme", reminder: "Önümüzdeki çeyreğin yönünü gözden geçirme zamanı.", followUp: "Çeyreklik değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Çeyreklik değerlendirmeyi yapalım." },
+    "quarterly-review": { title: "Üç aylık değerlendirme", reminder: "Önümüzdeki çeyreğin yönünü gözden geçirme zamanı.", followUp: "Üç aylık değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Üç aylık değerlendirmeyi yapalım." },
     catchUp: "Dünün değerlendirmesi kaydedilmedi; istersen iki dakikalık bir telafi yapabiliriz.",
     test: { title: "Life Mentor Agent", body: "Deneme bildirimi. Ritüel hatırlatmaları böyle gelecek." },
     labels: { start: "Başla", snooze: "1 saat ertele", skip: "Atla" }
@@ -224,6 +224,9 @@ export async function tick(kernel: LifeMentor, options: { at?: Date; dryRun?: bo
   if (!config?.enabled) return result;
   const vaultId = result.vaultId = notificationsVault(kernel);
   const channels = options.channels ?? config.channels.map((channel) => createChannel(channel, options.deps ?? defaultDeps()));
+  // With an agent in the room, a reminder opens the meeting there. The part after # never reaches a server log.
+  const origin = config.actionBaseUrl ?? (options.deps?.env ?? process.env).LIFE_MENTOR_PUBLIC_URL;
+  const room = kernel.config.agent && origin?.startsWith("https://") ? new URL("/room/", origin).href : undefined;
   if (channels.length === 0) { result.error = "No notification channels are configured."; return result; }
 
   return withFileLock(nudgeLock(kernel), "Another reminder check is running.", async () => {
@@ -261,7 +264,7 @@ export async function tick(kernel: LifeMentor, options: { at?: Date; dryRun?: bo
       }
       for (const channel of targets) {
         const base = nudgeMessage(nudge, config.locale, { ...(channel.config.content === "agenda" && line ? { agendaLine: line } : {}), catchUp });
-        const message = { ...base, actions: base.actions!.map((action) => links[action.action] ? { ...action, url: links[action.action] } : action) };
+        const message = { ...base, ...(room ? { roomUrl: `${room}#/talk/${nudge.ritual}` } : {}), actions: base.actions!.map((action) => links[action.action] ? { ...action, url: links[action.action] } : action) };
         if (dryRun) { outcomes.push({ type: channel.type, ok: true }); continue; }
         try { await channel.send(message); outcomes.push({ type: channel.type, ok: true }); } catch (error: unknown) {
           outcomes.push({ type: channel.type, ok: false, error: error instanceof Error ? error.message : String(error) });
@@ -279,6 +282,13 @@ export async function tick(kernel: LifeMentor, options: { at?: Date; dryRun?: bo
     if (!dryRun) await saveNudgeState(kernel, state, now);
     return result;
   });
+}
+
+/** Tell the owner something that is not a ritual, on every channel. The text never comes from a note. */
+export async function sendNotice(kernel: LifeMentor, title: string, body: string, deps: ChannelDeps = defaultDeps()): Promise<void> {
+  const config = kernel.config.notifications;
+  if (!config?.enabled) return;
+  await Promise.allSettled(config.channels.map((channel) => createChannel(channel, deps).send({ ritual: "notice", kind: "notice", title, body, prompt: "" })));
 }
 
 /** Send a harmless test message to every configured channel, or to one by index. */

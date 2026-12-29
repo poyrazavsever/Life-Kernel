@@ -4,7 +4,9 @@ import { readFrontmatter } from "./frontmatter.js";
 import type { LifeMentor } from "./index.js";
 import { periodKey, periodRange, type Period } from "./periods.js";
 import type { RitualId } from "./rituals.js";
+import { parseCapacity, plannableHours } from "./capacity.js";
 import { readSection } from "./sections.js";
+import { coversDay, tableRows } from "./week.js";
 import { parseTasks, type Task } from "./tasks.js";
 import { addDays, weekday } from "./time.js";
 
@@ -19,7 +21,8 @@ type AgendaTask = Task & { path: string };
 const PLAN = "schedule/Near-Term Plan.md";
 const AVAILABILITY = "schedule/Availability.md";
 const CAPACITY = "schedule/Capacity.md";
-const WEEKDAY_NAMES = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const THEMES = "schedule/Week Themes.md";
+const QUESTIONS = "state/Open Questions.md";
 
 async function note(kernel: Kernel, vaultId: string, path: string) {
   try { return await kernel.readNote(vaultId, path); } catch { return null; }
@@ -79,25 +82,41 @@ export function datesBetween(start: string, end: string): string[] {
 async function commitmentsOn(kernel: Kernel, vaultId: string, date: string) {
   const table = await section(kernel, vaultId, AVAILABILITY, "Fixed commitments");
   if (!table) return [];
-  const day = weekday(date);
-  const matches = (cell: string) => {
-    const value = cell.trim().toLowerCase();
-    if (["daily", "every day", "everyday"].includes(value)) return true;
-    if (value === "weekdays") return day <= 5;
-    if (value === "weekends") return day >= 6;
-    return value.split(/\s*[,/]\s*/).some((token) => token.length >= 3 && WEEKDAY_NAMES[day - 1]!.startsWith(token));
-  };
-  return table.text.split("\n")
-    .filter((line) => line.trim().startsWith("|") && !/^\|\s*:?-{3,}/.test(line.trim()))
-    .map((line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()))
-    .filter((cells) => cells[0] && cells[0].toLowerCase() !== "day" && matches(cells[0]))
+  return tableRows(table.text)
+    .filter((cells) => cells[0] && coversDay(cells[0], weekday(date)))
     .map(([dayCell, time, commitment]) => ({ day: dayCell!, time: time ?? "", commitment: commitment ?? "", source: table.source }));
 }
 
-/** Done tasks with a completion date inside the range, from project and area notes. */
+/** The day's theme from the Week Themes table; null when the user does not plan by themes. */
+async function themeOn(kernel: Kernel, vaultId: string, date: string) {
+  const table = await section(kernel, vaultId, THEMES, "Themes");
+  const row = table && tableRows(table.text).find((cells) => cells[0] && cells[1] && coversDay(cells[0], weekday(date)));
+  return row ? { theme: row[1]!, notes: row[2] ?? "", source: table.source } : null;
+}
+
+/** Stated hours for a day, the buffer to keep free, and what is left to plan. */
+async function capacityOn(kernel: Kernel, vaultId: string, date: string) {
+  const found = await note(kernel, vaultId, CAPACITY);
+  const hours = found && plannableHours(parseCapacity(found.content), weekday(date));
+  return hours ? { ...hours, source: found.path } : null;
+}
+
+/** Questions the user has not answered yet, one per list item. */
+async function openQuestions(kernel: Kernel, vaultId: string): Promise<SourcedText[]> {
+  const found = await section(kernel, vaultId, QUESTIONS, "Waiting for an answer");
+  return (found?.text ?? "").split("\n").filter((line) => /^\s*[-*]\s+\S/.test(line)).map((line) => ({ source: found!.source, text: line.replace(/^\s*[-*]\s+/, "").trim() }));
+}
+
+/** Courses and books in progress. */
+async function learning(kernel: Kernel, vaultId: string) {
+  const notes = (await Promise.all(["course", "book"].map((type) => kernel.listNotes(vaultId, { type, status: "active", limit: 50 })))).flat();
+  return notes.map(({ path, title, frontmatter }) => ({ path, title, type: String(frontmatter.type), next_action: label(frontmatter.next_action) ?? null, due: label(frontmatter.due) ?? null, updated: label(frontmatter.updated) ?? null }));
+}
+
+/** Done tasks with a completion date inside the range, from project, area, and course notes. */
 export async function completedTasks(kernel: Kernel, vaultId: string, start: string, end: string): Promise<AgendaTask[]> {
   const done: AgendaTask[] = [];
-  for (const type of ["project", "area"]) {
+  for (const type of ["project", "area", "course"]) {
     for (const listed of await kernel.listNotes(vaultId, { type, limit: 200 })) {
       const found = await note(kernel, vaultId, listed.path);
       if (!found) continue;
@@ -105,6 +124,23 @@ export async function completedTasks(kernel: Kernel, vaultId: string, start: str
     }
   }
   return done;
+}
+
+const MAX_SESSIONS = 40;
+/**
+ * What was done in work sessions, latest first: the ones other AI tools reported when they ended, and the ones an
+ * agent recorded. `source` names the project, computer, and tool. A report is that tool's own account.
+ */
+async function sessions(kernel: Kernel, vaultId: string, start: string, end: string) {
+  const dated = (await kernel.listNotes(vaultId, { type: "session", updatedAfter: addDays(start, -1), limit: 200 })).map((session) => ({ ...session, date: label(session.frontmatter.source_date) ?? label(session.frontmatter.created) ?? "" }))
+    .filter(({ date }) => date >= start && date <= end).sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path));
+  const brief = (content: string, heading: string) => readSection(content, heading)?.slice(0, 900) || null;
+  const items = [];
+  for (const { path, title, date, frontmatter } of dated.slice(0, MAX_SESSIONS)) {
+    const content = (await note(kernel, vaultId, path))?.content ?? "";
+    items.push({ path, title, date, source: label(frontmatter.source) ?? null, completed: brief(content, "Completed"), decided: brief(content, "Decided"), next: brief(content, "Next action") });
+  }
+  return { count: dated.length, items };
 }
 
 /** Active goals and whether any wikilink in their "Linked projects and areas" section reaches an active project. */
@@ -119,7 +155,7 @@ async function goals(kernel: Kernel, vaultId: string) {
     const found = await note(kernel, vaultId, goal.path);
     const links = [...(readSection(found?.content ?? "", "Linked projects and areas") ?? "").matchAll(/\[\[([^\]|#]+)/g)].map((match) => match[1]!.trim().replace(/\.md$/i, "").toLowerCase());
     result.push({
-      path: goal.path, title: goal.title,
+      path: goal.path, title: goal.title, area: label(goal.frontmatter.area) ?? null,
       horizon: label(goal.frontmatter.horizon) ?? null, target_date: label(goal.frontmatter.target_date) ?? null,
       activeProjects: links.filter((link) => projectKeys.has(link)).length
     });
@@ -163,10 +199,13 @@ export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: Ritua
       return {
         ...common,
         yesterday: { date: yesterday, circle: previous.circle ?? null },
+        yesterdaySessions: await sessions(kernel, vaultId, yesterday, yesterday),
         yesterdayFocus: yesterdayNote ? await section(kernel, vaultId, yesterdayNote, "Tomorrow's focus") : null,
         openLoops: yesterdayNote ? await section(kernel, vaultId, yesterdayNote, "Open loops") : null,
         plannedFocus: await section(kernel, vaultId, PLAN, "Focus for tomorrow"),
-        commitments: await commitmentsOn(kernel, vaultId, date)
+        commitments: await commitmentsOn(kernel, vaultId, date),
+        theme: await themeOn(kernel, vaultId, date),
+        capacity: await capacityOn(kernel, vaultId, date)
       };
     }
     return {
@@ -174,7 +213,9 @@ export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: Ritua
       // A missing circle yesterday is offered as a short catch-up, never as a reproach.
       catchUp: previous.circle ? null : { date: yesterday, noteExists: previous.source !== null },
       planForToday: today ? (readSection(today.content, "Plan for today") || null) : null,
-      thisWeek: await section(kernel, vaultId, PLAN, "This week")
+      sessions: await sessions(kernel, vaultId, date, date),
+      thisWeek: await section(kernel, vaultId, PLAN, "This week"),
+      tomorrow: { theme: await themeOn(kernel, vaultId, addDays(date, 1)), capacity: await capacityOn(kernel, vaultId, addDays(date, 1)) }
     };
   }
 
@@ -194,6 +235,7 @@ export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: Ritua
       overdueTasks: await openTasks(end),
       stalledProjects: (await kernel.listNotes(vaultId, { type: "project", status: "active", updatedBefore: start, limit: 200 })).map((project) => ({ path: project.path, title: project.title, updated: label(project.frontmatter.updated) ?? null })),
       decisions,
+      sessions: await sessions(kernel, vaultId, start, end),
       // Short outcomes other vaults sent here this week, each linking to its detailed record.
       outcomes: (await kernel.listNotes(vaultId, { type: "outcome", limit: 200 })).filter((outcome) => {
         const created = label(outcome.frontmatter.created);
@@ -202,7 +244,9 @@ export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: Ritua
       previousCommitments: previousReview?.exists ? await section(kernel, vaultId, previousReview.path, "Next week's commitments") : null,
       insights: await periodInsights(kernel, vaultId, "week", date, today),
       statedCapacity: await section(kernel, vaultId, CAPACITY, "Stated capacity"),
-      observedCapacity: await section(kernel, vaultId, CAPACITY, "Observed capacity")
+      observedCapacity: await section(kernel, vaultId, CAPACITY, "Observed capacity"),
+      openQuestions: await openQuestions(kernel, vaultId),
+      learning: await learning(kernel, vaultId)
     };
   }
 
@@ -215,7 +259,9 @@ export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: Ritua
     reviewNote: await reviewNote(kernel, vaultId, kind, date),
     stats: stats(days),
     insights: await periodInsights(kernel, vaultId, kind, date, today),
-    goals: await goals(kernel, vaultId)
+    goals: await goals(kernel, vaultId),
+    openQuestions: await openQuestions(kernel, vaultId),
+    learning: await learning(kernel, vaultId)
   };
   if (kind === "month") return { ...base, weeklyReviews: await reviewNotes(kernel, vaultId, "week", dates.filter((_, index) => index % 7 === 0).concat(end)) };
   return {

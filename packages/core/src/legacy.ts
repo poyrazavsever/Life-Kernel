@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 /**
@@ -48,4 +49,12 @@ export function vaultMetaDir(vaultPath: string): string {
 /** Scopes as they are named today; saved tokens and connected apps may still carry `lifekernel:read`. */
 export function currentScopes(scopes: string[]): string[] {
   return [...new Set(scopes.map((scope) => scope.replace(/^lifekernel:/, "life-mentor:")))];
+}
+
+/** The template language of the vault in a folder, or null when the folder holds none. Vaults from before the choice are English. */
+export async function vaultLocale(vault: string): Promise<string | null> {
+  try { return (JSON.parse(await readFile(join(vault, vaultMetaDir(vault), "vault.json"), "utf8")) as { locale?: string }).locale ?? "en"; } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
 }

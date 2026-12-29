@@ -1,4 +1,5 @@
 import { detectEol, frontmatterEnd } from "./frontmatter.js";
+import { otherHeading } from "./headings.js";
 
 interface Heading { index: number; level: number; text: string }
 
@@ -26,7 +27,9 @@ function headings(lines: string[]): Heading[] {
 function locate(lines: string[], heading: string): { target: Heading; end: number } {
   const wanted = heading.replace(/^#+\s*/, "").trim();
   const all = headings(lines);
-  const matches = all.filter((candidate) => candidate.text === wanted);
+  let matches = all.filter((candidate) => candidate.text === wanted);
+  // A vault may use the other template language for the same section.
+  if (matches.length === 0) matches = all.filter((candidate) => candidate.text === otherHeading(wanted));
   if (matches.length === 0) throw new Error(`Section not found: ${wanted}`);
   if (matches.length > 1) throw new Error(`Section heading is ambiguous: ${wanted}`);
   const target = matches[0]!;

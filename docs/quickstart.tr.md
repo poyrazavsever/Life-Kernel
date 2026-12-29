@@ -1,0 +1,204 @@
+# Hızlı başlangıç
+
+*[English](quickstart.md)*
+
+Life Mentor Agent, konuştuğun AI'a okuyup güncelleyebildiği bir hafıza verir: sana ait, Markdown notlardan oluşan bir klasör. Bir kez kurarsın. Sonra her akşam yaklaşık on beş dakika günün nasıl geçtiğini anlatırsın; o günü kaydeder, yarını planlar ve verdiğin kararların izini tutar.
+
+AI'ı nasıl kullandığına göre yolunu seç:
+
+| Kullandığın | Yol | Süre |
+| --- | --- | --- |
+| Claude Desktop, Claude Code, Codex, Cursor, VS Code, Windsurf ya da Gemini CLI | [A. Bilgisayarında](#a-bilgisayarında) | yaklaşık 5 dakika |
+| Tarayıcıda ya da telefonda Claude.ai veya ChatGPT | [B. Uzaktan erişim](#b-uzaktan-erişim) | bir kez, yaklaşık 30 dakika |
+
+İkisi de aynı vault'u, aynı yöntemleri ve aynı ilk konuşmayı kullanır.
+
+## A. Bilgisayarında
+
+[Node.js](https://nodejs.org) 22 ya da üstü ve Git gerekir. Yoldaşınla kütüphanede konuşmak için terminalde [Claude Code](https://code.claude.com/docs) ya da [Codex](https://developers.openai.com/codex/cli) de kurulu olmalı ve kendi aboneliğinle giriş yapmış olmalısın (`claude auth login` ya da `codex login`); masaüstü uygulamaları yetmez. İkisi de yoksa aşağıda bağlayacağın AI uygulamasında konuşursun.
+
+macOS ya da Linux'ta:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh -s -- --lang tr
+```
+
+Windows'ta, PowerShell içinde:
+
+```powershell
+irm https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.ps1 | iex
+```
+
+Birkaç soru sorar; emin olmadığında Enter'a bas. Ev klasöründeki `life-mentor` klasörüne kurar ve sunucuyu başlatır. Sunucu, sen oturum açınca (Linux'ta makine açılınca) ve çökerse kendiliğinden yeniden başlar. Sonunda bir adres ve bir parola gösterir. Adresi aç, yoldaşını giydir, **Kaydet**'e, sonra **Kütüphaneye geç**'e bas. Kurulumu yeniden çalıştırmanın zararı olmaz.
+
+Sonrası için üç komut. Windows'ta `life-mentor` yerine, `life-mentor` klasöründe `npm run cli --` yaz.
+
+```bash
+life-mentor status     # her şey yolunda mı?
+life-mentor update     # en yeni sürümü al; burada çalışmazsa eskisi geri gelir
+life-mentor backup connect
+```
+
+`life-mentor` bulunamazsa kurulumun sonunda yazan satırı çalıştır ve yeni bir terminal aç.
+
+Son komut, notlarının bir kopyasını özel bir GitHub reposunda tutar; bkz. [yedek](backup.tr.md). Node.js'in ya da klasörün yerini değiştirdiysen `life-mentor service install` komutunu yeniden çalıştır. `life-mentor service uninstall` sunucuyu tamamen durdurur.
+
+<details>
+<summary>Elle kurulum, kendiliğinden başlayan sunucu olmadan</summary>
+
+```bash
+git clone https://github.com/poyrazavsever/life-mentor-agent.git
+cd life-mentor-agent
+npm install
+npm run build
+npm run cli -- init ./vaults/personal --lang tr
+npm run cli -- doctor
+```
+
+`init`, başlangıç vault'unu `vaults/personal` içine kopyalar ve yanına bilgisayarının saat dilimiyle `life-mentor.config.json` yazar. `doctor` komutu `"ok": true` demeli. `npm run cli -- setup` bunu daha sonra tam kuruluma çevirir.
+
+</details>
+
+Notların `~/life-mentor/vaults/personal` içinde. [Obsidian](https://obsidian.md) kullanıyorsan bu klasörü vault olarak aç. Herhangi bir Markdown düzenleyicisi de olur.
+
+Yoldaşınla kütüphanede hemen konuşabilirsin: [ilk konuşman](#ilk-konuşman) bölümüne geç. Aynı hafızayı başka bir AI uygulamasında da kullanmak için onu bağla. Bu komut, yapıştıracağın ayarı senin bilgisayarının yollarıyla yazar:
+
+```bash
+life-mentor connect claude-desktop    # ya da claude-code, codex, cursor, vscode, windsurf, gemini-cli
+```
+
+Yazan yönergeyi uygula (Claude Desktop: bloğu ayar dosyasına ekle ve uygulamayı yeniden başlat; Claude Code: yazan `claude mcp add` komutunu çalıştır). Sonra [ilk konuşmana](#ilk-konuşman) geç.
+
+## B. Uzaktan erişim
+
+Claude.ai ve ChatGPT buluttan, HTTPS ile bağlanır. Bu yüzden Life Mentor Agent'a herkese açık bir adresten ulaşılabilmeli ve OAuth ile giriş yapabilmelisin. Bir alan adı gerekir. Kendi bilgisayarından yayınlamanın en kolay yolu [Cloudflare Tunnel](remote.tr.md); küçük bir sunucu da olur. İkisinde de AI'ın kullandığı sürece o makine açık olmalı.
+
+Docker, Node.js 22 ya da üstü ve Git gerekir.
+
+1. **Kodu ve bir vault al.**
+
+   ```bash
+   git clone https://github.com/poyrazavsever/life-mentor-agent.git
+   cd life-mentor-agent
+   npm install && npm run build
+   npm run cli -- init ./vaults/personal --lang tr
+   cp life-mentor.config.docker.example.json life-mentor.config.json
+   ```
+
+   Docker ayarı, vault'u kapsayıcının içinde `/vaults/personal` olarak gösterir ve durumu bir birimde (volume) tutar.
+
+2. **Bir sahip parolası (owner secret) seç.** Bir AI uygulaması bağlarken bir kez yazdığın paroladır; böylece yalnızca sen izin verebilirsin. Uzun ve rastgele olsun:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+   ```
+
+3. **`compose.yaml` yanında `.env` dosyası oluştur** ve adresinle bu parolayı yaz. Dosya Git'e girmesin; zaten yok sayılıyor.
+
+   ```bash
+   LIFE_MENTOR_PUBLIC_URL=https://life-mentor.example.com
+   LIFE_MENTOR_OWNER_SECRET=<2. adımdaki parola>
+   ```
+
+4. **Sunucuyu başlat.** İmaj bu koddan derlenir:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   `0.2.0-beta.0` sonrasında yeni bir sürüm çıkınca `docker compose pull` ve ardından `docker compose up -d` derlemeyi atlar. Linux'ta, yazdığı notları düzenleyebilmek için `.env` dosyasına kullanıcı ve grup numaranı da ekle (`LIFE_MENTOR_UID`, `LIFE_MENTOR_GID`; `id -u` ve `id -g` gösterir).
+
+5. **3. adımdaki adreste yayınla.** [Cloudflare Tunnel](remote.tr.md) ya da HTTPS'i karşılayıp `127.0.0.1:8787` adresine ileten bir ters vekil kullan. Önüne Cloudflare Access koyma; kapı, Life Mentor Agent'ın kendi girişidir.
+
+6. **Bir şey bağlamadan önce denetle:**
+
+   ```bash
+   npm run cli -- check-remote https://life-mentor.example.com
+   ```
+
+   Her satır `PASS` demeli. Geçemeyen satır neyin düzeltileceğini söyler.
+
+7. **AI uygulamanı bağla.**
+   - **Claude.ai:** Settings, Connectors, özel bağlayıcı ekle ve `https://life-mentor.example.com/mcp` yaz.
+   - **ChatGPT:** ayarlarda Apps (Connectors) bölümünü bul, geliştirici modunu aç, aynı adresle ve OAuth girişiyle bir bağlayıcı oluştur. ChatGPT henüz uçtan uca denenmedi; bağlanamazsa gösterdiği hatayla [bir issue aç](https://github.com/poyrazavsever/life-mentor-agent/issues).
+
+   İki üründe de menü adları zaman zaman değişir; "custom connector" ya da "developer mode" ara.
+
+   Tarayıcında Life Mentor Agent'ın izin sayfası açılır. Uygulamanın adına bak, neler yapabileceğini seç (vault'unu güncel tutabilsin diye not yazma izni açık kalsın, hangi vault'ları göreceğini de seç), **sahip parolanı** yaz ve onayla.
+
+Artık [ilk konuşmana](#ilk-konuşman) hazırsın.
+
+## Yoldaşını giydir
+
+Sunucunun bir stüdyosu var: orada yoldaşını giydirir, adını koyar, nasıl konuşacağını ve ne için olduğunu seçersin. Sunucunun adresinde `/studio` sayfasını aç (`https://…/studio`) ve `.env` içindeki sahip parolasıyla giriş yap.
+
+Kendi bilgisayarında `http://localhost:8787/studio` adresini aç ve kurulumun gösterdiği parolayı kullan; bu, `~/life-mentor/.env` içindeki `LIFE_MENTOR_API_TOKEN` değeridir. Elle kurduysan oraya uzun ve rastgele bir değer yaz ve sunucuyu `npm run dev:http` ile başlat.
+
+Bunu atlayıp sonra dönebilirsin. Yoldaşın onsuz da çalışır.
+
+## Kütüphaneyi gez
+
+Aynı adresteki `/room`, yoldaşının kütüphanesidir. Soldan sağa gezdiğin bir odadır: ok tuşlarıyla, fare tekerleğiyle, sürükleyerek ya da alttaki haritayla ilerlersin. Hayatının her alanının bir kitaplığı var, her not bir kitap ve içi doldukça kalınlaşıyor; günlükler ay ay ciltlenir. Kitap, kitap gibi açılır: sayfaları oklarla, ok tuşlarıyla ya da kaydırarak çevirirsin. Her kitabı açıp arayabilir, kimin hangi kaynaktan yazdığını görebilir, kitaplar arasındaki bağlantıları izleyebilirsin. Bir agent bir şey yazınca yoldaşın kitabı gözünün önünde rafa taşır. Bir tabela sıradaki toplantıyı gösterir; başlatmak için tıkla.
+
+**Değişiklikler**, agent'ların yazdıklarını satır satır gösterir ve bir kitaptaki son değişikliği geri alabilir. Dil, sayfa sesi ve çıkış **Ayarlar** içindedir. Notlar burada yalnızca okunur; Obsidian'da ya da başka bir düzenleyicide değiştirirsin. Kilitli kitaplar, agent'ların hiç açamadığı ya da yalnızca senin izninle açabildiği notlardır.
+
+## Yoldaşın kütüphanede cevap versin
+
+Yoldaşın seninle kütüphanede konuşabilir: tanışma, günlük ve haftalık toplantılar ve aradaki her şey. Düşünme işini, kendi aboneliğinle Claude Code ya da Codex yapar.
+
+1. Sunucunun çalıştığı makineye [Claude Code](https://code.claude.com/docs) ya da [Codex](https://developers.openai.com/codex/cli) kur ve aynı kullanıcıyla giriş yap (`claude auth login` ya da `codex login`). Sonra kütüphanede **Tanışalım**'a basıp oradan seçebilir ya da sonraki adımla devam edebilirsin.
+2. Kurulumda zaten seçtiysen yalnızca son satır gerekir. O satır, programı bulabilsin diye sunucuyu da yeniden başlatır:
+
+   ```bash
+   life-mentor agent set claude    # ya da codex; "off" kaldırır
+   life-mentor agent status
+   life-mentor service install
+   ```
+
+   Yeni bir vault için tek adımda: `npm run cli -- init ./vaults/personal --lang tr --agent claude`.
+3. `/room` sayfasını aç ve **Tanışalım**'a bas. İstediğin yerde durup başka bir gün, başka bir cihazda devam edebilirsin.
+
+Yoldaşının kendi başına yapabilecekleri sınırlıdır. Hedefler, profilin, kararlar, projeler ve diğer önemli notlar sen onaylayana kadar **Değişiklikler** altında bekler. Dosyalara ya da kabuğa erişemez, kısıtlı notları açamaz.
+
+Ayarlar config içinde `agent` altındadır: `dailyTurns` (günlük cevap sayısı, varsayılan 80), `tidyTime` (gelen kutusunu ayırıp bağlantıları onardığı saat, varsayılan `05:00`; kapatmak için satırı sil), `model`, `command` (bulunamazsa programın yolu; Windows'ta npm'in kurduğu `.cmd` değil, `.exe` olmalı) ve `vaults`. Abonelik yerine API anahtarıyla ödemek için `LIFE_MENTOR_AGENT_API_KEY` tanımla. Docker imajında iki program da yoktur; istediğini kendin kurarsın, bkz. [kendi sunucunda çalıştırma](self-hosting.tr.md#kapsayıcıda-agent).
+
+## Diğer işlerini getir
+
+Kütüphanede **Bağlantılar** altında **Bilgisayar bağla**'ya bas ve gösterdiği komutu bir projenin klasöründe çalıştır. Bundan sonra oradaki her Claude Code ya da Codex oturumu kütüphaneye kısa bir not bırakır. Ayrıntılar: [diğer oturumlardan hafıza](connections.tr.md).
+
+## İlk konuşman
+
+Kütüphanede **Tanışalım**'a bas. Başka bir AI uygulamasında şunu söyle:
+
+> Life Mentor Agent vault'umu kur.
+
+AI, tanışma yöntemini açar ve seninle görüşür. On beş ila otuz dakika sürer:
+
+- Bir seferde birbiriyle ilgili iki üç soru sorar; dağınık, sesli not gibi cevapları istediğin sırayla ve kendi dilinde kabul eder.
+- Rollerini ve sorumluluklarını, kısa, orta ve uzun vadeli hedeflerini, süren projelerini, ne zaman uygun olduğunu, iyi ve kötü bir günün nasıl geçtiğini ve neyin gizli kalacağını konuşur.
+- Planlama yöntemleri önerir (temalı günler, zaman blokları, günün üç işi ya da en az düzen); seçer ya da karıştırırsın. Hiçbiri dayatılmaz.
+- Bilmediğin ya da söylemek istemediğin şey boş kalır. Tarih ya da sayı uydurmaz.
+- Sonunda bütün haritayı bir kez gösterir, bir onay ister ve sonra hepsini yazar.
+
+Kütüphanede hedeflerin, profilin ve düzenin hakkında yazdıkları seni bekler: **Değişiklikler**'i aç ve **Hepsini onayla**'ya bas. İlk günlük değerlendirmenin tabelası ondan sonra görünür.
+
+## Sonraki her gün
+
+- **Akşam:** kütüphanede **Günlük değerlendirme** tabelasına tıkla ve **Başla**'ya bas. Başka bir AI uygulamasında "Günlük değerlendirmeyi yapalım" de. Yaklaşık on beş dakikada günün nasıl geçtiğini kaydeder, bitirdiklerini işaretler ve yarının odağını belirler.
+- **Sabah (istersen):** "Günümü planla" de.
+- **Haftada bir:** "Haftalık değerlendirmeyi yapalım" de. Haftayı gerçekte gösterdiğin kapasiteyle karşılaştırır ve gelecek haftanın sözlerini belirler.
+- **Her zaman:** "X'e ne zaman ve neden karar verdim?" ya da "Pebble projesi ne durumda?" diye sor. Cevaplar geldikleri notu gösterir.
+
+Life Mentor Agent, kütüphanede de kendiliğinden konuşma başlatmaz: toplantı sen Başla'ya basınca başlar. Seçtiğin saatte dürtülmek istersen [hatırlatmaları](notifications.tr.md) aç.
+
+## Bir şey çalışmazsa
+
+- **Bağlayıcı bağlanamıyor.** `check-remote` çalıştır ve geçemeyen ilk satırı düzelt. En sık nedenler: HTTPS olmayan adres, çalışmayan tünel ve yazdığın adresten farklı bir `LIFE_MENTOR_PUBLIC_URL`.
+- **İzin sayfası parolayı kabul etmiyor.** Bir adresten beş yanlış deneme, 15 dakika kilitler. Parolayı `.env` dosyasından fazladan boşluk olmadan kopyala.
+- **AI kurulum akışını izlemiyor.** Talimatlarına (Claude projesinin talimatları, `CLAUDE.md` ya da `AGENTS.md`) bir satır ekle: "For planning, daily circles, and reviews, use the life-mentor server and call `skill_get` first."
+- **Hiçbir şey yazılmıyor.** Bir rota onayını isteyebilir; AI bir önizleme gösterip sorar. Evet de ya da sormadan neler yapabileceğini önceden söyle (bunu Yöntem notuna kaydeder).
+- **Yazılanları gör.** Her yazma, durum klasöründeki `audit.jsonl` dosyasına kaydedilir (`.life-mentor-data/` ya da Docker'da durum birimi). `init` ile kurulan vault her yazmayı commit olarak da tutar (config içinde `"history": "git"`); değişiklikleri kütüphanede ya da `npm run cli -- undo <requestId>` ile karşılaştırıp geri alabilirsin.
+
+## Sonra nereye?
+
+[Uzaktan erişim](remote.tr.md) · [Hatırlatmalar](notifications.tr.md) · [Kendi sunucunda çalıştırma](self-hosting.tr.md) · İngilizce: [uygulama bağlama](clients.md), [güvenlik modeli](security-model.md), [birden fazla vault](hub.md)

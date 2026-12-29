@@ -1,5 +1,7 @@
 # Quick start
 
+*[Türkçe](quickstart.tr.md)*
+
 Life Mentor Agent gives the AI you already talk to a memory it can read and update: a folder of Markdown notes that you own. Set it up once, then spend about fifteen minutes each evening telling your AI how the day went; it records the day, plans tomorrow, and keeps a trail of what you decided.
 
 Pick the path that fits how you use AI:
@@ -13,7 +15,36 @@ Both use the same vault, the same skills, and the same first conversation.
 
 ## A. On your computer
 
-You need [Node.js](https://nodejs.org) 22 or newer and Git.
+You need [Node.js](https://nodejs.org) 22 or newer and Git. To talk with your companion in the library, you also need [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli) in the terminal, signed in with your own subscription (`claude auth login` or `codex login`); the desktop apps are not enough. Without either, you talk in the AI app you connect below.
+
+On macOS or Linux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.ps1 | iex
+```
+
+It asks a few questions; when you are not sure, press Enter. It installs to `life-mentor` in your home folder, and starts the server. The server starts again by itself whenever you sign in, or on Linux with the machine, and after a crash. At the end it shows an address and a password. Open the address, dress your companion, press **Save**, then **Go to the library**. Running the installer again is safe.
+
+Three commands for later. On Windows, write `npm run cli --` in the `life-mentor` folder instead of `life-mentor`.
+
+```bash
+life-mentor status     # is everything all right?
+life-mentor update     # get the newest version; if it does not work here, the old one comes back
+life-mentor backup connect
+```
+
+If `life-mentor` is not found, run the line the installer printed at the end and open a new terminal.
+
+The last command keeps a copy of your notes in a private GitHub repository; see [backup](backup.md). If you moved Node.js or the folder, run `life-mentor service install` again. `life-mentor service uninstall` stops the server for good.
+
+<details>
+<summary>By hand, without a server that starts by itself</summary>
 
 ```bash
 git clone https://github.com/poyrazavsever/life-mentor-agent.git
@@ -24,14 +55,16 @@ npm run cli -- init ./vaults/personal
 npm run cli -- doctor
 ```
 
-`init` copies a starter vault into `vaults/personal` and writes `life-mentor.config.json` next to it, with your computer's time zone. `doctor` should report `"ok": true`.
+For a Turkish vault add `--lang tr`. `init` copies a starter vault into `vaults/personal` and writes `life-mentor.config.json` next to it, with your computer's time zone. `doctor` should report `"ok": true`. `npm run cli -- setup` turns this into the full install later.
 
-Open `vaults/personal` as a vault in [Obsidian](https://obsidian.md) if you use it. Any Markdown editor works too.
+</details>
 
-Connect your AI client. This prints the exact setting to paste, with the right paths for your machine:
+Your notes are in `~/life-mentor/vaults/personal`. Open that folder as a vault in [Obsidian](https://obsidian.md) if you use it. Any Markdown editor works too.
+
+You can talk to your companion in the library right away: go to [your first conversation](#your-first-conversation). To use the same memory in another AI app too, connect it. This prints the exact setting to paste, with the right paths for your machine:
 
 ```bash
-npm run cli -- connect claude-desktop    # or claude-code, codex, cursor, vscode, windsurf, gemini-cli
+life-mentor connect claude-desktop    # or claude-code, codex, cursor, vscode, windsurf, gemini-cli
 ```
 
 Follow the printed instruction (Claude Desktop: merge the block into its config file and restart the app; Claude Code: run the printed `claude mcp add` command). Then go to [your first conversation](#your-first-conversation).
@@ -95,9 +128,47 @@ You need Docker, Node.js 22 or newer, and Git.
 
 Now you are ready for [your first conversation](#your-first-conversation).
 
+## Dress your companion
+
+The HTTP server has a studio where you dress your companion, give it a name, set how it talks, and choose what it is for. Open `/studio` on your server's address (`https://…/studio`) and sign in with the owner secret from `.env`.
+
+On your own computer, open `http://localhost:8787/studio` and use the password the installer showed; it is `LIFE_MENTOR_API_TOKEN` in `~/life-mentor/.env`. If you installed by hand, put a long random value there and start the server with `npm run dev:http`.
+
+You can skip this and come back later. Your companion works without it.
+
+## Visit the library
+
+`/room` on the same address is your companion's library. It is a room you walk through from left to right, with the arrow keys, the mouse wheel, by dragging, or with the map at the bottom. Each area of your life has a bookcase and each note is a book, thicker the more is written in it; daily notes are bound into one volume a month. A book opens as a book: turn its pages with the arrows, the arrow keys, or a swipe. You can open and search every book, see who wrote it and from which source, and follow links between books. When an agent writes something, your companion carries the book to the shelf while you watch. A sign shows the next meeting; click it to start.
+
+**Changes** lists what agents wrote, line by line, and can undo the latest change to a book. **Settings** holds the language, the page sound, and signing out. Notes are only read here; you edit them in Obsidian or any editor. Books with a lock are notes that agents cannot open, or only with your permission.
+
+## Let your companion answer in the library
+
+Your companion can talk with you in the library itself: the first interview, the daily and weekly meetings, and anything in between. Claude Code or Codex does the thinking, with your own subscription.
+
+1. Install [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli) on the machine that runs the server, and sign in as the same user (`claude auth login` or `codex login`). Then press **Let's meet** in the library and pick it there, or go on with the next step.
+2. If you chose it during the install, only the last line is needed. It also restarts the server, so that the server finds the program:
+
+   ```bash
+   life-mentor agent set claude    # or codex; "off" removes it
+   life-mentor agent status
+   life-mentor service install
+   ```
+
+   For a new vault you can do it in one step: `npm run cli -- init ./vaults/personal --agent claude`.
+3. Open `/room` and press **Let's meet**. You can stop at any point and carry on another day, on another device.
+
+What your companion may do on its own is limited. Goals, your profile, decisions, projects, and other important notes wait under **Changes** until you accept them. It has no access to files or a shell, and it cannot open restricted notes.
+
+The settings live under `agent` in the config: `dailyTurns` (answers a day, 80 by default), `tidyTime` (when it sorts the inbox and mends links, `05:00` by default; remove the line to turn it off), `model`, `command` (the program's path, if it is not found; on Windows it has to be the `.exe`, not the `.cmd` that npm installs), and `vaults`. To pay by API key instead of a subscription, set `LIFE_MENTOR_AGENT_API_KEY`. The Docker image contains neither program; you install the one you want into it, see [self-hosting](self-hosting.md#an-agent-in-the-container).
+
+## Bring in your other work
+
+Under **Connections** in the library, press **Connect a computer** and run the command it shows in a project's folder. From then on, each Claude Code or Codex session there leaves a short note in the library. Details: [memory from your other sessions](connections.md).
+
 ## Your first conversation
 
-Say:
+In the library, press **Let's meet**. In another AI app, say:
 
 > Set up my Life Mentor Agent vault.
 
@@ -109,14 +180,16 @@ The assistant loads the onboarding skill and interviews you. Expect fifteen to t
 - Anything you do not know or do not want to say stays blank. It does not guess dates or numbers.
 - At the end it shows you the whole map once, asks for one approval, and then writes everything.
 
+In the library, what it writes about your goals, profile, and rhythm waits for you: open **Changes** and press **Accept all**. The sign for your first daily circle appears after that.
+
 ## Every day after that
 
-- **Evening:** say "Let's do the circle." In about fifteen minutes it records how the day went, ticks what you finished, and sets tomorrow's focus.
+- **Evening:** in the library, click the **Daily circle** sign and press **Start**. In another AI app, say "Let's do the circle." In about fifteen minutes it records how the day went, ticks what you finished, and sets tomorrow's focus.
 - **Morning (optional):** say "Plan my day."
 - **Once a week:** say "Let's do the weekly review." It checks the week against the capacity you actually showed and sets next week's commitments.
 - **Anytime:** ask "When did I decide X, and why?" or "Where does the Pebble project stand?" Answers cite the note they came from.
 
-Life Mentor Agent never starts a conversation on its own. If you want a nudge at the time you chose, turn on [reminders](notifications.md).
+Life Mentor Agent never starts a conversation on its own, in the library either: a meeting begins when you press Start. If you want a nudge at the time you chose, turn on [reminders](notifications.md).
 
 ## If something does not work
 
@@ -124,7 +197,7 @@ Life Mentor Agent never starts a conversation on its own. If you want a nudge at
 - **The consent page rejects the secret.** Five wrong attempts from one address lock it for 15 minutes. Copy the secret from `.env` without extra spaces.
 - **The assistant does not follow the setup flow.** Add one line to its instructions (a Claude project's instructions, `CLAUDE.md`, or `AGENTS.md`): "For planning, daily circles, and reviews, use the life-mentor server and call `skill_get` first."
 - **Nothing is written.** A route can need your approval; the assistant shows a preview and asks. Say yes, or tell it in advance what it may do without asking (it records that in your Method note).
-- **See what was written.** Every write is recorded in `audit.jsonl` in the state folder (`.life-mentor-data/`, or the state volume under Docker). If the vault is a Git repository and its config sets `"history": "git"`, each write is also a commit, and `npm run cli -- undo <requestId>` reverses one.
+- **See what was written.** Every write is recorded in `audit.jsonl` in the state folder (`.life-mentor-data/`, or the state volume under Docker). A vault made by `init` also keeps each write as a commit (`"history": "git"` in the config), so you can compare and undo changes in the library room or with `npm run cli -- undo <requestId>`.
 
 ## Where to go next
 

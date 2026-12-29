@@ -10,7 +10,7 @@ npm install
 npm run build
 ```
 
-That is all that is required. Your config, vault, tokens, and connected AI apps stay as they are. When you have a moment:
+To let the server start by itself from now on, also run `npm run cli -- setup`; it keeps your config, notes, and password. Otherwise that is all that is required. Your config, vault, tokens, and connected AI apps stay as they are. When you have a moment:
 
 | Old name | New name | What to do |
 | --- | --- | --- |

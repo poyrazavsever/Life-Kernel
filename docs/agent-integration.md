@@ -79,9 +79,9 @@ A route with `period` (`day`, `week`, `month`, or `quarter`) keeps one note per 
 
 | Ritual | Agenda |
 | --- | --- |
-| `morning-plan` | yesterday's focus and open loops, the plan's focus for today, overdue and due tasks, today's fixed commitments from Availability |
-| `daily-circle` | today's "Plan for today", overdue and due tasks, the plan's "This week", and `catchUp` when yesterday has no circle |
-| `weekly-review` | the week's days with energy, focus, and circle fields and their totals; completed and overdue tasks; active projects untouched all week; the week's decisions; last week's commitments; stated and observed capacity |
+| `morning-plan` | yesterday's focus, open loops, and work sessions, the plan's focus for today, overdue and due tasks, today's fixed commitments from Availability |
+| `daily-circle` | today's "Plan for today", today's work sessions, overdue and due tasks, the plan's "This week", and `catchUp` when yesterday has no circle |
+| `weekly-review` | the week's days with energy, focus, and circle fields and their totals; completed and overdue tasks; active projects untouched all week; the week's decisions; work sessions with their project, computer, and tool; last week's commitments; stated and observed capacity |
 | `monthly-review` | totals for the month, active goals with the number of linked active projects, and the month's weekly reviews |
 | `quarterly-review` | totals for the quarter, goals, the quarter's monthly reviews, and active areas |
 

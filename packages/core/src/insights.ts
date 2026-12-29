@@ -4,7 +4,9 @@ import { completedTasks, daily, datesBetween, daySummary, type DaySummary, type 
 import { readFrontmatter } from "./frontmatter.js";
 import { periodKey, periodRange, type Period } from "./periods.js";
 import { parseDays, parseTime } from "./rituals.js";
+import { parseCapacity } from "./capacity.js";
 import { readSection } from "./sections.js";
+import { fold } from "./text.js";
 import { weekday } from "./time.js";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -15,7 +17,7 @@ const REPEAT_DAYS = 3;
 
 const round = (value: number, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits;
 const average = (values: number[]) => values.length ? round(values.reduce((sum, value) => sum + value, 0) / values.length) : null;
-const fold = (value: string) => value.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/ı/g, "i").replace(/\s+/g, " ").trim();
+const foldLine = (value: string) => fold(value).replace(/\s+/g, " ").trim();
 
 export interface RitualConsistency { scheduled: number; done: number; skipped: number; missed: number; doneRate: number | null; missedDates: string[] }
 
@@ -31,14 +33,12 @@ export interface Insights {
   observations: string[];
 }
 
-/** Stated capacity from schedule/Capacity.md: "Focused work hours per weekday: 4" and the weekend line. */
+/** Stated weekday and weekend hours from schedule/Capacity.md. */
 async function statedCapacity(kernel: Kernel, vaultId: string): Promise<Insights["focus"]["stated"]> {
   const note = await kernel.readNote(vaultId, "schedule/Capacity.md").catch(() => null);
-  const section = note && readSection(note.content, "Stated capacity");
-  if (!section) return null;
-  const number = (pattern: RegExp) => { const match = pattern.exec(section); return match ? Number(match[1]) : null; };
-  const stated = { weekday: number(/per weekday:\s*([\d.]+)/i), weekend: number(/per weekend day:\s*([\d.]+)/i), source: note.path };
-  return stated.weekday === null && stated.weekend === null ? null : stated;
+  if (!note) return null;
+  const { weekday, weekend } = parseCapacity(note.content);
+  return weekday === null && weekend === null ? null : { weekday, weekend, source: note.path };
 }
 
 async function firstDailyNote(kernel: Kernel, vaultId: string): Promise<string | null> {
@@ -102,12 +102,12 @@ export async function periodInsights(kernel: Kernel, vaultId: string, kind: Excl
   for (const day of dates) {
     const note = await daily(kernel, vaultId, day);
     if (!note) continue;
-    plans.set(day, fold([readSection(note.content, "Plan for today"), readSection(note.content, "Tomorrow's focus")].filter(Boolean).join("\n")));
+    plans.set(day, foldLine([readSection(note.content, "Plan for today"), readSection(note.content, "Tomorrow's focus")].filter(Boolean).join("\n")));
   }
   const open = await kernel.openTasks({ vaultId, limit: 500 });
   const repeatedlyPlanned = open
     .filter((task) => task.text.length >= 6)
-    .map((task) => ({ text: task.text, path: task.path, plannedOn: [...plans].filter(([, text]) => text.includes(fold(task.text))).map(([day]) => day) }))
+    .map((task) => ({ text: task.text, path: task.path, plannedOn: [...plans].filter(([, text]) => text.includes(foldLine(task.text))).map(([day]) => day) }))
     .filter((task) => task.plannedOn.length >= REPEAT_DAYS);
 
   const insights: Insights = {

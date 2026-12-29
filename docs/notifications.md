@@ -1,5 +1,7 @@
 # Ritual reminders
 
+*[Türkçe](notifications.tr.md)*
+
 Life Mentor Agent can remind you when a ritual is due: the morning plan, the daily circle, and the weekly, monthly, and quarterly reviews. A reminder is one short message with a link that opens your AI client with the ritual's starting phrase. Each occurrence gets one reminder and at most one gentle follow-up. Nothing is sent during quiet hours, while a ritual is snoozed, or while reminders are paused.
 
 Reminders need two things: the rhythm in your vault, and somewhere to deliver the message. If you have no `life-mentor.config.json` yet, run `npm run cli -- init ./vaults/personal` first; it creates the vault and the config.
@@ -87,6 +89,8 @@ Replies are read by every `tick`, so locally a button press takes effect at the 
 
 ### Buttons on ntfy
 
+When an [agent lives in the library](quickstart.md#let-your-companion-answer-in-the-library) and the server has an https address (`actionBaseUrl`, or `LIFE_MENTOR_PUBLIC_URL`), tapping a reminder opens that meeting in the room. You sign in as usual, and the meeting starts when you press Start. A channel with its own `openUrl` keeps it.
+
 In remote mode, set `"actionBaseUrl": "https://<your host>"` under `notifications`. ntfy reminders then carry **Snooze 1h** and **Skip** buttons. Each button is a signed link that works once, expires after a day, and does nothing for an earlier day's reminder. Because the buttons are delivered through your ntfy server, whoever can read your topic can also see the links; the worst they can do is snooze or skip that one reminder, and only once. A self-hosted ntfy server with an access token removes the exposure. The signing key is generated in the state directory, or set `LIFE_MENTOR_ACTION_SECRET` (32+ characters); changing it invalidates every link already sent.
 
 ## 3. Run the check every few minutes
@@ -97,7 +101,7 @@ In remote mode, set `"actionBaseUrl": "https://<your host>"` under `notification
 npm run cli -- tick --dry-run
 ```
 
-**Local mode.** Register the check with your operating system's scheduler (Task Scheduler on Windows, launchd on macOS, a systemd user timer on Linux):
+**Local mode.** If the server runs as a service (the installer sets this up), it sends the reminders itself and you can skip this. Otherwise, register the check with your operating system's scheduler (Task Scheduler on Windows, launchd on macOS, a systemd user timer on Linux):
 
 ```bash
 npm run cli -- schedule install

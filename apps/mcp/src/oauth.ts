@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { Request, Response } from "express";
@@ -8,6 +8,7 @@ import type { AuthorizationParams, OAuthServerProvider } from "@modelcontextprot
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import type { OAuthClientInformationFull, OAuthTokenRevocationRequest, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { currentScopes } from "@life-mentor/core";
+import { AttemptGuard, secretMatches } from "./attempts.js";
 import { ALL_SCOPES, SCOPE_READ, SCOPE_WRITE } from "./scopes.js";
 
 export interface OAuthOptions {
@@ -21,6 +22,8 @@ export interface OAuthOptions {
   accessTtlSeconds?: number;
   refreshTtlSeconds?: number;
   maxClients?: number;
+  /** Shared with the web sign-in, so wrong secrets on either count together. */
+  attempts?: AttemptGuard;
   /** Injectable clock in milliseconds, for tests. */
   now?: () => number;
 }
@@ -36,10 +39,6 @@ const token = (prefix: string) => `${prefix}${randomBytes(32).toString("base64ur
 const trimSlash = (value: string) => value.replace(/\/+$/, "");
 /** A registered client that never completed a sign-in becomes removable after this long. */
 const UNUSED_CLIENT_GRACE_SECONDS = 60 * 60;
-
-function secretMatches(provided: string, expected: string): boolean {
-  return timingSafeEqual(createHash("sha256").update(provided).digest(), createHash("sha256").update(expected).digest());
-}
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
@@ -68,12 +67,13 @@ export class LifeMentorOAuth implements OAuthServerProvider {
   private readonly access = new Map<string, AccessRecord>();
   private readonly codes = new Map<string, CodeRecord>();
   private readonly pending = new Map<string, PendingRecord>();
-  private readonly failures = new Map<string, { count: number; lockedUntil: number }>();
+  private readonly attempts: AttemptGuard;
 
   constructor(private readonly options: OAuthOptions) {
     if (options.ownerSecret.length < 20) throw new Error("LIFE_MENTOR_OWNER_SECRET must contain at least 20 characters.");
     this.resourceUrl = new URL("/mcp", options.publicUrl);
     this.now = options.now ?? Date.now;
+    this.attempts = options.attempts ?? new AttemptGuard(this.now);
     this.accessTtl = options.accessTtlSeconds ?? 3600;
     this.refreshTtl = options.refreshTtlSeconds ?? 60 * 60 * 24 * 30;
     this.maxClients = options.maxClients ?? 100;
@@ -175,19 +175,17 @@ export class LifeMentorOAuth implements OAuthServerProvider {
     }
 
     const ip = req.ip ?? "unknown";
-    const failure = this.failures.get(ip);
-    if (failure && failure.lockedUntil > this.now()) {
+    if (this.attempts.locked(ip)) {
       this.page(res, 429, this.consentHtml(body.request, client, record.params, "Too many failed attempts. Try again later."));
       return;
     }
     if (typeof body.secret !== "string" || !secretMatches(body.secret, this.options.ownerSecret)) {
-      const count = (failure?.count ?? 0) + 1;
-      this.failures.set(ip, { count, lockedUntil: count >= 5 ? this.now() + 15 * 60 * 1000 : 0 });
+      this.attempts.failed(ip);
       await this.audit("oauth_login_failed", { clientId: client.client_id });
       this.page(res, 401, this.consentHtml(body.request, client, record.params, "Wrong secret."));
       return;
     }
-    this.failures.delete(ip);
+    this.attempts.succeeded(ip);
 
     const requested = currentScopes(record.params.scopes ?? []).filter((scope) => ALL_SCOPES.includes(scope));
     const base = requested.length ? requested : [...ALL_SCOPES];

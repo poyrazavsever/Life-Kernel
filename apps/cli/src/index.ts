@@ -1,12 +1,18 @@
 #!/usr/bin/env node
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { basename, dirname, relative, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { homedir, userInfo } from "node:os";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { briefAgenda, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, RITUAL_IDS, sendTestNotification, skipRitual, snoozeRitual, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultMetaDir, type RitualId } from "@life-mentor/core";
+import { AgentSchema, BackupError, backupKey, Backups, defaultStateDir, parseRemote, restoreBackup, type RestoredSettings, briefAgenda, checkAgent, RUNNER_NAMES, RUNNERS, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, SessionLinks, sendTestNotification, setAgent, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultLocale, vaultMetaDir, type RitualId, type Runner } from "@life-mentor/core";
 import { CLIENTS, connectSnippet, isClient } from "./connect.js";
+import { addLayoutRoutes } from "./routes.js";
 import { checkRemote } from "./remote-check.js";
 import { manageSchedule, schedulePlan } from "./schedule.js";
+import { addDeployKey, defaultRepo, ensureRepo, ghReady } from "./github.js";
+import { askHealth, guardedFolder, restartService, serviceInstalled, servicePlan, stableNode, stopWindows, waitForHealth } from "./service.js";
+import { asker, publicOrigin, systemLang, WORDS, writeCommand, writeSecrets, type Lang } from "./setup.js";
+import { exec, update, updatesFor } from "./update.js";
 import { splitVaultArg } from "./vault-arg.js";
 
 const argv = process.argv.slice(2);
@@ -27,11 +33,30 @@ async function main() {
     const id = flag("--id") ?? template;
     if (!/^[a-z0-9][a-z0-9-_]*$/.test(id)) throw new Error("--id must use lowercase letters, digits, - and _.");
     const target = resolve(invocationRoot, positional()[0] ?? `vaults/${template}`);
+    const agent = flag("--agent");
+    if (agent !== undefined && !(RUNNERS as readonly string[]).includes(agent)) throw new Error(`--agent must be ${RUNNERS.join(" or ")}.`);
+    const purposes = (flag("--purpose") ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+    const unknown = purposes.filter((purpose) => !(PURPOSES as readonly string[]).includes(purpose));
+    if (unknown.length > 0) throw new Error(`Unknown purpose ${unknown.join(", ")}. Use any of ${PURPOSES.join(", ")}, separated by commas.`);
+    const existingLocale = await vaultLocale(target);
+    const lang = flag("--lang") ?? existingLocale ?? "en";
+    if (lang !== "en" && lang !== "tr") throw new Error("--lang must be en or tr.");
+    if (template !== "personal" && (lang !== "en" || purposes.length > 0)) throw new Error("--lang tr and --purpose are for the personal template.");
+    if (existingLocale && existingLocale !== lang) throw new Error(`${target} already holds a vault in ${existingLocale}; use another folder for ${lang}.`);
     await mkdir(target, { recursive: true });
+    const fresh = (await readdir(target)).length === 0;
     // A vault from before the rename keeps its own marker folder, so its layout version stays true.
     const skipMeta = vaultMetaDir(target) !== VAULT_META_DIR;
-    await cp(resolve(here, "../../../templates", template === "personal" ? "starter-vault" : `${template}-vault`), target, { recursive: true, errorOnExist: false, force: false, filter: (source) => !(skipMeta && basename(source) === VAULT_META_DIR) });
-    output({ ok: true, target, template, config: await registerVault(target, template, id) });
+    await cp(resolve(here, "../../../templates", template === "personal" ? starterFolder(lang) : `${template}-vault`), target, { recursive: true, errorOnExist: false, force: false, filter: (source) => !(skipMeta && basename(source) === VAULT_META_DIR) });
+    if (purposes.length > 0) {
+      const method = resolve(target, "system/Method.md");
+      await writeFile(method, setFrontmatter(await readFile(method, "utf8"), { purposes }), "utf8");
+    }
+    // A new vault keeps its history, which is what makes "undo" possible. A folder that already held files is left as it was.
+    const history = fresh && !args.includes("--no-history") && await startHistory(target);
+    const config = await registerVault(target, template, id, lang, history);
+    if (agent) await setAgent(configPath, agent as Runner);
+    output({ ok: true, target, template, history, ...(template === "personal" ? { lang, purposes } : {}), ...(agent ? { agent } : {}), config });
     return;
   }
   if (command === "connect") {
@@ -54,9 +79,72 @@ ${content}
     process.exitCode = results.every((result) => result.pass) ? 0 : 1;
     return;
   }
+  if (command === "agent" && args[0] === "set") {
+    if (args[1] !== "off" && !(RUNNERS as readonly string[]).includes(args[1] ?? "")) throw new Error(`Usage: life-mentor agent set <${RUNNERS.join("|")}|off>`);
+    return output({ agent: await setAgent(configPath, args[1] as Runner | "off"), next: args[1] === "off" ? "Restart the server: life-mentor service restart" : `Sign in with "${args[1] === "claude" ? "claude auth login" : "codex login"}" as the user that runs the server, then run "life-mentor service install", which also restarts it. A server you start by hand only needs a restart.` });
+  }
+  if (command === "setup") return setup();
+  if (command === "update") {
+    const result = await update(repo, async () => {
+      const plan = await service();
+      if (!serviceInstalled(plan)) return (await exec(process.execPath, [cliPath, "doctor", "--config", resolve(configPath)], repo)).ok;
+      const since = Date.now();
+      // The new version writes its own service files, so a change to them arrives with the update.
+      const started = await exec(process.execPath, [cliPath, "service", "install", "--config", resolve(configPath)], repo);
+      return started.ok && await waitForHealth(await localAddress(), since);
+    }, (line) => process.stderr.write(`${line}\n`));
+    if (result.rolledBack) process.exitCode = 1;
+    return output(result);
+  }
+  if (command === "backup" && args[0] === "restore") {
+    if (!positional()[1]) throw new Error("Usage: life-mentor backup restore <owner/name or address> [folder]");
+    return output(await restore(positional()[1]!, positional()[2]));
+  }
   await loadEnvBeside(configPath);
   const kernel = new LifeMentor(await loadConfig(configPath));
-  if (command === "doctor") return output(await kernel.doctor());
+  if (command === "doctor") return output({ ...await kernel.doctor(), ...(kernel.config.agent ? { agent: await checkAgent(kernel.config.agent) } : {}) });
+  if (command === "agent" && args[0] === "install") return output(await installAgent(args[1] ?? kernel.config.agent?.runner ?? "", kernel.config.stateDir));
+  if (command === "service") {
+    const action = args[0], plan = await service();
+    if (action !== "install" && action !== "uninstall" && action !== "restart" && action !== "status") throw new Error("Usage: life-mentor service <install|uninstall|restart|status> [--dry-run]");
+    const { stateDir } = kernel.config, address = await localAddress(), dry = args.includes("--dry-run");
+    if (action === "status") return output({ installed: serviceInstalled(plan), ...await askHealth(address), address, log: join(stateDir, "server.log") });
+    if (action === "restart") {
+      if (!serviceInstalled(plan)) throw new Error("The service is not installed. Run life-mentor service install.");
+      const since = Date.now();
+      await restartService(plan, stateDir);
+      const ok = await waitForHealth(address, since);
+      if (!ok) process.exitCode = 1;
+      return output({ action, ok, address });
+    }
+    if (!dry) await mkdir(stateDir, { recursive: true });
+    if (!dry && plan.platform === "win32" && serviceInstalled(plan)) await stopWindows(stateDir);
+    const done = await manageSchedule(action, plan, dry);
+    // The running server sends the reminders, so a separate check would only do the same work twice.
+    const ticks = schedule(stateDir, 5);
+    const replaced = action === "install" && !dry && ticks.files.every((file) => existsSync(file.path));
+    if (replaced) await manageSchedule("uninstall", ticks, false);
+    return output({ ...done, address, ...(replaced ? { replaced: "The separate schedule for reminders was removed; the server sends them now." } : {}) });
+  }
+  if (command === "backup") return output(await backup(kernel));
+  if (command === "status") {
+    const vaultId = notificationsVault(kernel), address = await localAddress();
+    const [server, backups, doctor, agent, updates] = await Promise.all([askHealth(address), new Backups(kernel).status(vaultId), kernel.doctor(), kernel.config.agent ? checkAgent(kernel.config.agent) : null, updatesFor(repo)]);
+    const problems = [
+      ...(server.ok ? [] : [`The server does not answer at ${address}. Its messages are in ${join(kernel.config.stateDir, "server.log")}.`]),
+      ...doctor.checks.filter((check) => !check.ok).map((check) => `The vault ${check.vaultId} is not at ${check.path}.`),
+      ...(agent && !agent.installed ? [`${RUNNER_NAMES[agent.runner]} was not found.`] : agent && !agent.signedIn ? [`${RUNNER_NAMES[agent.runner]} is not signed in.`] : []),
+      ...(backups.connected && backups.problem ? [`Backup: ${backups.problem.message}`] : [])
+    ];
+    if (problems.length > 0) process.exitCode = 1;
+    return output({ ok: problems.length === 0, problems, server: { address, ...server, startsByItself: serviceInstalled(await service()) }, agent, backup: backups, updates: updates?.behind ?? null });
+  }
+  if (command === "agent") {
+    if (args[0] !== "status") throw new Error("Usage: life-mentor agent <status|set <claude|codex|off>>");
+    if (!kernel.config.agent) return output({ agent: null, next: "life-mentor agent set <claude|codex>" });
+    const check = await checkAgent(kernel.config.agent);
+    return output({ agent: RUNNER_NAMES[check.runner], ...check, dailyTurns: kernel.config.agent.dailyTurns, tidyTime: kernel.config.agent.tidyTime ?? null });
+  }
   if (command === "validate") return output(await kernel.validate(args[0]));
   if (command === "vaults") return output(kernel.listVaults());
   if (command === "search") return output(await kernel.search(args.join(" ")));
@@ -79,12 +167,19 @@ ${content}
   }
   if (command === "migrate") {
     if (!args[0]) throw new Error("Usage: life-mentor migrate <vaultId> [--apply]");
-    const starterDir = resolve(here, "../../../templates/starter-vault");
-    return output(await kernel.migrate(args[0], { apply: args.includes("--apply"), starterDir }));
+    const vault = kernel.config.vaults.find((candidate) => candidate.id === args[0]);
+    const starterDir = resolve(here, "../../../templates", starterFolder(vault ? await vaultLocale(vault.path) ?? "en" : "en"));
+    const apply = args.includes("--apply");
+    const report = await kernel.migrate(args[0], { starterDir });
+    // The new notes need routes. They are added once, with the layout, so a route the owner removed later stays removed.
+    const config = vault?.kind === "personal" && report.from < report.to ? await extendRoutes(args[0], apply) : { routes: [], fields: [] };
+    return output({ ...(apply ? await kernel.migrate(args[0], { apply, starterDir }) : report), config });
   }
   if (command === "tick") {
     // Locally there is no long-running listener, so each check also reads Telegram replies.
     const telegram = args.includes("--dry-run") ? null : await pollTelegram(kernel).catch((error: Error) => ({ error: error.message }));
+    // Without a server running, the schedule also keeps the backup going.
+    if (!args.includes("--dry-run")) await new Backups(kernel).syncAll().catch((error: Error) => process.stderr.write(`Backup failed: ${error.message}\n`));
     return output({ ...await tick(kernel, { dryRun: args.includes("--dry-run") }), ...(telegram && !("enabled" in telegram && !telegram.enabled) ? { telegram } : {}) });
   }
   if (command === "capture") return output(await capture(kernel, notificationsVault(kernel), args.join(" "), { source: "cli", context: { client: { name: "life-mentor-cli" } } }));
@@ -131,6 +226,22 @@ ${content}
     }
     throw new Error("Usage: life-mentor token <create <name> [--vaults startup:write,personal:read] [--read-only]|list|revoke <name>>");
   }
+  if (command === "link") {
+    const links = new SessionLinks(kernel);
+    if (args[0] === "list") return output(await links.list());
+    if (args[0] === "code") {
+      const { code, expiresAt } = await links.createCode(flag("--vault") ?? notificationsVault(kernel));
+      const address = process.env.LIFE_MENTOR_PUBLIC_URL ?? `http://127.0.0.1:${process.env.LIFE_MENTOR_PORT ?? "8787"}`;
+      return output({ code, expiresAt, run: linkCommand(address, code), next: "Run this in the project's folder on the computer you want to connect. The server must be running." });
+    }
+    if (args[0] === "remove") {
+      const device = (await links.list()).find(({ name }) => name === args[1]);
+      const project = args[2] === undefined ? undefined : device?.projects.find(({ name }) => name === args[2]);
+      if (!device || (args[2] !== undefined && !project)) throw new Error("No such computer or project. See life-mentor link list.");
+      return output({ removed: await links.remove({ deviceId: device.id, ...(project ? { projectId: project.id } : {}) }) });
+    }
+    throw new Error("Usage: life-mentor link <code [--vault id]|list|remove <device> [project]>");
+  }
   if (command === "telegram") {
     if (args[0] === "setup") return output({ chats: await telegramChats(kernel), next: "Put your chat's id in LIFE_MENTOR_TELEGRAM_CHAT_ID in the .env beside the config." });
     if (args[0] === "poll") return output(await pollTelegram(kernel));
@@ -148,19 +259,193 @@ ${content}
   if (command === "schedule") {
     const action = args[0];
     if (action !== "install" && action !== "uninstall" && action !== "status") throw new Error("Usage: life-mentor schedule <install|uninstall|status> [--every 5] [--dry-run]");
+    if (action === "install" && serviceInstalled(await service())) throw new Error("The server already runs as a service and sends the reminders itself.");
     const every = args.indexOf("--every");
-    const plan = schedulePlan(process.platform, {
-      node: process.execPath, cli: fileURLToPath(import.meta.url), config: resolve(configPath), stateDir: kernel.config.stateDir, home: homedir(),
-      ...(process.getuid ? { uid: process.getuid() } : {})
-    }, every >= 0 ? Number(args[every + 1]) : 5);
+    const plan = schedule(kernel.config.stateDir, every >= 0 ? Number(args[every + 1]) : 5);
     return output(await manageSchedule(action, plan, args.includes("--dry-run")));
   }
   if (command === "preview" || command === "apply") {
     const request = JSON.parse(await readFile(resolve(invocationRoot, args[0] ?? ""), "utf8"));
     return output(command === "preview" ? await kernel.previewWrite(request) : await kernel.applyWrite(request, { client: { name: "life-mentor-cli" } }));
   }
-  process.stderr.write("Usage: life-mentor <init|connect|check-remote|doctor|validate|vaults|search|read|list|tasks|rituals|agenda|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|capture|today|telegram|token|undo|insights|brief> [...args] [--config path]\n");
+  process.stderr.write("Usage: life-mentor <init|connect|check-remote|doctor|validate|vaults|search|read|list|tasks|rituals|agenda|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|setup|service|status|update|backup|capture|today|telegram|token|link|undo|insights|brief|agent> [...args] [--config path]\n");
   process.exitCode = 1;
+}
+
+const repo = resolve(here, "../../..");
+/** The built program, which services and later versions start; `npm run cli` itself runs from the sources. */
+const cliPath = join(repo, "apps/cli/dist/index.js");
+const uid = process.getuid ? { uid: process.getuid() } : {};
+
+const schedule = (stateDir: string, every: number) => schedulePlan(process.platform, { node: stableNode(process.execPath, process.env.PATH ?? ""), cli: cliPath, config: resolve(configPath), stateDir, home: homedir(), ...uid }, every);
+
+async function service() {
+  const { stateDir } = await loadConfig(configPath);
+  // npm puts its own folders in front of the PATH while it runs a script; they are of no use to a service.
+  const path = [...new Set((process.env.PATH ?? "").split(process.platform === "win32" ? ";" : ":"))].filter((folder) => folder && !/node_modules|node-gyp-bin/.test(folder)).join(process.platform === "win32" ? ";" : ":");
+  return servicePlan(process.platform, { node: stableNode(process.execPath, path), server: join(repo, "apps/mcp/dist/http.js"), config: resolve(configPath), stateDir, home: homedir(), path, user: userInfo().username, ...uid });
+}
+
+async function localAddress(): Promise<string> {
+  await loadEnvBeside(configPath);
+  return `http://127.0.0.1:${process.env.LIFE_MENTOR_PORT ?? "8787"}`;
+}
+
+const keyHelp = (address: string, publicKey: string, again: string) => {
+  const { github } = parseRemote(address);
+  return { connected: false, key: publicKey, next: [`Add this key to the repository${github ? ` at https://github.com/${github}/settings/keys/new` : ""} and allow it to write. It opens only that repository.`, `Then run again: ${again}`] };
+};
+
+async function backup(kernel: LifeMentor) {
+  const [action, address] = positional(), vaultId = flag("--vault") ?? notificationsVault(kernel), backups = new Backups(kernel);
+  if (action === "status") return backups.status(vaultId);
+  if (action === "now") return backups.sync(vaultId, { force: true });
+  if (action === "disconnect") return { disconnected: await backups.disconnect(vaultId), next: "The repository and its key on GitHub are still there. Remove them on GitHub if you no longer need them." };
+  if (action === "resolve") {
+    const keep = flag("--keep");
+    if (keep !== "here" && keep !== "backup") throw new Error("Usage: life-mentor backup resolve --keep <here|backup>. It brings both sides together; where both changed the same lines, this side is kept. The other stays in the history.");
+    return backups.resolve(vaultId, keep);
+  }
+  if (action !== "connect") throw new Error("Usage: life-mentor backup <connect [owner/name]|status|now|resolve --keep <here|backup>|restore <owner/name> [folder]|disconnect> [--vault id]");
+  return connectBackup(kernel, vaultId, address);
+}
+
+async function connectBackup(kernel: LifeMentor, vaultId: string, given?: string) {
+  const backups = new Backups(kernel), ready = await ghReady();
+  if (!given && !ready) throw new Error("Sign in to GitHub first (gh auth login, from https://cli.github.com), or make an empty private repository and run: life-mentor backup connect <owner/name>");
+  const address = given ?? await defaultRepo(vaultId), { github } = parseRemote(address);
+  if (github && ready) await ensureRepo(github, true);
+  const publicKey = await backupKey(kernel.config.stateDir, vaultId, address);
+  if (github && ready && publicKey) await addDeployKey(github, publicKey);
+  try { return { repository: github ?? address, ...await backups.connect(vaultId, address) }; } catch (error) {
+    if (!publicKey || !(error instanceof BackupError) || error.code !== "denied") throw error;
+    return keyHelp(address, publicKey, `life-mentor backup connect ${address}`);
+  }
+}
+
+/** Bring a vault and its settings back from a copy, and go on keeping that copy. */
+async function restore(address: string, folder?: string) {
+  const path = resolve(configPath), base = dirname(path);
+  const before = await readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => { if (error.code === "ENOENT") return null; throw error; });
+  const existing = before === null ? null : JSON.parse(before) as ConfigFile;
+  const stateDir = existing ? (await loadConfig(path)).stateDir : resolve(base, defaultStateDir(base));
+  const { github } = parseRemote(address), publicKey = await backupKey(stateDir, "personal", address);
+  if (github && publicKey && await ghReady()) { await ensureRepo(github, false); await addDeployKey(github, publicKey); }
+  const target = resolve(invocationRoot, folder ?? join(base, "vaults/personal"));
+  let restored: Awaited<ReturnType<typeof restoreBackup>>;
+  try { restored = await restoreBackup({ address, target, stateDir }); } catch (error) {
+    if (!publicKey || !(error instanceof BackupError) || error.code !== "denied") throw error;
+    return keyHelp(address, publicKey, `life-mentor backup restore ${address}${folder ? ` ${folder}` : ""}`);
+  }
+  const { settings, commit } = restored;
+  const id = settings?.vault.id ?? "personal";
+  const same = existing?.vaults.find((vault) => vault.id === id);
+  if (same && resolve(base, same.path) !== target) return { restored: target, commit, connected: false, next: [`${path} already has a vault called ${id} somewhere else. The notes are restored; change the config by hand to use them.`] };
+  if (!same) {
+    if (settings) await writeRestored(path, before, existing, settings, target);
+    else await registerVault(target, "personal", id, await vaultLocale(target) ?? "en", true);
+  }
+  const kernel = new LifeMentor(await loadConfig(path));
+  return { restored: target, commit, config: path, ...await new Backups(kernel).connect(id, address), next: ["Secrets are never in a backup: apps and computers that were connected have to be connected again."] };
+}
+
+async function writeRestored(path: string, before: string | null, existing: ConfigFile | null, settings: RestoredSettings, target: string) {
+  const entry = { ...settings.vault, path: `./${relative(dirname(path), target).replaceAll("\\", "/")}` };
+  const { timezone, notifications, agent } = settings;
+  const config = existing ? { ...existing, vaults: [...existing.vaults, entry] } : { version: 1, stateDir: "./.life-mentor-data", ...(timezone ? { timezone } : {}), vaults: [entry], ...(notifications ? { notifications } : {}), ...(agent ? { agent } : {}) };
+  await writeFile(path, `${JSON.stringify(config, null, 2)}\n`, "utf8");
+  // The settings came from outside, so they have to pass the same check as any config.
+  try { await loadConfig(path); } catch (error) {
+    if (before === null) await rm(path, { force: true }); else await writeFile(path, before, "utf8");
+    throw new Error(`The notes are restored in ${target}, but the settings in the backup are not valid: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
+const AGENT_PACKAGES = { claude: "@anthropic-ai/claude-code", codex: "@openai/codex" } as const;
+/** Install the owner's choice from npm into the state directory. For the Docker image, which ships neither program. */
+async function installAgent(runner: string, stateDir: string) {
+  if (runner !== "claude" && runner !== "codex") throw new Error(`Usage: life-mentor agent install <${RUNNERS.join("|")}>`);
+  const prefix = join(stateDir, "tools");
+  await mkdir(prefix, { recursive: true });
+  if (process.env.HOME) await mkdir(process.env.HOME, { recursive: true });
+  const name = AGENT_PACKAGES[runner];
+  const done = await exec("npm", ["install", "--global", "--prefix", prefix, "--no-audit", "--no-fund", `${name}@latest`], stateDir);
+  if (!done.ok) throw new Error(`npm could not install ${name}: ${done.out.split("\n").slice(-5).join("\n")}`);
+  const command = join(prefix, process.platform === "win32" ? `${runner}.cmd` : `bin/${runner}`);
+  const version = await exec(command, ["--version"], stateDir);
+  if (!version.ok) throw new Error(`${name} was installed but does not start: ${version.out.split("\n").at(-1)}`);
+  return { installed: name, version: version.out, command, next: `Sign in with: ${runner === "claude" ? "claude auth login" : "codex login --device-auth"}` };
+}
+
+/** Everything from a fresh checkout to a running library. Safe to run again: what is there already is kept. */
+async function setup() {
+  const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY) && !args.includes("--yes");
+  const questions = asker(interactive), say = (line = "") => process.stdout.write(`${line}\n`);
+  const self = async (...rest: string[]) => {
+    const ran = await exec(process.execPath, [cliPath, ...rest, "--config", resolve(configPath)], repo);
+    if (!ran.ok) throw new Error(ran.out.split("\n").at(-1));
+    return JSON.parse(ran.out) as Record<string, unknown>;
+  };
+  try {
+    const path = resolve(configPath), base = dirname(path), exists = existsSync(path);
+    const vaultPath = resolve(invocationRoot, positional()[0] ?? join(base, "vaults/personal"));
+    const lang = (flag("--lang") ?? (exists ? await vaultLocale(vaultPath) : null) ?? await questions.ask(WORDS.en.lang, systemLang(), (answer) => answer === "en" || answer === "tr")) as Lang;
+    if (lang !== "en" && lang !== "tr") throw new Error("--lang must be en or tr.");
+    const words = WORDS[lang];
+    const guarded = process.platform === "darwin" ? guardedFolder(repo, homedir()) ?? guardedFolder(vaultPath, homedir()) : undefined;
+    if (guarded && !args.includes("--no-service")) throw new Error(words.guarded(guarded));
+
+    const from = exists ? "" : flag("--restore") ?? await questions.ask(words.restore, "", (answer) => { try { return !answer || Boolean(parseRemote(answer)); } catch (error) { say((error as Error).message); return false; } });
+    const asked = flag("--url") ?? (exists ? "" : await questions.ask(words.url, "", (answer) => { const ok = !answer || publicOrigin(answer) !== null; if (!ok) say(words.badUrl); return ok; }));
+    const url = asked ? publicOrigin(asked) : undefined;
+    if (url === null) throw new Error(words.badUrl);
+
+    let agent = flag("--agent");
+    if (agent !== undefined && !["claude", "codex", "none"].includes(agent)) throw new Error("--agent must be claude, codex, or none.");
+    if (!agent && !exists && !from) {
+      const found = (await Promise.all(RUNNERS.map(async (runner) => (await checkAgent(AgentSchema.parse({ runner }))).installed ? runner : ""))).filter(Boolean);
+      agent = await questions.ask(words.agent(found.join(", ")), found[0] ?? "none", (answer) => ["claude", "codex", "none"].includes(answer));
+    }
+
+    say(`\n${words.vault}`);
+    if (from) {
+      const back = await self("backup", "restore", from, vaultPath);
+      if (!back.restored) { const { github } = parseRemote(from); say(words.key(github ? `, https://github.com/${github}/settings/keys/new` : "")); say(`\n${String(back.key)}`); process.exitCode = 1; return; }
+      if (agent) await self("agent", "set", agent === "none" ? "off" : agent);
+    } else if (!exists) await self("init", vaultPath, "--lang", lang, ...(flag("--purpose") ? ["--purpose", flag("--purpose")!] : []), ...(agent && agent !== "none" ? ["--agent", agent] : []));
+    else if (agent) await self("agent", "set", agent === "none" ? "off" : agent);
+
+    const envFile = join(base, ".env"), secrets = await writeSecrets(envFile, { ...(url ? { url } : {}), ...(flag("--port") ? { port: flag("--port")! } : {}) });
+    const missing = await writeCommand(stableNode(process.execPath, process.env.PATH ?? ""), cliPath, path);
+    const address = await localAddress(), { stateDir, agent: chosen } = await loadConfig(path);
+
+    let running = false;
+    if (args.includes("--no-service")) say(words.noService);
+    else {
+      say(words.service);
+      const since = Date.now();
+      try { await self("service", "install"); running = await waitForHealth(address, since); say(running ? words.up : words.down(join(stateDir, "server.log"))); } catch (error) { say((error as Error).message); say(words.noService); }
+      if (!running) process.exitCode = 1;
+    }
+
+    const kernel = new LifeMentor(await loadConfig(path)), vaultId = notificationsVault(kernel);
+    let backedUp = (await new Backups(kernel).status(vaultId)).connected;
+    if (!backedUp && (args.includes("--backup") || (interactive && await ghReady() && /^[yeYE]/.test(await questions.ask(words.backup, lang === "tr" ? "h" : "n"))))) {
+      try { const made = await connectBackup(kernel, vaultId); backedUp = made.connected && !("problem" in made && made.problem); say(backedUp ? words.backupOn : words.backupOff("life-mentor backup connect")); } catch (error) { say(words.backupOff((error as Error).message)); }
+    }
+
+    const shown = process.env.LIFE_MENTOR_PUBLIC_URL ?? address.replace("127.0.0.1", "localhost"), name = process.platform === "win32" ? "npm run cli --" : "life-mentor";
+    say(`\n${words.open}: ${shown}/studio`);
+    // Shown once, in the owner's own terminal. A log of an unattended install only learns where it is.
+    say(`${words.password}: ${secrets.made && process.stdout.isTTY ? secrets.secret : words.kept(envFile)}`);
+    if (process.env.LIFE_MENTOR_PUBLIC_URL) say(words.tunnel);
+    if (chosen) {
+      const found = await checkAgent(chosen), signIn = chosen.runner === "claude" ? "claude auth login" : "codex login";
+      if (!found.installed) say(words.install(RUNNER_NAMES[chosen.runner], signIn)); else if (!found.signedIn) say(words.signIn(signIn));
+    }
+    say(`\n${words.later}\n  ${name} status          ${words.status}\n  ${name} update          ${words.update}${backedUp ? "" : `\n  ${name} backup connect  ${words.backupLater}`}`);
+    if (missing) say(`\n${words.path(missing)}`);
+  } finally { questions.close(); }
 }
 
 const TEMPLATES = ["personal", "startup", "work"] as const;
@@ -174,7 +459,7 @@ function flag(name: string): string | undefined {
 
 /** Arguments that are neither flags nor flag values. */
 function positional(): string[] {
-  return args.filter((arg, index) => !arg.startsWith("--") && !(index > 0 && args[index - 1]!.startsWith("--") && ["--template", "--id", "--every", "--config", "--vaults", "--vault"].includes(args[index - 1]!)));
+  return args.filter((arg, index) => !arg.startsWith("--") && !(index > 0 && args[index - 1]!.startsWith("--") && ["--template", "--id", "--every", "--config", "--vaults", "--vault", "--lang", "--purpose", "--agent", "--url", "--port", "--restore", "--keep"].includes(args[index - 1]!)));
 }
 
 type ConfigFile = { timezone?: string; vaults: Array<{ id: string; kind: string; path: string; mode: string; routes: Record<string, unknown> }> } & Record<string, unknown>;
@@ -183,17 +468,17 @@ type ConfigFile = { timezone?: string; vaults: Array<{ id: string; kind: string;
  * Add the new vault to the config, or write a config if none exists (from the example for a personal
  * vault). An existing vault with the same ID or path is left alone. Returns what happened.
  */
-async function registerVault(vault: string, template: Template, id: string) {
+async function registerVault(vault: string, template: Template, id: string, lang: string, history: boolean) {
   const path = resolve(configPath);
   const example = JSON.parse(await readFile(resolve(here, "../../../life-mentor.config.example.json"), "utf8")) as ConfigFile;
   const routes = template === "personal" ? example.vaults[0]!.routes : JSON.parse(await readFile(resolve(vault, vaultMetaDir(vault), "routes.json"), "utf8")) as Record<string, unknown>;
-  const entry = { id, kind: template, path: `./${relative(dirname(path), vault).replaceAll("\\", "/")}`, mode: "read-write", routes };
+  const entry = { id, kind: template, path: `./${relative(dirname(path), vault).replaceAll("\\", "/")}`, mode: "read-write", ...(history ? { history: "git" } : {}), routes };
   let existing: ConfigFile | null = null;
   try { existing = JSON.parse(await readFile(path, "utf8")) as ConfigFile; } catch (error: unknown) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
   if (!existing) {
-    const fresh = template === "personal" ? { ...example, vaults: [entry] } : { version: 1, stateDir: "./.life-mentor-data", vaults: [entry] };
+    const fresh = template === "personal" ? { ...example, vaults: [entry], notifications: { ...example.notifications as object, locale: lang } } : { version: 1, stateDir: "./.life-mentor-data", vaults: [entry] };
     await writeFile(path, `${JSON.stringify({ ...fresh, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
     return { path, created: true, added: id };
   }
@@ -203,6 +488,26 @@ async function registerVault(vault: string, template: Template, id: string) {
   await writeFile(path, `${JSON.stringify(existing, null, 2)}\n`, "utf8");
   return { path, created: false, added: id };
 }
+
+const starterFolder = (lang: string) => lang === "tr" ? "starter-vault-tr" : "starter-vault";
+
+/** Add the routes and writable fields that layout 4 needs to a personal vault in the config. */
+async function extendRoutes(id: string, apply: boolean) {
+  const path = resolve(configPath);
+  const config = JSON.parse(await readFile(path, "utf8")) as ConfigFile;
+  const example = JSON.parse(await readFile(resolve(here, "../../../life-mentor.config.example.json"), "utf8")) as ConfigFile;
+  const added = addLayoutRoutes(config.vaults.find((vault) => vault.id === id)!, example.vaults[0]!.routes);
+  if (apply && added.routes.length + added.fields.length > 0) {
+    await writeFile(path, `${JSON.stringify(config, null, 2)}\n`, "utf8").catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "EROFS" && error.code !== "EACCES" && error.code !== "EPERM") throw error;
+      throw new Error(`${path} cannot be changed from here, and nothing was migrated. Copy these from life-mentor.config.example.json into the vault's routes, then run migrate again: ${[...added.routes, ...added.fields].join(", ")}.`, { cause: error });
+    });
+  }
+  return added;
+}
+
+/** The one command that connects a computer: it runs the server's own link program. */
+const linkCommand = (address: string, code: string) => `curl -fsSL ${new URL("/link.mjs", address).href} | node --input-type=module - connect --server ${new URL(address).origin} --code ${code}`;
 
 function ritualArg(value: string | undefined): RitualId {
   if (!value || !(RITUAL_IDS as readonly string[]).includes(value)) throw new Error(`Name a ritual: ${RITUAL_IDS.join(", ")}.`);

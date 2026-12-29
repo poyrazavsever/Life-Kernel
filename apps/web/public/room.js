@@ -1,0 +1,668 @@
+// The library room: a world to walk in, with everything else opening as a window over it.
+import { compose, normalizeLook, paint } from "./companion.js";
+import { bind, breakable, colorOf, follow, light, news, nextMeeting, shelve, sizeOf, spread } from "./library.js";
+import { showBackup } from "./backup.js";
+import { createBook } from "./book.js";
+import { createCompany } from "./company.js";
+import { createLinks } from "./links.js";
+import { parseMarkdown, plain } from "./markdown.js";
+import { showMeet } from "./meet.js";
+import { COVERS, PATTERNS, spine as drawSpine, WINDOW, windowView } from "./scenery.js";
+import { button, call, door as signInDoor, el, explain, icon, language, setLanguage, text } from "./shared.js";
+import { bookMoves, pageTurn, setSound, soundOn } from "./sound.js";
+import { openStudio, unsaved } from "./studio.js";
+import { createTalk, TALKS } from "./talk.js";
+import { createWorld } from "./world.js";
+
+/** How often the room looks for new books. */
+const REFRESH_MS = 10_000;
+/** The server answers a search with at most this many books. */
+const MOST_HITS = 40;
+const app = document.getElementById("app");
+const state = { catalog: null, vault: undefined, vaults: [], version: "", books: [], areas: {}, companion: null, now: "", rituals: [], query: "", arrivals: [], fresh: new Set(), base: "#/", ready: false, agent: null, interview: false };
+let world = null;
+const queue = [];
+const words = () => text().room;
+const locale = () => language() === "tr" ? "tr-TR" : "en-GB";
+
+// ---- names and dates ----
+
+const kindName = (type) => words().types[type] ?? (type ? type[0].toLocaleUpperCase(locale()) + type.slice(1).replaceAll("-", " ") : words().types.note);
+const areaName = (area) => state.areas[area] ?? words().areas[area] ?? (area ? area[0].toLocaleUpperCase(locale()) + area.slice(1).replaceAll("-", " ") : words().unsorted);
+const statusName = (status) => words().statuses[status] ?? status;
+const titleOf = (book) => /^\d{4}-\d{2}-\d{2}$/.test(book.title) ? day(book.title) : book.title || words().untitled;
+const local = (date) => new Date(`${date}T12:00:00`);
+function day(date, options = { day: "numeric", month: "long", year: "numeric" }) {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(date)) return date;
+  return local(date.slice(0, 10)).toLocaleDateString(locale(), options);
+}
+const moment = (at) => new Date(at).toLocaleString(locale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+function monthName(month) {
+  const name = local(`${month}-01`).toLocaleDateString(locale(), { month: "long", year: "numeric" });
+  return name[0].toLocaleUpperCase(locale()) + name.slice(1);
+}
+function writerName(by) {
+  if (!by || by === "web-studio") return words().you;
+  if (by === "static-token") return words().api;
+  // A connected computer: "link:<computer>/<project>". Neither name can contain a slash.
+  if (by.startsWith("link:")) return by.slice(5).split("/").reverse().join(", ");
+  return by.replace(/^token:/, "");
+}
+
+// ---- addresses: the part after # stays in the browser, so no note name reaches a server log ----
+
+const noteLink = (path) => `#/note/${encodeURIComponent(path)}`;
+const talkLink = (kind) => `#/talk/${kind}`;
+const meetLink = (kind) => `#/meet/${kind}`;
+const volumeLink = (key) => `#/volume/${encodeURIComponent(key)}`;
+const changesLink = (path) => path ? `#/changes/${encodeURIComponent(path)}` : "#/changes";
+function address() {
+  const [, view = "", rest = ""] = location.hash.split("/");
+  try { return { view, key: decodeURIComponent(rest) }; } catch { return { view: "", key: "" }; }
+}
+
+// ---- books ----
+
+/** The link of one book: its title is tooled into the leather, and the drawing goes behind it. */
+function spine(item, { width, height }, extra = "") {
+  const volume = item.kind === "volume", locked = item.book?.locked, color = colorOf(item.type), fresh = state.fresh.has(item.key);
+  const title = volume ? monthName(item.month) : titleOf(item.book), kind = kindName(item.type);
+  return el("a", {
+    class: `spine ${extra}${item.closed ? " closed" : ""}${locked ? " locked" : ""}${volume ? " volume" : ""}${width >= 46 ? " thick" : ""}${fresh ? " fresh" : ""}`, href: volume ? volumeLink(item.key) : noteLink(item.key),
+    "data-color": color, "data-key": item.key, "data-title": title, "data-kind": `${kind}, ${areaName(item.area)}${locked ? `, ${words().lockedShort}` : ""}`,
+    style: { width: `${width}px`, height: `${height}px`, "--title": (COVERS[color] ?? COVERS.brown)[4] },
+    "aria-label": `${title}, ${kind}${locked ? `, ${words().lockedShort}` : ""}${fresh ? `, ${words().arrivals}` : ""}`
+  }, el("span", {}, language() === "tr" ? breakable(title) : title));
+}
+
+function drawShelves() { world?.fill(shelve(bind(state.books))); }
+
+// ---- by the door: window, latest books, and the meeting sign ----
+
+/** The window: the sun climbs and sinks through the day, and the moon does at night. */
+function drawWindow() {
+  const canvas = document.querySelector(".window");
+  if (!canvas || !state.now) return;
+  const hour = Number(state.now.slice(11, 13)) + Number(state.now.slice(14, 16)) / 60, phase = light(hour);
+  world?.light(phase);
+  paint(canvas, windowView(phase, phase === "night" ? ((hour + 3) % 24) / 9 : (hour - 6) / 15));
+}
+
+function drawSign() {
+  const place = document.querySelector(".sign-place");
+  if (!place) return;
+  const meeting = nextMeeting(state.rituals, state.now.slice(0, 10));
+  const key = meeting ? `${meeting.id} ${meeting.state} ${meeting.dueAt} ${state.now.slice(0, 10)} ${language()}` : "";
+  if (place.dataset.shown === key) return;
+  place.dataset.shown = key;
+  if (!meeting) return void place.replaceChildren();
+  const waiting = meeting.state !== "upcoming", today = meeting.dueAt.slice(0, 10) === state.now.slice(0, 10);
+  const when = waiting ? (meeting.state === "due" ? words().meetingNow : words().meetingWaiting) : `${today ? "" : `${day(meeting.dueAt, { weekday: "short" })} `}${meeting.dueAt.slice(11, 16)}`;
+  const [name] = words().meetings[meeting.id];
+  place.replaceChildren(el("button", { type: "button", class: `sign${waiting ? " waiting" : ""}`, onclick: () => showMeeting(meeting) }, el("strong", {}, when), el("span", {}, name)));
+}
+
+function showMeeting(meeting) { location.hash = (canTalk() ? talkLink : meetLink)(meeting.id); }
+
+// ---- the way into a conversation, and what waits for a yes ----
+
+/** The companion lives in one vault, so it only talks there. */
+const canTalk = () => Boolean(state.agent?.home);
+const waitingCount = () => canTalk() ? state.agent.waiting : 0;
+const openTalk = () => showMeeting({ id: state.interview ? "onboarding" : "chat" });
+/** The bar over the world: what waits, who lives here, and the meeting whose time it is. */
+function drawBar() {
+  const place = document.querySelector(".invite");
+  if (!place) return;
+  const talk = text().talk, count = waitingCount(), meeting = nextMeeting(state.rituals, state.now.slice(0, 10));
+  const due = meeting && meeting.state !== "upcoming" && !state.interview ? meeting : null;
+  const badge = document.querySelector('.hud [data-focus="changes"] .badge');
+  badge.hidden = count === 0;
+  badge.textContent = String(count);
+  badge.setAttribute("aria-label", talk.waiting(count));
+  document.querySelector('.hud [data-focus="links"] .badge').hidden = !state.backupStopped;
+  const face = document.querySelector(".portrait canvas"), look = JSON.stringify(state.companion);
+  if (face.dataset.shown !== look) {
+    face.dataset.shown = look;
+    paint(face, compose(state.catalog, normalizeLook(state.catalog, state.companion?.look)), { x: 8, y: 8, width: 32, height: 32 });
+    document.querySelector(".portrait strong").textContent = state.companion?.name || words().studio;
+  }
+  const key = JSON.stringify([language(), state.interview, due?.id]);
+  if (place.dataset.shown === key) return;
+  place.dataset.shown = key;
+  place.replaceChildren(el("button", { type: "button", class: "button primary", onclick: openTalk }, el("span", {}, state.interview ? talk.meet : talk.open)),
+    ...(due ? [el("button", { type: "button", class: "button due", onclick: () => showMeeting(due) }, el("span", {}, words().meetings[due.id][0]))] : []));
+}
+
+function pendingItem(write, decide) {
+  const talk = text().talk;
+  // A new book is shown as a page; a change to an existing one as its lines.
+  const page = write.kind === "create" ? write.diff.filter(({ kind }) => kind === "add").map((line) => line.text).join("\n").replace(/^---\n[\s\S]*?\n---\n+/, "") : "";
+  const names = { add: words().added, remove: words().removed };
+  const detail = el("div", { class: "detail", hidden: true },
+    write.stale ? el("p", { class: "error" }, talk.stale) : page ? el("div", { class: "draft page" }, render(parseMarkdown(page))) : el("ol", { class: "diff" }, write.diff.map((line) => el("li", { class: line.kind }, names[line.kind] ? el("span", { class: "visually-hidden" }, `${names[line.kind]}: `) : null, line.text || " "))),
+    el("div", { class: "row" }, write.stale ? null : button(talk.accept, () => decide([write.requestId], true), { class: "button primary" }), button(talk.decline, () => decide([write.requestId], false))));
+  const toggle = el("button", { type: "button", class: "entry", "aria-expanded": "false", onclick: () => { detail.hidden = !detail.hidden; toggle.setAttribute("aria-expanded", String(!detail.hidden)); } },
+    el("time", { datetime: write.at }, new Date(write.at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })),
+    el("span", {}, el("strong", {}, titleOf(write), write.locked ? el("small", { class: "lock" }, words().lockedShort) : null), el("small", {}, `${words().kinds[write.kind]}, ${kindName(write.type)}, ${write.by}`)));
+  return el("li", {}, toggle, detail);
+}
+
+let pendingShown = -1;
+async function showPending(message = "", given) {
+  const place = document.querySelector(".pending");
+  if (!place) return;
+  pendingShown = waitingCount();
+  if (!canTalk()) return place.replaceChildren();
+  let list = given;
+  const talk = text().talk, { tidy } = state.agent;
+  try { list ??= await call("POST", "pending"); } catch (error) {
+    if (error.code === "signed_out") return door(explain(error));
+    return place.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error)));
+  }
+  const decide = async (requestIds, approve) => {
+    for (const node of place.querySelectorAll("button")) node.disabled = true;
+    try {
+      const { failed, waiting } = await call("POST", "pending/decide", { requestIds, approve });
+      state.agent.waiting = waiting.length;
+      await showPending(failed.length ? talk.someFailed(failed.length) : approve ? talk.accepted(requestIds.length) : talk.declined, waiting);
+      drawBar();
+      void refresh();
+      if (state.base.startsWith("#/changes")) void showChanges(address().view === "changes" ? address().key : "");
+    } catch (error) {
+      if (error.code === "signed_out") return door(explain(error));
+      await showPending(explain(error));
+    }
+  };
+  const ready = list.filter(({ stale }) => !stale);
+  place.replaceChildren(
+    ...(list.length ? [el("h2", {}, talk.pendingTitle), el("p", { class: "lede" }, talk.pendingHelp),
+      ready.length > 1 ? el("p", {}, button(talk.acceptAll(ready.length), () => decide(ready.map(({ requestId }) => requestId), true), { class: "button primary" })) : null,
+      el("ol", { class: "entries" }, list.map((write) => pendingItem(write, decide)))] : []).filter(Boolean),
+    ...(message ? [el("p", { role: "status", class: "decided" }, message)] : []),
+    el("div", { class: "tidy" }, el("p", {}, state.agent.tidying ? talk.tidying : tidy ? tidy.error ? talk.tidyFailed(moment(tidy.at)) : talk.tidied(moment(tidy.at), plain(tidy.text)) : talk.tidyHelp),
+      state.agent.tidying || state.interview ? null : button(talk.tidyNow, async () => {
+        try { await call("POST", "tidy", { lang: language() }); state.agent.tidying = true; await showPending(); } catch (error) {
+          if (error.code === "signed_out") return door(explain(error));
+          await showPending(explain(error));
+        }
+      })));
+}
+
+const conversation = createTalk({
+  render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: light(Number(state.now.slice(11, 13))) }), rested: () => void deliver(), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
+  waiting: waitingCount, signedOut: (error) => door(explain(error))
+});
+
+const connections = createLinks({ vault: () => state.vault, moment, signedOut: (error) => door(explain(error)) });
+
+const latest = () => bind(state.books).sort((a, b) => b.touched - a.touched || a.key.localeCompare(b.key)).slice(0, 7);
+function drawArrivals() {
+  document.querySelector(".arrivals .books")?.replaceChildren(...state.arrivals.map((item) => {
+    const size = { width: item.kind === "volume" ? 40 : 34, height: 112 - 8 * (sizeOf(item.key) % 3) }, link = spine(item, size, "small"), back = el("canvas", { "aria-hidden": "true" });
+    paint(back, drawSpine({ width: size.width / 2, height: size.height / 2, color: link.dataset.color, pattern: spread(item.key) % PATTERNS, volume: item.kind === "volume" }));
+    link.prepend(back);
+    return link;
+  }));
+}
+/** The companion is in one place at a time: in the room, or facing you in a conversation. */
+const seat = () => world?.absent(/^#\/(talk|meet)/.test(state.base) && !world.actor.busy);
+const night = () => light(Number(state.now.slice(11, 13))) === "night";
+
+/** Carry what came to its shelf, one book at a time, or all together when there are many. */
+async function deliver() {
+  const here = world;
+  // It finishes what it is saying first.
+  if (!here || here.actor.busy || !queue.length || conversation.busy()) return;
+  here.actor.busy = true;
+  conversation.away(true);
+  seat();
+  while (queue.length && here === world) {
+    const batch = queue.length > 3 ? queue.splice(0) : queue.splice(0, 1);
+    const [{ item, isNew }] = batch;
+    await here.carry(colorOf(item.type), item.area, () => {
+      const items = new Map(bind(state.books).map((entry) => [entry.key, entry]));
+      for (const { item: { key } } of batch) state.fresh.add(key);
+      const placed = batch.flatMap(({ item: { key } }) => items.has(key) ? [items.get(key)] : []).reverse();
+      state.arrivals = [...placed, ...state.arrivals.filter(({ key }) => !placed.some((entry) => entry.key === key))].slice(0, 7);
+      drawArrivals();
+      drawShelves();
+      for (const { key } of placed) here.find(key)?.classList.add("landing");
+    });
+    if (here !== world) return;
+    if (batch.length > 1) here.say(words().shelvedMany(batch.length));
+    else {
+      const title = item.kind === "volume" ? `${kindName(item.type)}, ${monthName(item.month)}` : titleOf(item.book);
+      here.say(el("a", { href: item.kind === "volume" ? volumeLink(item.key) : noteLink(item.key) }, isNew ? words().shelved(title) : words().updated(title)));
+    }
+    here.act("talk");
+    await here.wait(2200);
+    here.act("idle");
+    await here.wait(3000);
+    here.say();
+  }
+  here.actor.busy = false;
+  conversation.away(false);
+  seat();
+}
+
+// ---- windows: a sheet over the world, and a book over everything ----
+
+/** Put `children` in one of the two windows and open it. `.sheet` holds what the bar opens, `.volume-window` a book. */
+function openWindow(layer, kind, label, children) {
+  let dialog = app.querySelector(`dialog.${layer}`);
+  if (!dialog) {
+    dialog = el("dialog", {
+      oncancel: (event) => { event.preventDefault(); leave(layer); }, onclick: (event) => { if (event.target === dialog) leave(layer); },
+      // Some browsers close a window on a second Escape without asking.
+      onclose: () => { if (dialog.dataset.open) leave(layer); }
+    });
+    app.append(dialog);
+  }
+  dialog.className = `${layer} ${kind}`;
+  dialog.setAttribute("aria-label", label);
+  dialog.replaceChildren(el("div", { class: "leaf" }, el("div", { class: "pages", tabindex: "-1" }, children), el("button", { type: "button", class: "button square shut", "aria-label": words().close, title: words().close, onclick: () => leave(layer) }, el("span", {}, icon("close")))));
+  dialog.dataset.open = "yes";
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector(".pages").focus({ preventScroll: true });
+  return dialog.querySelector(".pages");
+}
+function shut(layer) {
+  const dialog = app.querySelector(`dialog.${layer}`);
+  if (!dialog) return;
+  delete dialog.dataset.open;
+  dialog.close();
+  dialog.remove();
+}
+/** Closing a window leads to the address of what is under it. */
+function leave(layer) {
+  if (layer === "volume-window") { bookMoves(); location.hash = state.base; if (!["note", "volume"].includes(address().view)) shut(layer); } else {
+    const edited = state.base === "#/character" && unsaved();
+    location.hash = "#/";
+    if (edited) speakOnce(words().unsavedLook);
+  }
+}
+let quieting;
+function speakOnce(...parts) {
+  if (!world || world.actor.busy) return;
+  world.say(...parts);
+  world.act("talk");
+  clearTimeout(quieting);
+  const here = world;
+  quieting = setTimeout(() => { if (here.actor.busy) return; here.say(); here.act("idle"); }, 6000);
+}
+
+const TAGS = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "blockquote", "pre", "code", "table", "thead", "tbody", "tr", "th", "td", "hr", "strong", "em", "s", "mark"]);
+/** Turn parsed Markdown into elements. Only the tags above, links to other books, and web and mail links exist. */
+function render(nodes) {
+  return nodes.map((node) => {
+    if (typeof node === "string") return node;
+    const children = render(node.children);
+    if (node.tag === "book") {
+      const book = follow(state.books, node.target);
+      return book ? el("a", { href: noteLink(book.path) }, children) : el("span", { class: "missing" }, children);
+    }
+    if (node.tag === "a") return el("a", { href: node.href, target: "_blank", rel: "noopener noreferrer" }, children);
+    if (node.tag === "table") return el("div", { class: "wide", tabindex: "0" }, el("table", {}, children));
+    if (node.tag === "li" && node.done !== undefined) return el("li", { class: `task${node.done ? " done" : ""}` }, el("span", { class: "visually-hidden" }, `${node.done ? words().done : words().open}: `), children);
+    if (!TAGS.has(node.tag)) return el("span", {}, children);
+    // The book's title is the only first-level heading on the page.
+    return el(node.tag === "h1" ? "h2" : node.tag, node.start ? { start: node.start } : {}, children);
+  });
+}
+
+const bookList = (books) => el("ul", { class: "list" }, books.map((book) => el("li", {}, el("a", { href: noteLink(book.path) }, el("i", { "data-color": colorOf(book.type), "aria-hidden": "true" }), el("span", {}, titleOf(book), book.locked ? el("small", { class: "lock" }, words().lockedShort) : null)))));
+
+let opening = 0;
+async function showNote(path) {
+  const turn = opening += 1;
+  let note;
+  try { note = await call("POST", "note", { vault: state.vault, path }); } catch (error) {
+    if (turn !== opening) return;
+    if (error.code === "signed_out") return door(explain(error));
+    return void openWindow("volume-window", "note-card", words().title, [el("p", { role: "alert" }, explain(error))]);
+  }
+  if (turn !== opening) return;
+  const blocks = parseMarkdown(note.body);
+  if (blocks[0]?.tag === "h1") blocks.shift();
+  const facts = words().facts;
+  const fact = (name, value) => value ? [el("dt", {}, name), el("dd", {}, value)] : [];
+  const folder = /^(.*)\/\d{4}-\d{2}-\d{2}\.md$/.exec(path)?.[1];
+  const days = folder === undefined ? [] : state.books.filter((book) => book.path.startsWith(`${folder}/`) && /^\d{4}-\d{2}-\d{2}\.md$/.test(book.path.slice(folder.length + 1))).sort((a, b) => a.path.localeCompare(b.path));
+  const at = days.findIndex((book) => book.path === path);
+  const turnTo = (book, label) => book ? el("a", { class: "link", href: noteLink(book.path) }, label) : null;
+  openBook(titleOf(note), [
+    el("header", { class: "cover" }, el("h1", {}, titleOf(note)), el("p", { class: "quiet" }, `${kindName(note.type)}, ${areaName(note.area)}`), note.locked ? el("p", { class: "sealed" }, words().locked[note.locked]) : null),
+    render(blocks),
+    at >= 0 ? el("nav", { class: "turn" }, turnTo(days[at - 1], words().previous), turnTo(days[at + 1], words().next)) : null,
+    el("aside", { class: "card" }, el("h2", {}, words().about),
+      el("dl", {},
+        fact(facts.type, kindName(note.type)), fact(facts.area, areaName(note.area)), fact(facts.status, note.status && statusName(note.status)),
+        fact(facts.created, note.created && day(note.created)), fact(facts.updated, day(note.updated)),
+        fact(facts.source, note.source && (note.sourceDate ? words().fromDay(note.source, day(note.sourceDate)) : note.source)),
+        fact(facts.lastWrite, note.lastWrite ? `${writerName(note.lastWrite.by)}, ${moment(note.lastWrite.at)}` : words().noWriter),
+        fact(facts.path, note.path)),
+      note.lastWrite ? el("p", {}, el("a", { href: changesLink(path) }, words().history)) : null,
+      note.links.length ? [el("h2", {}, words().linked), bookList(note.links)] : null)
+  ]);
+}
+
+/** Open a book on its first page. One that is already open is laid aside for it. */
+function openBook(label, content) {
+  if (!app.querySelector("dialog.volume-window")) bookMoves();
+  const book = createBook(content.flat(3).filter(Boolean), words);
+  openWindow("volume-window", "open-book", label, [book.node]);
+  book.focus();
+}
+
+function showVolume(key) {
+  const volume = bind(state.books).find((item) => item.key === key);
+  if (!volume?.days) return void openWindow("volume-window", "note-card", words().title, [el("p", { role: "alert" }, text().errors.not_found)]);
+  openBook(monthName(volume.month), [el("header", { class: "cover" }, el("h1", {}, `${kindName(volume.type)}, ${monthName(volume.month)}`), el("p", { class: "quiet" }, words().days(volume.days.length))),
+    el("ul", { class: "list" }, volume.days.map((book) => el("li", {}, el("a", { href: noteLink(book.path) }, el("span", {}, day(book.path.slice(-13, -3), { day: "numeric", month: "long", weekday: "long" }), book.locked ? el("small", { class: "lock" }, words().lockedShort) : null)))))]);
+}
+
+// ---- search ----
+
+let asked = 0, typing;
+function search(query) {
+  state.query = query;
+  clearTimeout(typing);
+  const results = document.querySelector(".results"), turn = asked += 1;
+  if (query.trim().length < 2) return results.replaceChildren();
+  typing = setTimeout(async () => {
+    if (!results.childElementCount) results.replaceChildren(el("p", { role: "status" }, words().searching));
+    let hits;
+    try { hits = await call("POST", "search", { vault: state.vault, query }); } catch (error) {
+      if (turn !== asked) return;
+      if (error.code === "signed_out") return door(explain(error));
+      return results.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error)));
+    }
+    if (turn !== asked) return;
+    results.replaceChildren(el("p", { role: "status" }, hits.length ? (hits.length < MOST_HITS ? words().results(hits.length) : words().top(hits.length)) : words().nothing), el("ul", { class: "hits" }, hits.map((hit) => el("li", {}, el("a", { href: noteLink(hit.path) },
+      el("i", { "data-color": colorOf(hit.type), "aria-hidden": "true" }),
+      el("span", {}, el("strong", {}, titleOf(hit), hit.locked ? el("small", { class: "lock" }, words().lockedShort) : null), el("small", {}, `${kindName(hit.type)}, ${areaName(hit.area)}, ${day(hit.updated)}`), hit.excerpt ? el("span", {}, plain(hit.excerpt)) : null))))));
+  }, 250);
+}
+
+// ---- what changed ----
+
+function changeItem(change) {
+  const detail = el("div", { class: "detail", hidden: true });
+  const title = el("strong", {}, titleOf(change), change.locked ? el("small", { class: "lock" }, words().lockedShort) : null);
+  const toggle = el("button", { type: "button", class: "entry", "aria-expanded": "false", onclick: async () => {
+    const show = detail.hidden;
+    detail.hidden = !show;
+    toggle.setAttribute("aria-expanded", String(show));
+    if (!show || detail.childElementCount) return;
+    try { fill(await call("POST", "change", { vault: state.vault, requestId: change.requestId, undo: change.kind === "undo" })); } catch (error) {
+      if (error.code === "signed_out") return door(explain(error));
+      detail.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error)));
+    }
+  } }, el("time", { datetime: change.at }, new Date(change.at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })),
+  el("span", {}, title, el("small", {}, `${words().kinds[change.kind] ?? change.kind}, ${writerName(change.by)}${change.undone ? ` (${words().undone})` : ""}`)));
+
+  function fill(full, message) {
+    const undo = el("div", { class: "undo" });
+    const offer = () => undo.replaceChildren(button(words().undo, () => {
+      undo.replaceChildren(el("p", {}, el("strong", {}, words().confirmUndo), " ", words().confirmHelp), el("div", { class: "row" },
+        button(words().undo, async () => {
+          undo.replaceChildren(el("p", { role: "status" }, words().undoing));
+          try { fill(await call("POST", "undo", { vault: state.vault, requestId: change.requestId }), words().didUndo); refresh(); } catch (error) {
+            if (error.code === "signed_out") return door(explain(error));
+            undo.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error)));
+          }
+        }, { class: "button primary" }), button(words().cancel, offer)));
+      undo.querySelector("button").focus();
+    }));
+    if (full.undoable) offer();
+    else if (message) undo.replaceChildren(el("p", { role: "status" }, message));
+    else if (full.kind === "create") undo.replaceChildren(el("p", {}, words().noUndoCreate));
+    const names = { add: words().added, remove: words().removed };
+    detail.replaceChildren(
+      full.diff ? el("ol", { class: "diff" }, full.diff.map((line) => el("li", { class: line.kind }, names[line.kind] ? el("span", { class: "visually-hidden" }, `${names[line.kind]}: `) : null, line.text || " "))) : el("p", {}, words().noDiff),
+      el("p", {}, el("a", { href: noteLink(change.path) }, words().openBook)), undo);
+  }
+  return el("li", { class: change.undone ? "undone" : "" }, toggle, detail);
+}
+
+async function showChanges(path) {
+  const place = document.querySelector(".history");
+  if (!place) return;
+  const list = el("div", {}), more = el("div", {});
+  const book = path && state.books.find((candidate) => candidate.path === path);
+  place.replaceChildren(el("h2", {}, path ? words().changesOf(book ? titleOf(book) : path) : words().changesTitle),
+    el("p", { class: "lede" }, path ? el("a", { href: changesLink() }, words().allChanges) : words().changesHelp), list, more);
+  let last = "";
+  const load = async (before) => {
+    more.replaceChildren();
+    let page;
+    try { page = await call("POST", "changes", { vault: state.vault, ...(path ? { path } : {}), ...(before === undefined ? {} : { before }) }); } catch (error) {
+      if (error.code === "signed_out") return door(explain(error));
+      return more.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error)));
+    }
+    if (before === undefined && !page.history) list.append(el("p", { class: "sealed" }, words().noHistory));
+    if (before === undefined && !page.changes.length) list.append(el("p", {}, words().noChanges));
+    for (const change of page.changes) {
+      const date = new Date(change.at).toLocaleDateString("en-CA");
+      if (date !== last) {
+        const ago = Math.round((local(new Date().toLocaleDateString("en-CA")) - local(date)) / 86_400_000);
+        list.append(el("h3", {}, ago === 0 ? words().today : ago === 1 ? words().yesterday : day(date)), el("ol", { class: "entries" }));
+        last = date;
+      }
+      list.lastElementChild.append(changeItem(change));
+    }
+    if (page.next !== undefined) more.replaceChildren(button(words().more, () => load(page.next)));
+  };
+  await load();
+}
+
+// ---- the windows of the bar ----
+
+const sheets = {
+  changes(key) {
+    openWindow("sheet", "side", words().changes, [el("section", { class: "changes" }, el("div", { class: "pending" }), el("div", { class: "history" }))]);
+    void showPending();
+    void showChanges(key);
+  },
+  links() {
+    const other = el("div", {}), safe = el("div", { class: "backup" });
+    openWindow("sheet", "side", text().links.tab, [el("section", { class: "changes links" }, other, safe)]);
+    void connections.open(other);
+    void showBackup(safe, { vault: () => state.vault, moment, signedOut: (error) => door(explain(error)), changed: (stopped) => { state.backupStopped = stopped; drawBar(); } });
+  },
+  search() {
+    const input = el("input", { type: "search", value: state.query, placeholder: words().search, "aria-label": words().search, autocomplete: "off", oninput: (event) => search(event.target.value) });
+    openWindow("sheet", "finder", words().search, [el("form", { class: "find", role: "search", onsubmit: (event) => { event.preventDefault(); const [only, more] = document.querySelectorAll(".hits a"); if (only && !more) only.click(); } }, icon("search"), input), el("section", { class: "results", "aria-label": words().search })]);
+    input.focus();
+    input.select();
+    if (state.query) search(state.query);
+  },
+  settings() {
+    const choices = (label, options) => el("div", { class: "choices", role: "group", "aria-label": label }, options.map(([name, on, pick]) => el("button", { type: "button", class: "choice", "aria-pressed": String(on), onclick: pick }, name)));
+    const again = () => sheets.settings();
+    openWindow("sheet", "card-window", words().settings, [el("section", { class: "settings" }, el("h2", {}, words().settings),
+      el("h3", {}, words().languageName), choices(words().languageName, [["tr", "Türkçe"], ["en", "English"]].map(([id, name]) => [name, language() === id, () => { if (language() !== id) { setLanguage(id); draw(); } }])),
+      el("h3", {}, words().sound), el("p", { class: "quiet" }, words().soundHelp), choices(words().sound, [[words().soundOn, soundOn(), () => { setSound(true); pageTurn(); again(); }], [words().soundOff, !soundOn(), () => { setSound(false); again(); }]]),
+      state.vaults.length > 1 ? [el("h3", {}, words().vault), choices(words().vault, state.vaults.map((id) => [id, id === state.vault, () => {
+        if (id === state.vault) return;
+        Object.assign(state, { vault: id, version: "", books: [], arrivals: [], query: "" });
+        state.fresh.clear();
+        location.hash = "#/";
+        enter().catch((error) => door(explain(error)));
+      }]))] : null,
+      el("h3", {}, words().session), button(text().signOut, async () => { await call("POST", "logout").catch(() => {}); location.hash = "#/"; door(); }))]);
+  },
+  character() {
+    const place = openWindow("sheet", "studio-window", text().title, []);
+    void openStudio(place, {
+      catalog: state.catalog, signedOut: (error) => door(explain(error)), close: () => leave("sheet"),
+      saved: (companion) => { state.companion = companion; drawBar(); world?.act("idle"); }
+    });
+  },
+  talk(kind) {
+    const place = el("section", { class: "talk", "aria-label": text().talk.chat });
+    openWindow("sheet", "side talking", text().talk.chat, [place]);
+    void conversation.open(place, kind);
+    world?.beside(innerWidth - app.querySelector("dialog.sheet .leaf").offsetWidth);
+  },
+  meet(kind) {
+    const talk = text().talk, first = kind === "onboarding", name = first ? talk.onboarding : kind === "chat" ? talk.chat : words().meetings[kind][0];
+    const place = el("div", {});
+    const company = createCompany({ catalog: state.catalog, look: () => state.companion?.look, phase: light(Number(state.now.slice(11, 13))), title: name });
+    openWindow("sheet", "card-window meet", name, [company.node, el("section", { class: "settings" }, place)]);
+    company.enter(true);
+    void showMeet(place, {
+      intro: first ? talk.onboardingHelp : kind === "chat" ? talk.chatHelp : talk.meetingHelp, prompt: first ? talk.onboardingPhrase : kind === "chat" ? talk.chatPhrase : words().meetings[kind][1],
+      begin: async () => { await refresh(true); location.hash = talkLink(kind); }, signedOut: (error) => door(explain(error))
+    });
+  }
+};
+
+// ---- the page ----
+
+function route() {
+  if (!state.ready) return;
+  const { view, key } = address(), over = view === "note" || view === "volume";
+  if (!over) {
+    const kind = key || "chat", talks = (view === "talk" || view === "meet") && TALKS.includes(kind);
+    // A conversation needs somebody to have it with; without one, the same address offers to find one.
+    if (talks && (view === "talk") !== canTalk()) { location.replace((canTalk() ? talkLink : meetLink)(kind)); return; }
+    const base = talks ? `#/${view}/${kind}` : view === "changes" ? changesLink(key) : Object.hasOwn(sheets, view) && !["talk", "meet"].includes(view) ? `#/${view}` : "#/";
+    const open = app.querySelector("dialog.sheet");
+    if (base !== state.base || (base !== "#/") !== Boolean(open)) {
+      state.base = base;
+      if (!base.startsWith("#/talk")) conversation.close();
+      seat();
+      if (base === "#/") shut("sheet"); else sheets[base.split("/")[1]](talks ? kind : key);
+      void deliver();
+    }
+  }
+  for (const control of document.querySelectorAll(".hud button[data-focus]")) control.toggleAttribute("aria-current", state.base.startsWith(`#/${control.dataset.focus}`));
+  if (view === "note") return void showNote(key);
+  if (view === "volume") return showVolume(key);
+  opening += 1;
+  shut("volume-window");
+}
+
+function draw() {
+  document.documentElement.lang = language();
+  document.title = `${words().title} · Life Mentor Agent`;
+  conversation.close();
+  const before = world?.node.scrollLeft ?? 0;
+  world?.close();
+  const tool = (name, label) => {
+    const link = el("button", { type: "button", class: "button tool", "aria-label": label, title: label, "data-focus": name, onclick: () => { location.hash = `#/${name}`; } }, el("span", {}, icon(name), el("span", { class: "tool-name" }, label)));
+    return el("span", { class: "tool-place", "data-focus": name }, link, name === "changes" || name === "links" ? el("span", { class: "badge", hidden: true }, "!") : null);
+  };
+  world = createWorld({
+    catalog: state.catalog, look: () => state.companion?.look, words, areaName, label: words().title, book: (item, size) => spine(item, size), onCompanion: openTalk,
+    entrance: el("div", { class: "by-the-door" }, el("canvas", { class: "window", width: WINDOW.width, height: WINDOW.height, "aria-hidden": "true" }),
+      el("div", { class: "arrivals" }, el("h2", {}, words().arrivals), el("div", { class: "books" })), el("div", { class: "sign-place" }))
+  });
+  app.replaceChildren(el("div", { class: "room" }, world.node, world.tip,
+    el("header", { class: "hud" },
+      el("button", { type: "button", class: "portrait", "data-focus": "character", "aria-label": text().title, title: text().title, onclick: () => { location.hash = "#/character"; } }, el("canvas", { "aria-hidden": "true" }), el("strong", {})),
+      el("div", { class: "invite" }), el("p", { class: "offline", role: "status" }),
+      el("nav", { class: "tools", "aria-label": words().title }, tool("search", words().find), tool("changes", words().changes), tool("links", text().links.tab), tool("settings", words().settings))),
+    world.map));
+  drawShelves();
+  drawArrivals();
+  world.node.scrollLeft = before;
+  drawWindow();
+  drawSign();
+  drawBar();
+  world.act("idle");
+  world.live(night);
+  state.ready = true;
+  // The windows went with the old page, so the one of this address is opened again.
+  state.base = "#/";
+  route();
+}
+
+function adopt(answer) {
+  const { books, areas, vault, vaults, version, now, rituals, companion, agent = null, interview, backupStopped } = answer;
+  Object.assign(state, { vault, vaults, version, now, rituals, companion, agent, interview, backupStopped });
+  if (!books) return [];
+  const before = state.books;
+  Object.assign(state, { books, areas });
+  return news(before, books);
+}
+
+/** First look at the room, or at another vault: everything is already on its shelf. */
+async function enter() {
+  adopt(await call("POST", "library", state.vault ? { vault: state.vault } : {}));
+  state.arrivals = latest();
+  queue.length = 0;
+  draw();
+  watch();
+  if (state.base === "#/" && !["note", "volume"].includes(address().view)) {
+    if (state.companion && !state.companion.name) speakOnce(words().dress, " ", el("a", { href: "#/character" }, words().dressLink)); else speakOnce(words().hello);
+  }
+}
+
+let refreshing = false;
+async function refresh(sure = false) {
+  // `sure` waits for its turn instead of leaving the news to the look that is already under way.
+  while (sure && refreshing) await new Promise((resolve) => { setTimeout(resolve, 50); });
+  if (refreshing || !document.querySelector(".room")) return;
+  refreshing = true;
+  const vault = state.vault, look = JSON.stringify(state.companion), tidying = state.agent?.tidying;
+  try {
+    // `quiet` keeps a forgotten tab from holding the session open.
+    const answer = await call("POST", "library", { vault, version: state.version, quiet: true });
+    if (vault !== state.vault) return;
+    const changed = answer.books !== undefined, came = adopt(answer);
+    document.querySelector(".offline").textContent = "";
+    drawWindow();
+    drawSign();
+    drawBar();
+    conversation.waiting();
+    if (state.base.startsWith("#/changes") && (pendingShown !== waitingCount() || (tidying && !state.agent?.tidying))) void showPending();
+    if (JSON.stringify(state.companion) !== look && !world.actor.busy) world.act("idle");
+    if (!changed) return;
+    // A book that left goes from the shelves at once; one that came waits for the companion to carry it.
+    const here = new Map(bind(state.books).map((item) => [item.key, item]));
+    state.arrivals = state.arrivals.flatMap(({ key }) => here.has(key) ? [here.get(key)] : []);
+    drawArrivals();
+    drawShelves();
+    if (came.length === 0) return;
+    const queued = new Map(queue.map((entry) => [entry.item.key, entry]));
+    for (const item of bind(state.books)) {
+      const mine = came.filter(({ book }) => item.days ? item.days.includes(book) : item.book === book);
+      if (mine.length) queued.set(item.key, { item, isNew: mine.some(({ isNew }) => isNew) });
+    }
+    queue.splice(0, queue.length, ...queued.values());
+    void deliver();
+  } catch (error) {
+    if (error.code === "signed_out") return door(explain(error));
+    const status = document.querySelector(".offline");
+    if (status) status.textContent = words().offline;
+  } finally { refreshing = false; }
+}
+
+let watching;
+function watch() {
+  clearTimeout(watching);
+  watching = setTimeout(async () => { if (!document.hidden) await refresh(); if (document.querySelector(".room")) watch(); }, REFRESH_MS);
+}
+
+function door(message = "") {
+  clearTimeout(watching);
+  clearTimeout(quieting);
+  conversation.close();
+  world?.close();
+  world = null;
+  state.ready = false;
+  signInDoor({ app, catalog: state.catalog, look: normalizeLook(state.catalog, state.companion?.look), message, signedIn: enter });
+}
+
+addEventListener("hashchange", route);
+addEventListener("keydown", (event) => {
+  if (event.key !== "/" || !state.ready || event.ctrlKey || event.metaKey || event.target.closest?.("input, textarea") || document.querySelector("dialog[open]")) return;
+  event.preventDefault();
+  location.hash = "#/search";
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });
+state.catalog = await (await fetch("parts.json")).json();
+try { await enter(); } catch (error) { door(error.code === "signed_out" ? "" : explain(error)); }

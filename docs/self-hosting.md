@@ -1,6 +1,22 @@
 # Self-hosting
 
+*[Türkçe](self-hosting.tr.md)*
+
 Life Mentor Agent is designed for a small single-user host. A 1–2 GB VPS is sufficient for the current text-only service; actual disk use is dominated by the user's vault and backups.
+
+## Directly on a server
+
+The same command as on a computer sets up a Linux server with systemd. Run it as an ordinary user, not as root:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh -s -- --url https://mentor.example.com
+```
+
+The server then starts with the machine, before anyone signs in, and listens on `127.0.0.1:8787`. Put HTTPS in front of it with a [Cloudflare Tunnel or a reverse proxy](remote.md). `life-mentor status` tells whether the server, the agent, and the backup are all right, and ends with an error code when something is not, so a monitor can use it. `/health` answers without a sign-in.
+
+If the installer says the service could not be kept running without a sign-in, run `sudo loginctl enable-linger <user>` once.
+
+## With Docker
 
 1. Copy `life-mentor.config.docker.example.json` to `life-mentor.config.json`. Vault paths are `/vaults/...` inside the container and `stateDir` is `/state` (a writable volume; the config itself is mounted read-only).
 2. Set `LIFE_MENTOR_API_TOKEN` (trusted clients), or `LIFE_MENTOR_PUBLIC_URL` and `LIFE_MENTOR_OWNER_SECRET` (ChatGPT and Claude.ai, see [remote mode](remote.md)). Keep them out of Git.
@@ -8,12 +24,33 @@ Life Mentor Agent is designed for a small single-user host. A 1–2 GB VPS is su
 4. Find your user and group IDs with `id -u` and `id -g` on the server and put them in `.env` as `LIFE_MENTOR_UID` and `LIFE_MENTOR_GID` (both default to 1000). The container runs as that user, not as root, so the notes it writes in `./vaults` stay editable by you and by Obsidian. Any user ID works: the state volume is writable by everyone, like `/tmp`.
 5. Start the server. `docker compose pull` fetches the published image (`ghcr.io/poyrazavsever/life-mentor-agent`, for amd64 and arm64; set `LIFE_MENTOR_VERSION` in `.env` to pin a release such as `0.3.0-beta.0`, otherwise it follows `latest`), then `docker compose up -d`. To build this checkout instead, run `docker compose up -d --build`; you need that until a release newer than `0.2.0-beta.0` is out, which will be the first at this address. The image includes `git`, so `"history": "git"` and `life-mentor undo` work for a vault that is a git repository (run `git init` in the vault folder first). `docker compose ps` shows the container as healthy once `/health` answers.
 6. Reverse proxy `127.0.0.1:8787` through Caddy, nginx, or a private tunnel with TLS.
-7. Back up the Markdown vault and the state volume, which holds audit events, write receipts, tokens, and reminder state:
+7. Back up the notes to a private repository: `docker compose exec life-mentor life-mentor backup connect <owner/name>` prints a key to add to it; run it again afterwards. See [backup](backup.md). Audit events, write receipts, tokens, and reminder state are in the state volume and not in that backup. To keep them too:
 
    ```bash
    docker run --rm -v life-mentor-agent_lifekernel-state:/state -v "$PWD":/backup alpine tar czf /backup/life-mentor-state.tgz -C /state .
    ```
 
    The volume name is prefixed with the compose project name; `docker volume ls` shows it.
+
+To update, run `docker compose pull` and `docker compose up -d`.
+
+To set up a new machine from a backup, leave `./vaults/personal` missing or empty, and run `docker compose run --rm life-mentor life-mentor backup restore <owner/name> /vaults/personal` before the first start. The first run prints a key for the repository; the second brings the notes back.
+
+Backups over SSH need a user ID (`LIFE_MENTOR_UID`) of 0 or between 500 and 2100: SSH refuses to run as a user the image does not know.
+
+### An agent in the container
+
+The image contains neither Claude Code nor Codex. You install the one you want and sign in with your own account; both end up in the state volume and survive a new image.
+
+```bash
+npm run cli -- agent set claude
+docker compose restart
+docker compose exec life-mentor life-mentor agent install claude
+docker compose exec life-mentor claude auth login
+```
+
+For Codex, write `codex` in the first three and end with `docker compose exec life-mentor codex login --device-auth`. The first command changes the config on the host; you can also add `"agent": { "runner": "claude" }` to it by hand. Run `agent install` again to update the program.
+
+### Network
 
 The compose file binds the host port to loopback. Preserve that binding. Remote exposure should happen through the TLS reverse proxy, ideally behind a VPN or identity-aware access layer.

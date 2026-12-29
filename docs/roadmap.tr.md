@@ -1,6 +1,6 @@
 # v2 planı: piksel yoldaş ve yaşayan kütüphane
 
-Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0 tamamlandı, sırada Faz 1 var (2026-12-27).
+Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0-6 tamamlandı. Faz 7'nin yapılabilen kısmı bitti; gerçek bir kullanıcının denemesi ve yayın adımları bekliyor (2026-12-28).
 
 ## Ürün
 
@@ -81,12 +81,16 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 - Temel beden, 6 kategoride toplam yaklaşık 40 parça; duruş, yürüme, okuma ve konuşma animasyonları.
 - Web temeli: sahip girişi, giydirme, kişilik çubukları, amaç seçimi, telefon düzeni.
 - **Bitti sayılır:** her parça kombinasyonu hizalı, seçimler vault'a yazılıyor ve agent'ın üslubu ayarla değişiyor.
+- **Yapıldı:** stüdyo `/studio` adresinde. Parça ekleme adımları `assets/companion/README.md` içinde, web kodu `apps/web` ve `apps/mcp/src/web.ts` içinde.
+- **Henüz denenmedi:** Docker imajında stüdyo ve gerçek bir telefon. Figtree yazı tipi Faz 7'de pakete eklendi.
 
 ### Faz 3: Yaşayan kütüphane
 - Oda, raflar, kitap açma, arama; kitapta kaynak, tarih ve yazan agent bilgisi.
 - "Neyi değiştirdi?" görünümü ve geri alma.
 - Yeni not yazılınca karakterin kitabı rafa koyması; gün ışığı, toplantı zamanı işareti.
 - **Bitti sayılır:** 1.000 notluk vault telefonda akıcı, agent'a kapalı notlar yalnızca sahibine kilitli görünüyor.
+- **Yapıldı:** oda `/room` adresinde ve sunucunun ana sayfası. Sayfa kodu `apps/web/public/room.js` ve `library.js`, sahibin okuma yolu `packages/core/src/library.ts` içinde. `init` yeni vault'un geçmişini Git ile tutar.
+- **Henüz denenmedi:** gerçek bir telefon ve Docker imajı. 1.000 not, telefon boyutundaki tarayıcı penceresinde denendi.
 
 ### Faz 4: Odadaki agent
 - Claude Code ve Codex çalıştırıcısı, odada akan sohbet, kaldığı yerden devam.
@@ -94,22 +98,39 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 - Daily, haftalık, aylık ve üç aylık toplantılar; seçilen saatte odaya bağlantı veren telefon bildirimi.
 - Arka planda düzenleme ve onay bekleyenler listesi; günlük kullanım sınırı.
 - **Bitti sayılır:** sıfırdan kurulan sistemde tanışma ve ilk daily yalnızca web'den tamamlanıyor; kötü niyetli not testi geçiyor.
+- **Yapıldı:** çalıştırıcı, özel MCP kapısı ve sohbet `apps/mcp/src/agent` içinde, onay listesi `packages/core/src/pending.ts` içinde, sohbet ekranı `apps/web/public/talk.js` içinde. Yeni Türkçe bir vault'ta tanışma, ilk daily, kötü niyetli not ve arka plan düzenlemesi Codex ile gerçekten denendi.
+- **Henüz denenmedi:** Claude Code ile gerçek bir konuşma (yalnızca başlangıcı ve araç listesi denendi, cevaplar taklit programla test edildi), haftalık ve daha uzun toplantılar, gerçek telefon ve gerçek bildirim. Docker imajına agent programı Faz 6'dan beri kurulabiliyor.
 
 ### Faz 5: Diğer oturumlardan hafıza
 - Cihaz ve proje başına bağlantı anahtarı, tek komutla bağlama.
 - Seçilen projelerde otomatik kısa özet: ne yapıldı, ne karar verildi, sıradaki adım. Kod ve gizli anahtar taşınmaz.
 - Yoldaşın bu kayıtları daily ve haftalıkta kullanması.
 - **Bitti sayılır:** iki bilgisayarda iki projeden gelen özetler bir kez kaydediliyor ve haftalık toplantıda kaynağıyla anılıyor.
+- **Yapıldı:** bağlanan bilgisayardaki program `packages/core/src/link-client.ts`, sunucu tarafı `packages/core/src/links.ts` ve `apps/mcp/src/link.ts`, sayfa `apps/web/public/links.js` içinde; kullanım `docs/connections.md` içinde. Tek bilgisayarda, ayrı klasör ve anahtarlarla iki bilgisayar gibi kurulan iki projede gerçek Codex oturumlarıyla denendi; odadaki haftalık toplantı ikisini de proje ve bilgisayar adıyla andı.
+- **Henüz denenmedi:** gerçekten ayrı iki bilgisayar, Claude Code ile gerçek bir oturum (taklit programla test edildi), masaüstü uygulamalarında oturum sonu kancası, Codex'in `/hooks` onay ekranı ve Windows.
 
 ### Faz 6: Kur ve unut
 - Bilgisayar ve sunucu için tek komutluk kurulum, açılışta otomatik başlama, güncelleme, sağlık kontrolü.
 - GitHub yedeği: bağlama, düzenli push, geri yükleme. Uzak repoda çakışma olursa üzerine yazmaz, kullanıcıya sorar.
 - **Bitti sayılır:** yeniden başlatmadan sonra her şey ayakta; boş bir makine yalnızca yedekten geri kurulabiliyor.
+- **Yapıldı:** kurulum `install.sh` ve `install.ps1`, `setup`, `service`, `status` ve `update` komutları `apps/cli/src` içinde; yedek `packages/core/src/backup.ts` ve `apps/web/public/backup.js` içinde; kullanım `docs/backup.md` içinde. Docker imajına agent programını sahibi kuruyor. Kapsayıcı içinde systemd çalıştıran boş Linux makinelerinde denendi: tek komutla kurulum, çökme ve yeniden başlatma sonrası açılış, SSH ile yedek, ikinci boş makinenin yalnızca yedekten kurulması, iki tarafta değişen notun sorulması, güncelleme ve bozuk sürümden geri dönüş.
+- **Henüz denenmedi:** gerçek bir GitHub reposu (yalnızca GitHub'ın SSH kapısına kadar gidildi), macOS ve Windows'ta açılışta başlama, `install.ps1`, fiziksel bir sunucu, Docker'da agent ile gerçek bir konuşma.
 
 ### Faz 7: Uçtan uca test ve lansman
 - Sıfırdan tam akış: gerçek kullanıcı testi, bulunan sorunların düzeltilmesi.
 - İki dilde dokümantasyon, canlı demo, tanıtım videosu, katkı rehberi (yeni kıyafet ve raf ekleme).
-- **Bitti sayılır:** yardım almadan kuran biri ilk daily'sini tamamlıyor.
+- **Bitti sayılır:** yardım almadan kuran biri ilk daily'sini tamamlıyor. **Henüz sağlanmadı:** bunu gerçek bir kişi denemeli.
+- **Yapıldı:** sıfırdan akış uydurma bir kişiyle, yalnızca web'den ve gerçek Codex cevaplarıyla denendi: tek komutla kurulum, giydirme, tanışma, 11 değişikliğin onayı, ilk daily. Kurulum sayfası ilk kez gören gözüyle okunup düzeltildi. Demo `scripts/build-demo.mjs` ve `demo/`, film `demo/film`, Türkçe belgeler `README.tr.md` ve `docs/*.tr.md`, katkı rehberi `CONTRIBUTING.md` içinde.
+- **Henüz denenmedi:** gerçek bir kullanıcı, `main` üzerindeki kurulum adresi ve GitHub Pages'te demo. Önceki fazların "Henüz denenmedi" satırları da geçerli.
+
+**Lansman listesi (sırayla):**
+1. Bu dalı `main` ile birleştir; kurulum komutu kodu oradan alıyor.
+2. GitHub'da Settings, Pages, Source: GitHub Actions seç; sonra Actions altında Demo'yu çalıştır. README'deki demo bağlantısı o zaman açılır.
+3. Kurulum komutunu temiz bir macOS, Windows ve Linux makinesinde çalıştır, makineyi yeniden başlat, `life-mentor status` ile bak.
+4. `life-mentor backup connect` ile gerçek bir özel GitHub reposu bağla ve ikinci bir klasöre geri yükle.
+5. Projeyi bilmeyen birine yalnızca README'yi ver; ilk daily'sine kadar izle, takıldığı yerleri düzelt.
+6. Sürümü yayınla; Docker imajı da o zaman oluşur.
+7. Filmi paylaş.
 
 ### Sonrası
 Yeni odalar ve kıyafet paketleri, sesli konuşma, Telegram sohbeti, ChatGPT ve Claude geçmişini içe aktarma, topluluk eklentileri.
@@ -119,7 +140,7 @@ Yeni odalar ve kıyafet paketleri, sesli konuşma, Telegram sohbeti, ChatGPT ve 
 | Risk | Yaklaşım |
 | --- | --- |
 | Claude Code abonelik kuralları | Anthropic, kullanıcının değiştirilmemiş Claude Code'a kendi hesabıyla girmesine izin veriyor; geliştiricinin bu kimlik bilgisini toplamasına veya saklamasına vermiyor. Ürüne gömmek ticari şartlara bağlı. Bu yüzden imajın içine koymuyoruz: sahibi resmî yoldan kurup giriş yapar, biz anahtarı görmeyiz. |
-| Zamanlanmış çalıştırmanın abonelikte "olağan bireysel kullanım" sayılıp sayılmadığı | Belgelerde net değil. Kullanım sınırı koyulur, API anahtarı seçeneği hep açık kalır, lansmandan önce yeniden kontrol edilir. |
+| Zamanlanmış çalıştırmanın abonelikte "olağan bireysel kullanım" sayılıp sayılmadığı | 2026-12-28'de yeniden bakıldı: belgeler kullanıcının değiştirilmemiş Claude Code'a kendi aboneliğiyle girmesini engellemiyor, plan sınırlarını olağan bireysel kullanıma göre tanımlıyor; sunucuda zamanlanmış çalıştırma için açık bir hüküm yok. Bu yüzden günlük sınır ve API anahtarı seçeneği kalıyor, düzenleme kapatılabiliyor. |
 | Codex otomasyonu | OpenAI belgeleri otomasyon için API anahtarı öneriyor, hesapla girişi ileri düzey yol sayıyor. Kurulumda açıkça söylenir. |
 | Otomatik özetin garantisi | Claude Code gibi kanca destekleyen araçlarda güvenilir; Claude.ai ve ChatGPT'de modelin talimata uymasına bağlı. |
 | Web odasının internete açılması | Sahip girişi, deneme sınırı, kısa oturumlar ve tehdit modeli güncellemesi Faz 2'de, özelliklerle birlikte gelir. |

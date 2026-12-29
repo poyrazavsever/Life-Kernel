@@ -1,0 +1,9 @@
+en: Cape
+tr: Pelerin
+color: blue
+behind: cape-back
+y: 42
+
+.................kkkkkkkkkkkkkk.................
+................krrrrryyyyrrrrrk................
+................kkkkkkkkkkkkkkkk................

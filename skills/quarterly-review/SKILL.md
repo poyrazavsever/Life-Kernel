@@ -15,7 +15,7 @@ Run only when the user starts it or accepts an offer you made because `ritual_st
 
 ## Think, then talk
 
-This is about direction, not tasks. Cover: whether short-term goals were met or should move to a longer horizon, whether long-term goals still matter and why, which areas received attention and which were neglected, and how observed capacity compares with what the user expected. Quote dates and notes, and ask the user to correct your reading before you write anything.
+This is about direction, not tasks. Cover: whether short-term goals were met or should move to a longer horizon, whether long-term goals still matter and why, which areas received attention and which were neglected (compare the areas with the rows of the goal map), and how observed capacity compares with what the user expected. Quote dates and notes, and ask the user to correct your reading before you write anything.
 
 ## Decide
 
@@ -27,6 +27,7 @@ Follow the write protocol in the daily-circle skill.
 
 - Create the quarterly note on route `quarterly` with the sections of the quarterly review template; the route keeps one note per quarter (`reviews/2026-Q4.md`). If `reviewNote.exists`, update it instead.
 - Change goals with `set_frontmatter` on route `goal` (`status`, `horizon`, `target_date`); it needs the user's yes and `approved: true`. Create a new goal on route `goal` only when the user asked for it.
+- Bring the "Goal map" in `goals/Goals.md` up to date.
 - Record decisions on route `decision`, and update `state/Current State.md`.
 - When the review is finished, set the quarterly note's `status: "complete"`. If the user skips the quarter, set `status: "skipped"` and record the reason.
 

@@ -6,9 +6,25 @@ import tseslint from "typescript-eslint";
 // Type-aware rules need each file in a tsconfig project, and the core project leaves its tests out of the
 // build, so tests get the plain recommended rules.
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", "**/coverage/**", "vaults/**", "private-docs/**", ".agents/**", ".tmp/**", "templates/**", "scripts/**"] },
+  { ignores: ["**/dist/**", "**/node_modules/**", "**/coverage/**", "vaults/**", "private-docs/**", ".agents/**", ".tmp/**", "templates/**", "scripts/**", "demo/dist/**", "demo/film/assets/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    files: ["apps/web/**/*.js"],
+    languageOptions: { globals: Object.fromEntries(["CSS", "URL", "addEventListener", "clearTimeout", "crypto", "document", "fetch", "AbortController", "TextDecoderStream", "innerWidth", "localStorage", "location", "matchMedia", "navigator", "performance", "IntersectionObserver", "ResizeObserver", "cancelAnimationFrame", "getComputedStyle", "removeEventListener", "requestAnimationFrame", "setTimeout"].map((name) => [name, "readonly"])) }
+  },
+  {
+    files: ["demo/**/*.js"],
+    languageOptions: { globals: Object.fromEntries(["ReadableStream", "Response", "TextEncoder", "document", "location", "sessionStorage", "setInterval", "setTimeout", "window"].map((name) => [name, "readonly"])) }
+  },
+  {
+    files: ["demo/film/*.mjs"],
+    languageOptions: { globals: Object.fromEntries(["Buffer", "URL", "WebSocket", "fetch", "process", "setTimeout"].map((name) => [name, "readonly"])) }
+  },
+  {
+    files: ["apps/mcp/src/agent/fake-cli.mjs"],
+    languageOptions: { globals: { process: "readonly", fetch: "readonly", setTimeout: "readonly" } }
+  },
   {
     files: ["**/*.ts"],
     ignores: ["**/*.test.ts"],
