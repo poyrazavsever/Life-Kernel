@@ -13,6 +13,8 @@ curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/mai
 
 Sunucu bundan sonra makineyle birlikte, kimse giriş yapmadan açılır ve `127.0.0.1:8787` adresini dinler. Önüne bir [Cloudflare Tunnel ya da ters vekil](remote.tr.md) koyarak HTTPS sağla. `life-mentor status` sunucunun, agent'ın ve yedeğin yolunda olup olmadığını söyler; bir sorun varsa hata koduyla biter, böylece bir izleme aracı bunu kullanabilir. `/health` giriş yapmadan cevap verir.
 
+Yoldaşının cevap verebilmesi için `life-mentor agent install claude` (ya da `codex`) komutunu çalıştır ve gösterdiği komutla giriş yap. Sunucunun mesajları `journalctl --user -u life-mentor` içindedir.
+
 Kurulum programı hizmetin giriş yapılmadan çalışır tutulamadığını söylerse, `sudo loginctl enable-linger <user>` komutunu bir kez çalıştır.
 
 ## Docker ile

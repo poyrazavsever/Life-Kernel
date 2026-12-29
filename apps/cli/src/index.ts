@@ -10,7 +10,7 @@ import { addLayoutRoutes } from "./routes.js";
 import { checkRemote } from "./remote-check.js";
 import { manageSchedule, schedulePlan } from "./schedule.js";
 import { addDeployKey, defaultRepo, ensureRepo, ghReady } from "./github.js";
-import { askHealth, guardedFolder, restartService, serviceInstalled, servicePlan, stableNode, stopWindows, waitForHealth } from "./service.js";
+import { agentFolder, askHealth, guardedFolder, restartService, serverLog, serviceInstalled, servicePlan, stableNode, stopWindows, waitForHealth, withFolder } from "./service.js";
 import { asker, publicOrigin, systemLang, WORDS, writeCommand, writeSecrets, type Lang } from "./setup.js";
 import { exec, update, updatesFor } from "./update.js";
 import { splitVaultArg } from "./vault-arg.js";
@@ -107,13 +107,14 @@ ${content}
   }
   await loadEnvBeside(configPath);
   const kernel = new LifeMentor(await loadConfig(configPath));
+  findInstalledAgents(kernel.config.stateDir);
   if (command === "doctor") return output({ ...await kernel.doctor(), ...(kernel.config.agent ? { agent: await checkAgent(kernel.config.agent) } : {}) });
   if (command === "agent" && args[0] === "install") return output(await installAgent(args[1] ?? kernel.config.agent?.runner ?? "", kernel.config.stateDir));
   if (command === "service") {
     const action = args[0], plan = await service();
     if (action !== "install" && action !== "uninstall" && action !== "restart" && action !== "status") throw new Error("Usage: life-mentor service <install|uninstall|restart|status> [--dry-run]");
     const { stateDir } = kernel.config, address = await localAddress(), dry = args.includes("--dry-run");
-    if (action === "status") return output({ installed: serviceInstalled(plan), ...await askHealth(address), address, log: join(stateDir, "server.log") });
+    if (action === "status") return output({ installed: serviceInstalled(plan), ...await askHealth(address), address, log: serverLog(stateDir) });
     if (action === "restart") {
       if (!serviceInstalled(plan)) throw new Error("The service is not installed. Run life-mentor service install.");
       const since = Date.now();
@@ -136,7 +137,7 @@ ${content}
     const vaultId = notificationsVault(kernel), address = await localAddress();
     const [server, backups, doctor, agent, updates] = await Promise.all([askHealth(address), new Backups(kernel).status(vaultId), kernel.doctor(), kernel.config.agent ? checkAgent(kernel.config.agent) : null, updatesFor(repo)]);
     const problems = [
-      ...(server.ok ? [] : [`The server does not answer at ${address}. Its messages are in ${join(kernel.config.stateDir, "server.log")}.`]),
+      ...(server.ok ? [] : [`The server does not answer at ${address}. Its messages are in ${serverLog(kernel.config.stateDir)}.`]),
       ...doctor.checks.filter((check) => !check.ok).map((check) => `The vault ${check.vaultId} is not at ${check.path}.`),
       ...(agent && !agent.installed ? [`${RUNNER_NAMES[agent.runner]} was not found.`] : agent && !agent.signedIn ? [`${RUNNER_NAMES[agent.runner]} is not signed in.`] : []),
       ...(backups.connected && backups.problem ? [`Backup: ${backups.problem.message}`] : [])
@@ -284,8 +285,13 @@ const uid = process.getuid ? { uid: process.getuid() } : {};
 
 const schedule = (stateDir: string, every: number) => schedulePlan(process.platform, { node: stableNode(process.execPath, process.env.PATH ?? ""), cli: cliPath, config: resolve(configPath), stateDir, home: homedir(), ...uid }, every);
 
+const startPath = process.env.PATH ?? "";
+/** Programs from `agent install` are found without the owner changing their PATH, here and in the service. */
+function findInstalledAgents(stateDir: string) { process.env.PATH = withFolder(process.env.PATH ?? "", agentFolder(stateDir)); }
+
 async function service() {
   const { stateDir } = await loadConfig(configPath);
+  findInstalledAgents(stateDir);
   // npm puts its own folders in front of the PATH while it runs a script; they are of no use to a service.
   const path = [...new Set((process.env.PATH ?? "").split(process.platform === "win32" ? ";" : ":"))].filter((folder) => folder && !/node_modules|node-gyp-bin/.test(folder)).join(process.platform === "win32" ? ";" : ":");
   return servicePlan(process.platform, { node: stableNode(process.execPath, path), server: join(repo, "apps/mcp/dist/http.js"), config: resolve(configPath), stateDir, home: homedir(), path, user: userInfo().username, ...uid });
@@ -385,7 +391,9 @@ async function installAgent(runner: string, stateDir: string) {
   const command = join(prefix, process.platform === "win32" ? `${runner}.cmd` : `bin/${runner}`);
   const version = await exec(command, ["--version"], stateDir);
   if (!version.ok) throw new Error(`${name} was installed but does not start: ${version.out.split("\n").at(-1)}`);
-  return { installed: name, version: version.out, command, next: `Sign in with: ${runner === "claude" ? "claude auth login" : "codex login --device-auth"}` };
+  const shell = withFolder(startPath, agentFolder(stateDir)) === startPath ? runner : `"${command}"`;
+  const restart = serviceInstalled(await service()) ? " Then run: life-mentor service install" : "";
+  return { installed: name, version: version.out, command, next: `Sign in with: ${shell} ${runner === "claude" ? "auth login" : "login --device-auth"}${restart}` };
 }
 
 /** Everything from a fresh checkout to a running library. Safe to run again: what is there already is kept. */
@@ -438,7 +446,7 @@ async function setup() {
     else {
       say(words.service);
       const since = Date.now();
-      try { await self("service", "install"); running = await waitForHealth(address, since); say(running ? words.up : words.down(join(stateDir, "server.log"))); } catch (error) { say((error as Error).message); say(words.noService); }
+      try { await self("service", "install"); running = await waitForHealth(address, since); say(running ? words.up : words.down(serverLog(stateDir))); } catch (error) { say((error as Error).message); say(words.noService); }
       if (!running) process.exitCode = 1;
     }
 
@@ -456,7 +464,7 @@ async function setup() {
     if (chosen) {
       const found = await checkAgent(chosen), signIn = chosen.runner === "claude" ? "claude auth login" : "codex login";
       if (chosen.runner === "gemini" || chosen.runner === "antigravity") { if (!found.signedIn) say(googleSetup(chosen.runner)); }
-      else if (!found.installed) say(words.install(RUNNER_NAMES[chosen.runner], signIn)); else if (!found.signedIn) say(words.signIn(signIn));
+      else if (!found.installed) say(process.platform === "win32" ? words.install(RUNNER_NAMES[chosen.runner], signIn) : words.installAgent(RUNNER_NAMES[chosen.runner], `life-mentor agent install ${chosen.runner}`)); else if (!found.signedIn) say(words.signIn(signIn));
     }
     say(`\n${words.later}\n  ${name} status          ${words.status}\n  ${name} update          ${words.update}${backedUp ? "" : `\n  ${name} backup connect  ${words.backupLater}`}`);
     if (missing) say(`\n${words.path(missing)}`);

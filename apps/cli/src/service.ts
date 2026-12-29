@@ -96,6 +96,15 @@ WantedBy=default.target
   };
 }
 
+/** Where `life-mentor agent install` puts the programs it installs. npm has no bin folder of its own on Windows. */
+export const agentFolder = (stateDir: string, platform: NodeJS.Platform = process.platform) => platform === "win32" ? join(stateDir, "tools") : join(stateDir, "tools", "bin");
+
+/** The PATH with a folder at its end, so a program the owner installed themselves still comes first. */
+export const withFolder = (path: string, folder: string, separator: string = delimiter) => path.split(separator).includes(folder) ? path : [path, folder].filter(Boolean).join(separator);
+
+/** Where the server's messages are: systemd keeps them in its journal, elsewhere they go to a file. */
+export const serverLog = (stateDir: string, platform: NodeJS.Platform = process.platform) => platform === "linux" ? "journalctl --user -u life-mentor" : join(stateDir, "server.log");
+
 /** A path to Node.js that stays when it is updated: a package manager's own folder carries the version and disappears. */
 export function stableNode(execPath: string, path: string): string {
   const real = (file: string) => { try { return realpathSync(file); } catch { return undefined; } };
