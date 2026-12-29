@@ -1,0 +1,26 @@
+name: Pull request title
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      # The token can edit PR metadata. Only run the base branch's checker.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node .github/scripts/title.mjs --pr
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

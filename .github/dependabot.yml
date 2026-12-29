@@ -2,6 +2,8 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    commit-message:
+      prefix: "chore(deps)"
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
     groups:
@@ -19,9 +21,13 @@ updates:
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
+    commit-message:
+      prefix: "chore(deps)"
     schedule: { interval: weekly }
   - package-ecosystem: docker
     directory: /
+    commit-message:
+      prefix: "chore(deps)"
     schedule: { interval: weekly }
     # The image follows an LTS Node line that CI also tests. Move it on purpose when 26 reaches LTS.
     ignore:
