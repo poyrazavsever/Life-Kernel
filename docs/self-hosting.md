@@ -14,6 +14,8 @@ curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/mai
 
 The server then starts with the machine, before anyone signs in, and listens on `127.0.0.1:8787`. Put HTTPS in front of it with a [Cloudflare Tunnel or a reverse proxy](remote.md). `life-mentor status` tells whether the server, the agent, and the backup are all right, and ends with an error code when something is not, so a monitor can use it. `/health` answers without a sign-in.
 
+To let your companion answer, run `life-mentor agent install claude` (or `codex`) and sign in with the command it prints. The server's messages are in `journalctl --user -u life-mentor`.
+
 If the installer says the service could not be kept running without a sign-in, run `sudo loginctl enable-linger <user>` once.
 
 ## With Docker

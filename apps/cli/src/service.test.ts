@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { addDeployKey, ensureRepo, type Gh } from "./github.js";
-import { guardedFolder, servicePlan, stableNode } from "./service.js";
+import { agentFolder, guardedFolder, serverLog, servicePlan, stableNode, withFolder } from "./service.js";
 import { addToPath, publicOrigin, systemLang, writeSecrets, WORDS } from "./setup.js";
 import { update, type Exec } from "./update.js";
 
@@ -31,6 +31,16 @@ describe("servicePlan", () => {
     expect(starter!.path).toMatch(/Startup[\\/]Life Mentor Agent\.vbs$/);
     expect(starter).toMatchObject({ encoding: "utf16le", content: expect.stringMatching(/^\uFEFFCreateObject\("WScript\.Shell"\)\.Run """C:\\Yazılım/) });
   });
+});
+
+it("finds a program from `agent install`, after the owner's own, and names the real place of the messages", () => {
+  expect(agentFolder("/s", "linux")).toBe(join("/s", "tools", "bin"));
+  expect(agentFolder("/s", "win32")).toBe(join("/s", "tools"));
+  expect(withFolder("/usr/bin", "/s/tools/bin", ":")).toBe("/usr/bin:/s/tools/bin");
+  expect(withFolder("/s/tools/bin:/usr/bin", "/s/tools/bin", ":")).toBe("/s/tools/bin:/usr/bin");
+  expect(withFolder("", "/s/tools/bin", ":")).toBe("/s/tools/bin");
+  expect(serverLog("/s", "linux")).toBe("journalctl --user -u life-mentor");
+  expect(serverLog("/s", "darwin")).toBe(join("/s", "server.log"));
 });
 
 it.skipIf(process.platform === "win32")("names Node.js by the path that stays after an update", async () => {
