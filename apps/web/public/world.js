@@ -369,11 +369,6 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
     light(phase) { scene.dataset.light = phase; },
     /** While the companion is in a conversation window, it is not in the room as well. */
     absent(away) { figure.hidden = away; if (away) say(); },
-    /** The camera stands so that the companion is in the middle of the free part of the screen, `free` wide or high. */
-    beside(width) {
-      if (width <= 0) return;
-      void walk(clamp(actor.x, node.scrollLeft + 20, node.scrollLeft + Math.max(20, width / 2 - wide() / 2)), { within: 700 });
-    },
     close() {
       gone = true;
       clearTimeout(idle); clearTimeout(free);

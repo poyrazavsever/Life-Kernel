@@ -109,10 +109,8 @@ dialog::backdrop { background: rgb(20 14 34 / .58); }
 .shut { position: absolute; z-index: 5; top: 14px; right: 20px; padding: 3px; } .shut > span { width: 38px !important; min-height: 34px; }
 dialog.side { width: min(600px, 100%); height: 100%; margin: 0 0 0 auto; } dialog.side[open] { animation: slide .22s steps(8); }
 @keyframes slide { from { transform: translateX(60%); } }
-dialog.talking::backdrop { background: rgb(20 14 34 / .18); }
 dialog.card-window, dialog.note-card, dialog.finder { width: min(520px, calc(100% - 24px)); height: max-content; max-height: calc(100% - 32px); margin: auto; } :is(dialog.card-window, dialog.finder, dialog.note-card)[open] { display: flex; }
 :is(dialog.card-window, dialog.finder, dialog.note-card) .leaf { flex: 1; min-width: 0; height: auto; display: flex; } :is(dialog.card-window, dialog.finder, dialog.note-card) .pages { flex: 1; min-width: 0; height: auto; }
-dialog.meet { width: min(660px, calc(100% - 24px)); }
 dialog.finder { margin-top: min(12vh, 110px); max-height: calc(100% - min(12vh, 110px) - 16px); width: min(640px, calc(100% - 24px)); }
 .note-card .pages { padding: 28px 70px 28px 24px; }
 dialog.studio-window { width: min(1120px, calc(100% - 40px)); height: min(780px, calc(100% - 40px)); margin: auto; } .studio-window .pages { overflow: hidden; } .studio-window .bar { padding-right: 80px; } .studio-window .bar h2 { font-size: 30px; }
@@ -196,12 +194,13 @@ dl { display: grid; gap: 2px; } dt { font-size: 14px; color: var(--quiet); margi
 .diff .add { background: #DDF3EC; } .diff .remove { background: #FCE1E5; text-decoration: line-through; } .diff .gap { height: 14px; min-height: 0; background: repeating-linear-gradient(90deg, var(--sky) 0 8px, transparent 8px 16px) center / 100% 3px no-repeat; }
 .diff .add::before, .diff .remove::before { position: absolute; left: 11px; font-weight: 700; } .diff .add::before { content: "+"; } .diff .remove::before { content: "\2212"; }
 .undo .row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
-.talk-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; } 
-.start { display: grid; gap: 20px; justify-items: start; padding: 4px; max-width: 56ch; font-size: 18px; }
-.messages { list-style: none; padding: 4px; display: grid; gap: 16px; }
-.messages li { display: flex; } .messages .owner { justify-content: flex-end; }
-.speech { max-width: min(88%, 58ch); padding: 12px 16px; background: #fff; box-shadow: 0 0 0 3px var(--ink); overflow-wrap: anywhere; }
-.owner .speech { background: var(--sky); } .owner .speech p { white-space: pre-wrap; }
+.start { display: grid; gap: 20px; justify-items: start; max-width: 56ch; font-size: 18px; }
+.messages { list-style: none; padding: 0; display: grid; gap: 26px; }
+.messages > li { display: flex; min-width: 0; } .messages .owner { justify-content: flex-end; }
+.speech { min-width: 0; padding: 12px 16px; background: #fff; box-shadow: 0 0 0 3px var(--ink); overflow-wrap: anywhere; }
+/* What you say stands in a bubble; the answer is written on the page itself. */
+.messages .owner .speech { max-width: min(82%, 58ch); background: var(--sky); box-shadow: none; clip-path: var(--steps); padding: 12px 18px; } .owner .speech p { white-space: pre-wrap; }
+.messages .companion .speech { flex: 1; padding: 0; background: none; box-shadow: none; font-size: 17px; line-height: 1.65; }
 .speech > * + * { margin-top: 10px; } .speech :is(ul, ol) { padding-left: 22px; } .speech li { display: list-item; } .speech li.task { list-style: none; } .speech :is(h2, h3, h4) { font: 700 16px/1.4 Figtree, system-ui, sans-serif; }
 .doing { color: var(--quiet); font-size: 15px; } .doing:empty { display: none; } .doing .dots { margin-left: 8px; }
 /* Three dots, one hop after another, in whole pixels. */
@@ -210,7 +209,7 @@ dl { display: grid; gap: 2px; } dt { font-size: 14px; color: var(--quiet); margi
 .pen { display: inline-block; width: 9px; height: 1em; margin-left: 5px; vertical-align: -2px; background: var(--ink); animation: blink .8s step-end infinite; } @keyframes blink { 50% { opacity: 0; } }
 .spoken span { animation: word .06s step-end var(--at) backwards; } @keyframes word { from { opacity: 0; } }
 /* What it says first hangs from the companion above. */
-:is(.start, .meet .settings) .speech { position: relative; } :is(.start, .meet .settings) .speech::before, :is(.start, .meet .settings) .speech::after { content: ""; position: absolute; margin: 0; left: 34px; bottom: 100%; width: 24px; height: 19px; background: var(--ink); clip-path: polygon(0 100%, 0 75%, 17% 75%, 17% 50%, 34% 50%, 34% 25%, 50% 25%, 50% 0, 68% 0, 68% 100%); } :is(.start, .meet .settings) .speech::after { left: 37px; width: 16px; height: 12px; background: #fff; }
+.meet .speech { position: relative; } .meet .speech::before, .meet .speech::after { content: ""; position: absolute; margin: 0; left: 34px; bottom: 100%; width: 24px; height: 19px; background: var(--ink); clip-path: polygon(0 100%, 0 75%, 17% 75%, 17% 50%, 34% 50%, 34% 25%, 50% 25%, 50% 0, 68% 0, 68% 100%); } .meet .speech::after { left: 37px; width: 16px; height: 12px; background: #fff; }
 .messages .new { animation: pop .2s steps(4) backwards; transform-origin: 0 100%; } .messages .owner.new { transform-origin: 100% 100%; } .messages .answer.new { animation-delay: .18s; } @keyframes pop { from { opacity: 0; scale: .7; } }
 /* ---- the companion, facing you ---- */
 .company { --wall: #5B7CA8; --middle: 50%; position: sticky; top: 0; z-index: 3; flex: none; height: 184px; overflow: hidden; background: var(--wall); border-bottom: 4px solid var(--ink); }
@@ -224,10 +223,41 @@ dl { display: grid; gap: 2px; } dt { font-size: 14px; color: var(--quiet); margi
 .view { position: absolute; left: 22px; top: 70px; width: 104px; } .ledge { position: absolute; right: 26px; top: 48px; display: flex; align-items: flex-end; gap: 6px; padding: 0 8px; border-bottom: 8px solid #8F4E30; box-shadow: 0 3px #1B1426; } .ledge canvas { width: auto !important; height: 47px !important; }
 
 .waiting-strip { padding: 10px 14px; background: #FFF3CF; } .waiting-strip a { font-weight: 600; }
-.talk { min-height: 100%; display: flex; flex-direction: column; gap: 16px; } .talk-body { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 20px 22px 0; } .talk-top { justify-content: flex-end; }
-.say { position: sticky; bottom: 0; margin: auto -22px 0; display: flex; align-items: flex-end; gap: 12px; padding: 12px 22px calc(16px + env(safe-area-inset-bottom)); background: #FFFDF6; }
-.say textarea { flex: 1; min-width: 0; min-height: 48px; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 0; background: #fff; font: inherit; color: inherit; resize: none; }
-.say textarea:disabled { background: #EEF4FD; }
+/* ---- the page of a conversation ---- */
+dialog.chat-window { width: 100%; height: 100%; margin: 0; } .chat-window .leaf { padding: 0; } .chat-window .pages { overflow: hidden; } .chat-window .shut { top: 9px; right: 14px; }
+.chat-place { height: 100%; }
+.chat { position: relative; display: grid; grid-template-columns: 290px minmax(0, 1fr); height: 100%; }
+.chat-side { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #525B8C transparent; padding: calc(16px + env(safe-area-inset-top)) 14px 20px; background: #262F52; color: #DCE6FA; border-right: 4px solid var(--ink); }
+.chat-side :focus-visible { outline-color: var(--mark); } .chat-side .button { width: 100%; }
+.chat-back { padding: 6px 8px; text-align: left; font: 400 21px/1 var(--display); } .chat-back:hover { color: var(--mark); }
+.chat-side h2 { margin: 0 8px 4px; font-size: 19px; color: #A9B8DF; } .chat-side ul + h2 { margin-top: 18px; } .chat-side ul { list-style: none; padding: 0; } .chat-list p { padding: 0 8px; color: #A9B8DF; font-size: 15px; }
+.chat-side li a { display: block; padding: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; font-size: 15px; } .chat-side li a:hover { background: #38436E; } .chat-side li a[aria-current] { background: var(--mark); color: var(--ink); font-weight: 600; }
+.chat-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.chat-top { flex: none; display: flex; align-items: center; gap: 14px; height: calc(62px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 74px 0 24px; } .chat-top h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 28px; line-height: 1.2; }
+.chat-menu { display: none; padding: 3px; } .chat-menu > span { width: 38px; min-height: 34px; } .chat-shade { display: none; }
+.chat-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; outline: none; }
+.column { width: 100%; max-width: 808px; margin: 0 auto; padding: 20px 24px; }
+.talk-body { display: flex; flex-direction: column; gap: 18px; } .talk-body > .button { align-self: flex-start; }
+/* The companion stands on the page: large when it greets you, small under its last words. */
+.chat .company { position: relative; flex: none; width: 100%; height: 100px; overflow: visible; background: none; border: 0; --middle: 32px; } .chat .company::before, .chat .company::after, .chat .company .decor, .chat .company h2 { display: none; }
+.chat .guest { bottom: 4px; transform: translateX(-40px); opacity: 0; transition: transform 1s linear, opacity .3s steps(4); } .chat .here .guest { transform: none; opacity: 1; } .chat .guest canvas { width: 64px; height: 96px; }
+.chat .thought { left: 62px; top: -4px; } .chat .thought canvas { scale: none; }
+.chat.empty .company, .chat .meet .company { height: 224px; --middle: 50%; } .chat.empty .guest canvas, .chat .meet .guest canvas { width: 144px; height: 216px; }
+.chat.empty .chat-scroll, .chat.empty .chat-foot { flex: 0 0 auto; } .chat.empty .chat-main { justify-content: center; } .chat.empty .chat-top { position: absolute; top: 0; left: 0; } .chat.empty .chat-scroll { flex-shrink: 1; }
+.chat.empty .start { max-width: none; justify-items: center; text-align: center; } .chat .start h2 { font-size: 46px; } .chat .start .spoken { max-width: 56ch; } .ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.chat .meet .settings { padding: 0; } .chat .brands { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); } .chat .meet .speech::before { left: calc(50% - 15px); } .chat .meet .speech::after { left: calc(50% - 12px); }
+.chat-foot { flex: none; padding: 0 24px calc(18px + env(safe-area-inset-bottom)); }
+.composer { display: grid; gap: 10px; max-width: 760px; margin: 0 auto; } .composer[hidden] { display: none; }
+.box { clip-path: var(--steps); padding: 4px; background: var(--ink); } .box:focus-within { background: #3D6FD8; } .inside { clip-path: var(--steps); display: grid; gap: 8px; padding: 12px 12px 10px; background: #fff; }
+.composer textarea, .composer textarea:focus-visible { width: 100%; min-height: 34px; max-height: 220px; padding: 4px 6px; border: 0; outline: 0; box-shadow: none; background: none; font: inherit; font-size: 17px; color: inherit; resize: none; } .composer textarea::placeholder { color: var(--quiet); opacity: 1; }
+.composer .row { display: flex; align-items: center; gap: 8px; } .composer .row .button { padding: 3px; font-size: 20px; } .composer .row .button > span { min-height: 36px; } .composer .row .square > span { width: 40px; }
+.composer .web > span, .composer .web:active > span { gap: 8px; padding: 0 12px 2px 10px; } .composer .web[aria-pressed=true] > span { background: var(--mark); box-shadow: inset 0 -4px var(--mark-deep); }
+.composer .by { flex: 1; min-width: 0; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--quiet); }
+.composer .error:empty { display: none; }
+.files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; list-style: none; padding: 0; } .files:empty { display: none; }
+.speech .files { padding: 0; } .file.file { display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 6px 10px; background: #EEF4FD; box-shadow: inset 0 0 0 2px var(--ink); } .file > span { display: grid; min-width: 0; } .file strong { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 15px; }
+.file .icon { flex: none; } .file img { width: 44px; height: 44px; object-fit: cover; } .owner .picture.picture { display: grid; } .owner .picture img { width: auto; height: auto; max-width: 100%; max-height: 180px; } .file .drop { display: grid; place-items: center; width: 28px; height: 28px; } .file .drop .icon { width: 12px !important; }
+.dropping::after { content: attr(data-drop); position: absolute; z-index: 6; inset: 14px; display: grid; place-items: center; border: 4px dashed var(--ink); background: rgb(207 227 251 / .94); font: 400 34px/1 var(--display); pointer-events: none; }
 .mic[aria-pressed=true] > span { background: #FFC73B; }
 .voice-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; background: #EEF4FD; } .voice-strip[hidden] { display: none; } .voice-strip p { flex: 1 1 220px; }
 .voice-strip[data-state=ask] p { flex-basis: 100%; }
@@ -252,10 +282,11 @@ dl { display: grid; gap: 2px; } dt { font-size: 14px; color: var(--quiet); margi
   .stop { padding: 0 10px 1px; font-size: 18px; }
   dialog.open-book, dialog.studio-window { width: 100%; height: 100%; } .open-book .leaf { padding: 6px 6px 10px; }
   .page h1 { font-size: 32px; } .open-book .cover h1 { padding-right: 46px; }
-  /* The conversation comes up from below, so the companion stays in sight above it. */
-  dialog.talking { width: 100%; height: 82%; margin: auto 0 0; } dialog.talking[open] { animation-name: rise; } .speech { max-width: 92%; }
-  .company { --middle: 62%; height: 150px; } .guest canvas { width: 80px; height: 120px; } .company .decor { display: none; } .thought { left: calc(var(--middle) - 128px); top: 50px; transform-origin: 80% 100%; } .thought canvas { scale: -1 1; }
+  /* The list of conversations comes in from the side. */
+  .chat { grid-template-columns: minmax(0, 1fr); } .chat-menu { display: block; } .chat-top { padding-left: 12px; } .column, .chat-foot { padding-inline: 14px; }
+  .chat-side { position: absolute; z-index: 7; inset: 0 auto 0 0; width: min(300px, 86%); visibility: hidden; translate: -100% 0; transition: translate .2s steps(6), visibility .2s; } .listing .chat-side { visibility: visible; translate: 0 0; }
+  .listing .chat-shade { display: block; position: absolute; z-index: 6; inset: 0; background: rgb(20 14 34 / .58); }
+  .chat .start h2 { font-size: 36px; } .chat.empty .company, .chat .meet .company { height: 156px; } .chat.empty .guest canvas, .chat .meet .guest canvas { width: 96px; height: 144px; } .web-name, .composer .by { display: none; } .composer .row .go { margin-left: auto; }
 }
-@keyframes rise { from { transform: translateY(60%); } }
-@media (max-height: 560px) { .window, .sign-place { display: none; } .invite { position: static; } .by-the-door { gap: 0; padding: 0; } dialog.talking { height: 100%; } .company { position: relative; height: 62px; } .company::after, .guest, .thought, .decor { display: none; } }
-@media (prefers-reduced-motion: reduce) { .landing, dialog, .dots i, .pen, .spoken span, .messages .new { animation: none !important; } .guest, .thought { transition: none; } .spine { transition: none; } .scene { transition: none; } }
+@media (max-height: 560px) { .window, .sign-place { display: none; } .invite { position: static; } .by-the-door { gap: 0; padding: 0; } .chat .company.company { display: none; } }
+@media (prefers-reduced-motion: reduce) { .landing, dialog, .dots i, .pen, .spoken span, .messages .new { animation: none !important; } .guest, .thought, .chat .guest, .chat-side { transition: none; } .spine { transition: none; } .scene { transition: none; } }

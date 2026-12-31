@@ -101,7 +101,7 @@ export function events(buffer) {
   return { rest, events: parts.flatMap((part) => part.split("\n").filter((line) => line.startsWith("data: ")).map((line) => JSON.parse(line.slice(6)))) };
 }
 /** What the companion is doing, for the line under its answer. */
-export const doing = (tool) => /search|list|status|open|backlinks/.test(tool) ? "searching" : tool.startsWith("write_") ? "writing" : tool ? "reading" : "thinking";
+export const doing = (tool) => tool === "web_search" ? "browsing" : /search|list|status|open|backlinks/.test(tool) ? "searching" : tool.startsWith("write_") ? "writing" : tool ? "reading" : "thinking";
 
 // A link is one word, whatever it is called, so it is never written half.
 const WORD = /\s*(?:!?\[\[[^\]\n]*\]\]|!?\[[^\]\n]*\]\([^)\n]*\)|\S)(?:\[\[[^\]\n]*\]\]|\[[^\]\n]*\]\([^)\n]*\)|[^\s[])*/g;
@@ -127,3 +127,16 @@ export function appLinks(prompt) {
     { id: "codex", name: "Codex", href: `codex://threads/new?prompt=${q}` }
   ];
 }
+
+/** Conversations in the groups of the list beside them: today, yesterday, the last seven days, and before. */
+export function byAge(talks, now = new Date()) {
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), groups = new Map();
+  for (const talk of talks) {
+    const days = Math.ceil((midnight - new Date(talk.updatedAt).getTime()) / 86_400_000);
+    const group = days <= 0 ? "today" : days === 1 ? "yesterday" : days <= 7 ? "week" : "older";
+    groups.set(group, [...(groups.get(group) ?? []), talk]);
+  }
+  return [...groups];
+}
+/** 340 KB, 1.2 MB. */
+export const sizeText = (bytes, locale) => bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toLocaleString(locale, { maximumFractionDigits: 1 })} MB`;

@@ -24,7 +24,7 @@ const pad = (value) => String(value).padStart(2, "0");
 
 let answering = null;
 const nameOf = (demo) => saved.companion ?? demo.companion;
-const talkOf = (kind) => ({ kind, messages: saved.talks[kind] ?? [], ...(answering?.kind === kind ? { answering: { text: answering.text, tool: answering.tool } } : {}) });
+const talkOf = (kind) => ({ kind, id: kind, messages: saved.talks[kind] ?? [], ...(answering?.kind === kind ? { answering: { text: answering.text, tool: answering.tool } } : {}) });
 
 /** The recorded state the story has reached; later ones hold only the notes that differ. */
 const at = (demo) => demo.states[saved.step];
@@ -89,6 +89,7 @@ const answers = {
   "change": (demo, { requestId }) => at(demo).changes.find((change) => change.requestId === requestId),
   "links": () => [], "backup": () => ({ vaultId: "personal", connected: false }),
   "talk": (_demo, { kind }) => talkOf(kind),
+  "talks": () => Object.entries(saved.talks).filter(([, messages]) => messages.length).map(([kind, messages]) => ({ id: kind, kind, title: messages.find(({ from }) => from === "owner")?.text.slice(0, 80) ?? "", updatedAt: messages.at(-1).at })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
   "talk/say": (demo, { kind, text: body, fresh }) => {
     if (answering) return { status: 409, error: "busy" };
     if (fresh || !saved.talks[kind]) saved.talks[kind] = [];
@@ -108,7 +109,7 @@ const answers = {
 
 window.fetch = async (address, options = {}) => {
   if (typeof address !== "string" || !address.startsWith("/web/")) return real(address, options);
-  const name = address.slice(5), body = options.body ? JSON.parse(options.body) : {};
+  const name = address.slice(5), body = typeof options.body === "string" ? JSON.parse(options.body) : {};
   if (name === "talk/follow") return follow(body.kind);
   const make = answers[name], demo = await data;
   const result = make ? make(demo, body) : { status: 409, error: "demo" };

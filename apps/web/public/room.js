@@ -8,6 +8,7 @@ import { createLinks } from "./links.js";
 import { parseMarkdown, plain } from "./markdown.js";
 import { showMeet } from "./meet.js";
 import { COVERS, PATTERNS, spine as drawSpine, WINDOW, windowView } from "./scenery.js";
+import { chatPage } from "./chat-page.js";
 import { button, call, door as signInDoor, el, explain, icon, language, setLanguage, text } from "./shared.js";
 import { bookMoves, pageTurn, setSound, soundOn } from "./sound.js";
 import { openStudio, unsaved } from "./studio.js";
@@ -57,8 +58,8 @@ const meetLink = (kind) => `#/meet/${kind}`;
 const volumeLink = (key) => `#/volume/${encodeURIComponent(key)}`;
 const changesLink = (path) => path ? `#/changes/${encodeURIComponent(path)}` : "#/changes";
 function address() {
-  const [, view = "", rest = ""] = location.hash.split("/");
-  try { return { view, key: decodeURIComponent(rest) }; } catch { return { view: "", key: "" }; }
+  const [, view = "", rest = "", which = ""] = location.hash.split("/");
+  try { return { view, key: decodeURIComponent(rest), which }; } catch { return { view: "", key: "", which: "" }; }
 }
 
 // ---- books ----
@@ -189,8 +190,11 @@ async function showPending(message = "", given) {
       })));
 }
 
+const phase = () => light(Number(state.now.slice(11, 13)));
+/** The meetings that can be opened beside a conversation; the interview only until it is done. */
+const meetings = () => [...(state.interview ? [["onboarding", text().talk.onboarding]] : []), ...TALKS.filter((kind) => words().meetings[kind]).map((kind) => [kind, words().meetings[kind][0]])];
 const conversation = createTalk({
-  render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: light(Number(state.now.slice(11, 13))) }), rested: () => void deliver(), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
+  render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: phase() }), phase, meetings, agent: () => state.agent, locale, leave: () => leave("sheet"), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
   waiting: waitingCount, signedOut: (error) => door(explain(error))
 });
 
@@ -212,10 +216,9 @@ const night = () => light(Number(state.now.slice(11, 13))) === "night";
 /** Carry what came to its shelf, one book at a time, or all together when there are many. */
 async function deliver() {
   const here = world;
-  // It finishes what it is saying first.
-  if (!here || here.actor.busy || !queue.length || conversation.busy()) return;
+  // While you talk the conversation covers the room, so the books wait until you are back.
+  if (!here || here.actor.busy || !queue.length || state.base.startsWith("#/talk")) return;
   here.actor.busy = true;
-  conversation.away(true);
   seat();
   while (queue.length && here === world) {
     const batch = queue.length > 3 ? queue.splice(0) : queue.splice(0, 1);
@@ -242,7 +245,6 @@ async function deliver() {
     here.say();
   }
   here.actor.busy = false;
-  conversation.away(false);
   seat();
 }
 
@@ -500,17 +502,19 @@ const sheets = {
       saved: (companion) => { state.companion = companion; drawBar(); world?.act("idle"); }
     });
   },
-  talk(kind) {
-    const place = el("section", { class: "talk", "aria-label": text().talk.chat });
-    openWindow("sheet", "side talking", text().talk.chat, [place]);
-    void conversation.open(place, kind);
-    world?.beside(innerWidth - app.querySelector("dialog.sheet .leaf").offsetWidth);
+  talk(kind, which) {
+    const place = el("div", { class: "chat-place" });
+    openWindow("sheet", "chat-window", text().talk.chat, [place]);
+    void conversation.open(place, kind, which);
   },
   meet(kind) {
     const talk = text().talk, first = kind === "onboarding", name = first ? talk.onboarding : kind === "chat" ? talk.chat : words().meetings[kind][0];
     const place = el("div", {});
-    const company = createCompany({ catalog: state.catalog, look: () => state.companion?.look, phase: light(Number(state.now.slice(11, 13))), title: name });
-    openWindow("sheet", "card-window meet", name, [company.node, el("section", { class: "settings" }, place)]);
+    const company = createCompany({ catalog: state.catalog, look: () => state.companion?.look, phase: phase(), title: name });
+    const page = chatPage({ meetings: meetings(), link: meetLink, kind, leave: () => leave("sheet") });
+    page.title.textContent = name;
+    page.scroll.append(el("div", { class: "column meet" }, company.node, el("section", { class: "settings" }, place)));
+    openWindow("sheet", "chat-window", name, [page.node]);
     company.enter(true);
     void showMeet(place, {
       intro: first ? talk.onboardingHelp : kind === "chat" ? talk.chatHelp : talk.meetingHelp, prompt: first ? talk.onboardingPhrase : kind === "chat" ? talk.chatPhrase : words().meetings[kind][1],
@@ -523,18 +527,18 @@ const sheets = {
 
 function route() {
   if (!state.ready) return;
-  const { view, key } = address(), over = view === "note" || view === "volume";
+  const { view, key, which } = address(), over = view === "note" || view === "volume";
   if (!over) {
     const kind = key || "chat", talks = (view === "talk" || view === "meet") && TALKS.includes(kind);
     // A conversation needs somebody to have it with; without one, the same address offers to find one.
     if (talks && (view === "talk") !== canTalk()) { location.replace((canTalk() ? talkLink : meetLink)(kind)); return; }
-    const base = talks ? `#/${view}/${kind}` : view === "changes" ? changesLink(key) : Object.hasOwn(sheets, view) && !["talk", "meet"].includes(view) ? `#/${view}` : "#/";
+    const base = talks ? `#/${view}/${kind}${view === "talk" && which ? `/${which}` : ""}` : view === "changes" ? changesLink(key) : Object.hasOwn(sheets, view) && !["talk", "meet"].includes(view) ? `#/${view}` : "#/";
     const open = app.querySelector("dialog.sheet");
     if (base !== state.base || (base !== "#/") !== Boolean(open)) {
       state.base = base;
       if (!base.startsWith("#/talk")) conversation.close();
       seat();
-      if (base === "#/") shut("sheet"); else sheets[base.split("/")[1]](talks ? kind : key);
+      if (base === "#/") shut("sheet"); else sheets[base.split("/")[1]](talks ? kind : key, which);
       void deliver();
     }
   }

@@ -1,9 +1,10 @@
-// Talking with the companion in the library room: messages, the answer as it is written, and starting a meeting.
+// Talking with the companion, on a page of its own: messages, the answer as it is written, earlier conversations, and starting a meeting.
+import { chatPage } from "./chat-page.js";
 import { createCompany, dots, speak } from "./company.js";
+import { createComposer, fileCard } from "./composer.js";
 import { countWords, doing, events, firstWords } from "./library.js";
 import { parseMarkdown } from "./markdown.js";
-import { button, call, calm, el, explain, icon, language, text } from "./shared.js";
-import { canListen, createDictation, knowsVoice, learnVoice } from "./voice.js";
+import { button, call, calm, el, explain, language, text } from "./shared.js";
 
 const words = () => text().talk;
 export const TALKS = ["chat", "onboarding", "morning-plan", "daily-circle", "weekly-review", "monthly-review", "quarterly-review"];
@@ -16,54 +17,17 @@ const PACE = 55, BEHIND = 40, HURRY = 18;
  * shelves, and what to do when the session ended.
  */
 export function createTalk(room) {
-  let place, kind = "", talk = null, answer = null, following = 0, company, body, writing, written = 0, finished;
+  let place, kind = "", talk = null, answer = null, following = 0, company, page, composer, body, writing, written = 0, finished, turn = 0, fresh = false, stick = false;
   const drafts = new Map();
-  // ---- dictation ----
-  const strip = el("div", { class: "voice-strip", role: "status", hidden: true });
-  /** The kinds of talk whose draft was dictated, and what stood in the field before the microphone was pressed. */
-  const dictated = new Set();
-  let typed = "";
-  const field = () => place?.querySelector("textarea");
-  const voice = createDictation({
-    language,
-    write(heard) { const input = field(); if (!input) return; dictated.add(kind); input.value = [typed, heard].filter(Boolean).join(" ").slice(0, 8000); input.dispatchEvent(new Event("input")); input.scrollTop = input.scrollHeight; },
-    changed: showVoice
-  });
-  function showVoice(problem = "") {
-    const spoken = words().voice, toggle = place?.querySelector(".mic"), label = voice.on() ? spoken.off : spoken.talk;
-    toggle?.setAttribute("aria-pressed", String(voice.on()));
-    toggle?.setAttribute("aria-label", label);
-    toggle?.setAttribute("title", label);
-    strip.dataset.state = voice.on() ? "listening" : "off";
-    strip.hidden = !voice.on() && !problem;
-    strip.replaceChildren(...(problem ? [el("p", {}, spoken.problems[problem])] : voice.on() ? [el("p", {}, spoken.listening, dots())] : []));
-  }
-  /** Before the first time, say who hears you. `go` runs from the press itself, or browsers refuse the microphone. */
-  function askVoice(go) {
-    if (knowsVoice()) return go();
-    strip.hidden = false;
-    strip.dataset.state = "ask";
-    strip.replaceChildren(el("p", {}, words().voice.known), button(words().voice.begin, () => { learnVoice(); go(); }, { class: "button primary" }), button(words().voice.notNow, () => showVoice()));
-    strip.scrollIntoView({ block: "nearest" });
-  }
-  function dictate() {
-    const input = field();
-    if (!input || input.disabled) return;
-    typed = input.value.trim();
-    voice.start();
-    // With a real keyboard Enter sends right away; on a phone this would open the keyboard.
-    if (matchMedia("(hover: hover)").matches) input.focus({ preventScroll: true });
-  }
-  const mic = (busy) => canListen() ? el("button", { type: "button", class: "button square mic", disabled: busy, onclick: () => { if (voice.on()) voice.stop(); else askVoice(dictate); } }, el("span", {}, icon("mic"))) : null;
 
   const title = () => kind === "chat" ? words().chat : kind === "onboarding" ? words().onboarding : text().room.meetings[kind][0];
   const lost = (error) => { if (error.code === "signed_out") { room.signedOut(error); return true; } return false; };
-  const paper = () => place.closest(".pages");
-  const atEnd = () => { const { scrollTop, clientHeight, scrollHeight } = paper(); return scrollTop + clientHeight >= scrollHeight - 120; };
-  const toEnd = () => { paper().scrollTop = paper().scrollHeight; };
+  const atEnd = () => { const { scrollTop, clientHeight, scrollHeight } = page.scroll; return scrollTop + clientHeight >= scrollHeight - 120; };
+  const toEnd = () => { stick = true; page.scroll.scrollTop = page.scroll.scrollHeight; };
+  const real = () => matchMedia("(hover: hover)").matches;
 
   const bubble = (from, children, extra = {}) => el("li", { class: from, ...extra }, el("span", { class: "visually-hidden" }, from === "owner" ? `${text().room.you}: ` : `${room.name()}: `), el("div", { class: "speech" }, children));
-  const message = ({ from, text: body }) => bubble(from, from === "owner" ? el("p", {}, body) : room.render(parseMarkdown(body)));
+  const message = ({ from, text: said, files = [] }) => bubble(from, from === "owner" ? [files.length ? el("ul", { class: "files" }, files.map((file) => fileCard(file))) : null, said ? el("p", {}, said) : null] : room.render(parseMarkdown(said)));
 
   /** Where the next word will come: the end of the last paragraph or list item. */
   function pen(speech) {
@@ -72,7 +36,7 @@ export function createTalk(room) {
     if (end && /^(P|LI|H\d)$/.test(end.tagName)) end.append(el("span", { class: "pen", "aria-hidden": "true" }));
   }
   function paint() {
-    const last = place?.querySelector(".answer");
+    const last = body?.querySelector(".answer");
     if (!last || !answer) return;
     const stay = atEnd();
     const speech = last.querySelector(".speech"), all = written >= countWords(answer.text);
@@ -95,73 +59,81 @@ export function createTalk(room) {
   /** The answer is complete; wait until its last word stands on the page. */
   const writtenOut = () => new Promise((resolve) => { answer.ended = true; finished = () => { finished = undefined; resolve(); }; repaint(); });
 
+  function ideas() {
+    const { plan, web, file } = words().ideas;
+    const idea = ([label, say], then) => button(label, () => { composer.fill({ text: say, ...then }); composer.focus(); }, { class: "button small" });
+    return el("div", { class: "ideas" }, idea(plan), room.agent()?.web ? idea(web, { web: true }) : null, button(file[0], () => { composer.fill({ text: file[1] }); composer.pick(); }, { class: "button small" }));
+  }
+
   function draw(problem = "") {
     if (!place || !talk) return;
-    const { messages } = talk, busy = Boolean(answer), empty = messages.length === 0;
+    const { messages } = talk, busy = Boolean(answer), empty = messages.length === 0 && !busy, chat = kind === "chat";
     const list = el("ol", { class: "messages" }, messages.map(message));
     if (busy) { if (messages.at(-1)?.from === "owner") list.lastElementChild.classList.add("new"); list.append(bubble("companion", [], { class: "companion answer new" })); }
     const failed = !busy && talk.error && talk.error !== "agent_stopped" ? talk.error : "";
-    const input = el("textarea", { rows: "1", "aria-label": words().write, placeholder: words().write, maxlength: "8000", disabled: busy, oninput: (event) => { drafts.set(kind, input.value); grow(); if (event.isTrusted) voice.stop(); }, onkeydown: (event) => {
-      // Enter sends with a real keyboard; on a phone it starts a new line, and the button sends.
-      if (event.key === "Enter" && !event.shiftKey && !event.isComposing && matchMedia("(hover: hover)").matches) { event.preventDefault(); form.requestSubmit(); }
-    } });
-    input.value = drafts.get(kind) ?? "";
-    const grow = () => { input.style.setProperty("height", "auto"); input.style.setProperty("height", `${Math.min(input.scrollHeight + 6, 180)}px`); };
-    const form = el("form", { class: "say", onsubmit: (event) => { event.preventDefault(); const body = input.value.trim(); if (body && !answer) void say({ text: body }); } },
-      mic(busy), input, busy ? button(words().stop, () => call("POST", "talk/stop").catch(lost)) : el("button", { type: "submit", class: "button primary" }, el("span", {}, words().send)));
+    const help = chat ? words().chatHelp : kind === "onboarding" ? words().onboardingHelp : words().meetingHelp;
+    page.node.classList.toggle("empty", empty);
+    page.title.textContent = empty && chat ? "" : title();
     body.replaceChildren(...[
-      kind === "chat" && !empty && !busy ? el("div", { class: "talk-top" }, el("button", { type: "button", class: "link", onclick: () => { talk = { kind, messages: [] }; fresh = true; draw(); place.querySelector("textarea").focus(); } }, words().fresh)) : null,
-      empty && !busy ? el("div", { class: "start" }, el("div", { class: "speech" }, speak(kind === "chat" ? words().chatHelp : kind === "onboarding" ? words().onboardingHelp : words().meetingHelp, 900)), kind === "chat" ? null : button(kind === "onboarding" ? words().meet : words().begin, () => say({}), { class: "button primary" })) : list,
+      empty ? null : list,
+      company.node,
+      empty ? el("div", { class: "start" }, el("h2", {}, chat ? words().greet[room.phase()] : title()), speak(help, 500), chat ? ideas() : button(kind === "onboarding" ? words().meet : words().begin, () => say({ web: composer.web() }), { class: "button primary" })) : null,
       problem || failed ? el("p", { class: "error", role: "alert" }, problem || (text().errors[failed] ?? text().errors.agent_failed)) : null,
-      !busy && !empty && (talk.unanswered || failed) ? button(words().again, () => say({})) : null,
+      !busy && !empty && (talk.unanswered || failed) ? button(words().again, () => say({ web: composer.web() })) : null,
       el("div", { class: "waiting-place" }),
-      strip,
-      kind !== "chat" && empty && !busy ? null : form,
       el("p", { class: "visually-hidden", role: "status" }, busy ? words().thinking : "")
     ].filter(Boolean));
-    grow();
+    composer.node.hidden = !chat && empty;
+    composer.busy(busy);
     waiting();
-    if (voice.on() || strip.dataset.state !== "ask") showVoice(); else strip.hidden = true;
     if (busy) paint();
   }
-  let fresh = false;
 
   function waiting() {
-    const strip = place?.querySelector(".waiting-place"), count = room.waiting();
+    const strip = body?.querySelector(".waiting-place"), count = room.waiting();
     strip?.replaceChildren(...(count > 0 ? [el("p", { class: "waiting-strip" }, el("span", {}, words().waiting(count)), " ", el("a", { href: "#/changes" }, words().look))] : []));
   }
+  /** Bring the list at the side up to date. It is a help, so the page goes on without it. */
+  async function relist() {
+    const here = page;
+    try { const talks = await call("POST", "talks", {}); if (here === page) page?.conversations(talks, talk?.id); } catch (error) { lost(error); }
+  }
 
-  async function say({ text: said }) {
-    const asked = kind, before = talk;
-    voice.stop();
-    const spoken = dictated.delete(kind) && Boolean(said);
-    if (said) { talk = { ...talk, messages: [...talk.messages, { from: "owner", text: said }] }; drafts.delete(kind); }
+  async function say({ text: said = "", files = [], web, spoken = false }) {
+    const mine = turn, before = talk, sent = Boolean(said || files.length);
+    if (sent) talk = { ...talk, messages: [...talk.messages, { from: "owner", text: said, files }] };
     delete talk.error;
     answer = { text: "", tool: "" };
     written = 0;
     draw();
     toEnd();
-    try { await call("POST", "talk/say", { kind, lang: language(), requestId: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, ...(said ? { text: said } : {}), ...(fresh ? { fresh: true } : {}), ...(spoken ? { spoken } : {}) }); } catch (error) {
+    try {
+      const begun = await call("POST", "talk/say", { kind, lang: language(), requestId: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, web, ...(said ? { text: said } : {}), ...(files.length ? { files: files.map(({ id }) => id) } : {}), ...(fresh ? { fresh: true } : talk.id ? { id: talk.id } : {}), ...(spoken ? { spoken } : {}) });
+      if (mine !== turn) return;
+      talk.id = begun.id;
+    } catch (error) {
+      if (mine !== turn) return void lost(error);
       answer = null;
       company?.act("idle");
-      if (said) drafts.set(asked, said);
-      if (spoken) dictated.add(asked);
-      if (lost(error) || kind !== asked) return;
+      if (sent) composer.fill({ text: said, files, spoken });
+      if (lost(error)) return;
       talk = before;
       return draw(explain(error));
     }
     fresh = false;
-    if (kind === asked) void follow();
+    void relist();
+    void follow();
   }
 
+  const asked = () => ({ kind, ...(talk?.id ? { id: talk.id } : {}) });
   /** Read the answer while it is written. A dropped connection is picked up again; the server keeps writing meanwhile. */
   async function follow() {
-    const turn = following += 1, here = () => turn === following;
+    const mine = following += 1, here = () => mine === following;
     const abort = new AbortController();
     stopFollowing = () => { following += 1; abort.abort(); };
     for (let wait = 1000; here(); wait = Math.min(wait * 2, 10_000)) {
       try {
-        const response = await fetch("/web/talk/follow", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind }), signal: abort.signal });
+        const response = await fetch("/web/talk/follow", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(asked()), signal: abort.signal });
         if (!response.ok) throw Object.assign(new Error(), { code: (await response.json().catch(() => ({}))).error ?? "failed" });
         const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffer = "";
@@ -184,61 +156,89 @@ export function createTalk(room) {
   let stopFollowing = () => {};
 
   async function finish() {
-    const asked = kind;
+    const mine = turn;
     if (answer) await writtenOut();
-    if (kind !== asked || !place) return;
+    if (mine !== turn || !place) return;
     const stay = atEnd();
-    try { const done = await call("POST", "talk", { kind }); if (kind !== asked) return; talk = done; } catch (error) { if (lost(error)) return; }
+    try { const done = await call("POST", "talk", asked()); if (mine !== turn) return; talk = done; } catch (error) { if (lost(error) || mine !== turn) return; }
     answer = null;
     company?.act("idle");
     await room.refresh();
-    if (kind !== asked) return;
+    if (mine !== turn) return;
     draw();
-    room.rested();
+    void relist();
     if (stay) toEnd();
-    if (matchMedia("(hover: hover)").matches) place.querySelector("textarea")?.focus({ preventScroll: true });
+    if (real()) composer.focus();
   }
 
   function leave() {
-    voice.stop();
-    strip.hidden = true;
+    turn += 1;
+    if (composer && place) drafts.set(kind, composer.draft());
+    composer?.close();
     stopFollowing();
     clearTimeout(writing);
     writing = undefined;
     finished?.();
   }
 
+  /** Start with an empty page. It becomes a conversation with the first message. */
+  function begin() {
+    leave();
+    talk = { kind, messages: [] };
+    answer = null;
+    fresh = true;
+    company.act("idle");
+    draw();
+    void relist();
+    composer.focus();
+  }
+
   return {
-    /** Show a kind of talk in a place on the page. */
-    async open(target, wanted) {
-      if (kind === wanted && place === target && talk) return waiting();
+    /** Show a kind of talk in a place on the page: the one that goes on, or an earlier one by its ID. */
+    async open(target, wanted, which) {
       leave();
-      Object.assign(target.dataset, { kind: wanted });
+      const mine = turn;
       place = target; kind = wanted; talk = null; answer = null; fresh = false;
       company = createCompany({ ...room.company(), title: title() });
-      body = el("div", { class: "talk-body" });
-      place.replaceChildren(company.node, body);
-      body.replaceChildren(el("p", { role: "status" }, words().opening));
+      body = el("div", { class: "column talk-body" }, el("p", { role: "status" }, words().opening));
+      page = chatPage({ meetings: room.meetings(), link: (id) => `#/talk/${id}`, kind: which ? "" : wanted, leave: room.leave, fresh: () => { if (kind === "chat") begin(); else { afresh = true; location.hash = "#/talk/chat"; } } });
+      composer = createComposer({ send: say, stop: () => call("POST", "talk/stop").catch(lost), lost, web: Boolean(room.agent()?.web), agent: room.agent()?.name });
+      composer.node.hidden = true;
+      page.scroll.append(body);
+      page.scroll.addEventListener("scroll", () => { stick = atEnd(); });
+      // A picture takes its height only once it is loaded.
+      page.scroll.addEventListener("load", () => { if (stick) toEnd(); }, true);
+      page.under.append(composer.node);
+      const shell = page.node, over = (on) => shell.classList.toggle("dropping", on);
+      shell.dataset.drop = words().files.drop;
+      shell.addEventListener("dragover", (event) => { if (composer.node.hidden || !event.dataTransfer.types.includes("Files")) return; event.preventDefault(); over(true); });
+      shell.addEventListener("dragleave", (event) => { if (!shell.contains(event.relatedTarget)) over(false); });
+      shell.addEventListener("drop", (event) => { over(false); if (composer.node.hidden || !event.dataTransfer.files.length) return; event.preventDefault(); composer.add([...event.dataTransfer.files]); });
+      place.replaceChildren(shell);
+      const draft = drafts.get(kind);
+      if (draft) composer.fill(draft);
       let found;
-      try { found = await call("POST", "talk", { kind }); } catch (error) {
-        if (kind === wanted && !lost(error)) body.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error)));
+      const anew = afresh && kind === "chat";
+      afresh = false;
+      try { found = anew ? { kind, messages: [] } : await call("POST", "talk", { kind, ...(which ? { id: which } : {}) }); } catch (error) {
+        if (mine === turn && !lost(error)) { body.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error))); void relist(); }
         return;
       }
-      if (kind !== wanted) return;
+      if (mine !== turn) return;
+      fresh = anew;
       talk = found;
       answer = found.answering ?? null;
       // What was written before this window opened stands there already.
       written = answer ? countWords(answer.text) : 0;
-      company.enter(talk.messages.length === 0);
       draw();
+      company.enter(talk.messages.length === 0);
+      void relist();
       if (talk.messages.length) toEnd();
-      if (answer) void follow();
+      if (answer) void follow(); else if (real()) composer.focus();
     },
-    /** Whether an answer is being written; the companion does not leave then. */
-    busy: () => Boolean(answer),
-    /** The companion goes into the room to put a book away, and comes back. */
-    away(gone) { if (gone) company?.leave(); else company?.enter(); },
-    close() { leave(); company = undefined; place = undefined; kind = ""; talk = null; answer = null; },
+    close() { if (place) leave(); company = undefined; composer = undefined; page = undefined; body = undefined; place = undefined; kind = ""; talk = null; answer = null; },
     waiting
   };
 }
+/** The next chat that opens is a new one: "New conversation" was pressed in a meeting. */
+let afresh = false;

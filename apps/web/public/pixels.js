@@ -33,6 +33,15 @@ export const ICONS = {
   settings: sketch(16, 16, ({ box, disc }) => { box("#8C95AB", 6, 1, 4, 14); box("#8C95AB", 1, 6, 14, 4); box("#8C95AB", 3, 3, 10, 10); disc("#C9D1E0", 7.5, 7.5, 4.2); disc(INK, 7.5, 7.5, 1.9); }),
   talk: sketch(16, 16, ({ box }) => { box(WHITE, 1, 2, 14, 9); box(WHITE, 4, 11, 3, 2); box(INK, 4, 6, 2, 2); box(INK, 7, 6, 2, 2); box(INK, 10, 6, 2, 2); }),
   mic: sketch(16, 16, ({ box }) => { box("#E8475B", 6, 1, 4, 8); box("#FF9AA0", 6, 2, 1, 4); box("#8C95AB", 3, 6, 1, 4); box("#8C95AB", 12, 6, 1, 4); box("#8C95AB", 4, 10, 8, 1); box("#8C95AB", 7, 11, 2, 2); box("#8C95AB", 5, 13, 6, 1); }),
+  /** A plus: something to go along. */
+  attach: sketch(14, 14, ({ box }) => { box(INK, 6, 2, 2, 10); box(INK, 2, 6, 10, 2); }, null),
+  /** The globe: searching the web. */
+  web: sketch(16, 16, ({ disc, box }) => { disc("#8FC4F2", 7.5, 7.5, 6.2); box("#2E9E83", 3, 4, 5, 3); box("#2E9E83", 4, 7, 3, 2); box("#2E9E83", 9, 7, 4, 4); box("#2E9E83", 10, 3, 2, 2); }),
+  /** A written page: a file that was sent. */
+  file: sketch(16, 16, ({ box }) => { box(WHITE, 3, 1, 10, 14); box(SHADE, 10, 1, 3, 3); box("#3D6FD8", 5, 6, 6, 1); box("#3D6FD8", 5, 8, 6, 1); box("#3D6FD8", 5, 10, 4, 1); }),
+  menu: sketch(16, 12, ({ box }) => { box(INK, 1, 1, 14, 2); box(INK, 1, 5, 14, 2); box(INK, 1, 9, 14, 2); }, null),
+  send: sketch(14, 14, ({ box }) => { box(WHITE, 6, 1, 2, 12); box(WHITE, 4, 3, 6, 2); box(WHITE, 2, 5, 3, 2); box(WHITE, 9, 5, 3, 2); }),
+  stop: sketch(14, 14, ({ box }) => { box(WHITE, 3, 3, 8, 8); }),
   close: sketch(12, 12, ({ line }) => { line(INK, 1, 1, 9, 9, 2); line(INK, 9, 1, 1, 9, 2); }, null),
   left: sketch(12, 12, ({ line }) => { line(INK, 7, 1, 2, 5, 2); line(INK, 2, 5, 7, 9, 2); }, null),
   right: sketch(12, 12, ({ line }) => { line(INK, 3, 1, 8, 5, 2); line(INK, 8, 5, 3, 9, 2); }, null),
