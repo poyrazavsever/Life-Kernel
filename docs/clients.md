@@ -56,7 +56,7 @@ export LIFE_MENTOR_PYTHON="$PWD/.tmp/google/bin/python"
 npm run cli -- agent set antigravity
 ```
 
-On Windows use the absolute path to `.tmp\google\Scripts\python.exe`. Set the interpreter path in the service environment too. Restart the server after changing providers. `npm run cli -- agent status` checks local readiness and key presence without calling Google. Test a first turn with invented data. Both runners use the room's restricted MCP endpoint and support voice. Automatic project session summaries still require Claude Code or Codex.
+On Windows use the absolute path to `.tmp\google\Scripts\python.exe`. Set the interpreter path in the service environment too. Restart the server after changing providers. `npm run cli -- agent status` checks local readiness and key presence without calling Google. Test a first turn with invented data. Both runners use the room's restricted MCP endpoint and support voice, files, and web search. Automatic project session summaries still require Claude Code or Codex.
 
 ## First conversation
 

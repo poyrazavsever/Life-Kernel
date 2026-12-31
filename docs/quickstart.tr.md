@@ -158,15 +158,22 @@ Yoldaşın seninle kütüphanede konuşabilir: tanışma, günlük ve haftalık 
    Yeni bir vault için tek adımda: `npm run cli -- init ./vaults/personal --lang tr --agent claude`.
 3. `/room` sayfasını aç ve **Tanışalım**'a bas. İstediğin yerde durup başka bir gün, başka bir cihazda devam edebilirsin.
 
-Yoldaşının kendi başına yapabilecekleri sınırlıdır. Hedefler, profilin, kararlar, projeler ve diğer önemli notlar sen onaylayana kadar **Değişiklikler** altında bekler. Dosyalara ya da kabuğa erişemez, kısıtlı notları açamaz.
+Yoldaşının kendi başına yapabilecekleri sınırlıdır. Hedefler, profilin, kararlar, projeler ve diğer önemli notlar sen onaylayana kadar **Değişiklikler** altında bekler. Kabuğa ya da bilgisayardaki dosyalara erişemez, kısıtlı notları açamaz.
 
-Ayarlar config içinde `agent` altındadır: `dailyTurns` (günlük cevap sayısı, varsayılan 80), `tidyTime` (gelen kutusunu ayırıp bağlantıları onardığı saat, varsayılan `05:00`; kapatmak için satırı sil), `model`, `command` (bulunamazsa programın yolu; Windows'ta npm'in kurduğu `.cmd` değil, `.exe` olmalı) ve `vaults`. Abonelik yerine API anahtarıyla ödemek için `LIFE_MENTOR_AGENT_API_KEY` tanımla. Docker imajında iki program da yoktur; istediğini kendin kurarsın, bkz. [kendi sunucunda çalıştırma](self-hosting.tr.md#kapsayıcıda-agent).
+Ayarlar config içinde `agent` altındadır: `dailyTurns` (günlük cevap sayısı, varsayılan 80), `tidyTime` (gelen kutusunu ayırıp bağlantıları onardığı saat, varsayılan `05:00`; kapatmak için satırı sil), `model`, `command` (bulunamazsa programın yolu; Windows'ta npm'in kurduğu `.cmd` değil, `.exe` olmalı), `web` ve `vaults`. Abonelik yerine API anahtarıyla ödemek için `LIFE_MENTOR_AGENT_API_KEY` tanımla. Docker imajında iki program da yoktur; istediğini kendin kurarsın, bkz. [kendi sunucunda çalıştırma](self-hosting.tr.md#kapsayıcıda-agent).
 
 ### Google
 
 **Antigravity veya Gemini CLI içinden bağlanmak** için `npm run cli -- connect antigravity --vaults personal:read` ya da `npm run cli -- connect gemini --vaults personal:read` çalıştır. Çıktıdaki JSON kaydını gösterilen dosyanın `mcpServers` bölümüne ekle. Yazma yetkisi vermek istersen `personal:write` kullan.
 
 **Kütüphanede sesli veya yazılı sohbet** için sunucuda `LIFE_MENTOR_GEMINI_API_KEY` tanımla. Gemini için `npm run cli -- agent set gemini` çalıştır. Antigravity için önce [Python ortamını kur](clients.md#google-agents), ardından `npm run cli -- agent set antigravity` çalıştır. Sunucuyu yeniden başlat. Anahtarı Git’e ekleme. İki seçenek de Google API kullanır. Sohbet, araçların getirdiği notlar ve zamanlanmış düzenleme içeriği Google’a gider, ücret doğabilir. Otomatik oturum özeti bağlantıları Claude Code ve Codex ile sınırlıdır.
+
+### Sohbet sayfası, dosyalar ve internet araması
+
+Sohbet tüm sayfayı kaplar. Toplantılar ve önceki konuşmalar yanda durur, **Yeni konuşma** baştan başlatır; konuşmalar 30 gün saklanır. Claude Code, Codex, Gemini ve Antigravity ile aynı şekilde çalışır.
+
+- **Dosyalar:** **+** düğmesine bas, yapıştır ya da sayfaya bırak; bir seferde en fazla 5 dosya: görsel ve PDF (her biri 10 MB), Markdown, CSV veya kod gibi metin dosyaları (her biri 400 KB), toplam 14 MB. Codex PDF'in görsellerini değil, metnini alır. Dosya konuşmasıyla birlikte durur, vault'una eklenmez; saklamak istediğini yoldaşına yazdır.
+- **İnternet:** Dünya düğmesi internet aramasını açıp kapatır. Yoldaşın kaynaklarını söyler. Aramalar AI sağlayıcına gider ve planından ya da API ücretinden düşer. Aramayı tümden kapatmak için config içinde `agent` altına `"web": false` yaz.
 
 ### Konuşarak yaz
 

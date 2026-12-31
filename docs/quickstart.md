@@ -158,9 +158,16 @@ Your companion can talk with you in the library itself: the first interview, the
    For a new vault you can do it in one step: `npm run cli -- init ./vaults/personal --agent claude`.
 3. Open `/room` and press **Let's meet**. You can stop at any point and carry on another day, on another device.
 
-What your companion may do on its own is limited. Goals, your profile, decisions, projects, and other important notes wait under **Changes** until you accept them. It has no access to files or a shell, and it cannot open restricted notes.
+What your companion may do on its own is limited. Goals, your profile, decisions, projects, and other important notes wait under **Changes** until you accept them. It has no access to a shell or to files on the computer, and it cannot open restricted notes.
 
-The settings live under `agent` in the config: `dailyTurns` (answers a day, 80 by default), `tidyTime` (when it sorts the inbox and mends links, `05:00` by default; remove the line to turn it off), `model`, `command` (the program's path, if it is not found; on Windows it has to be the `.exe`, not the `.cmd` that npm installs), and `vaults`. To pay by API key instead of a subscription, set `LIFE_MENTOR_AGENT_API_KEY`. The Docker image contains neither program; you install the one you want into it, see [self-hosting](self-hosting.md#an-agent-in-the-container).
+The settings live under `agent` in the config: `dailyTurns` (answers a day, 80 by default), `tidyTime` (when it sorts the inbox and mends links, `05:00` by default; remove the line to turn it off), `model`, `command` (the program's path, if it is not found; on Windows it has to be the `.exe`, not the `.cmd` that npm installs), `web`, and `vaults`. To pay by API key instead of a subscription, set `LIFE_MENTOR_AGENT_API_KEY`. The Docker image contains neither program; you install the one you want into it, see [self-hosting](self-hosting.md#an-agent-in-the-container).
+
+### The conversation page, files, and web search
+
+A conversation fills the page. Meetings and earlier conversations stand at the side, and **New conversation** starts over; conversations are kept for 30 days. This works the same with Claude Code, Codex, Gemini, and Antigravity.
+
+- **Files:** press **+**, paste, or drop up to 5 files on the page: pictures, PDFs (10 MB each), and text files such as Markdown, CSV, or code (400 KB each), 14 MB together. Codex gets the text of a PDF, not its pictures. A file stays with its conversation and is not added to your vault; ask your companion to write down what you want to keep.
+- **Web:** the globe turns the web search on or off. Your companion names its sources. Searches go to your AI provider and count toward your plan or API costs. To close the search for good, set `"web": false` under `agent` in the config.
 
 ### Speak instead of typing
 

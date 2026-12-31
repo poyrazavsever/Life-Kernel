@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A full page for conversations**: *Let's meet* and every conversation now fill the screen, with meetings and earlier conversations at the side, which can be opened and continued for 30 days.
+- **Send files**: add, paste, or drop pictures, PDFs, and text files in a conversation, with Claude Code, Codex, Gemini, or Antigravity. They stay with the conversation and out of the vault.
+- **Search the web**: the companion can search the web through your provider and names its sources. The globe under the text field turns it off, and `"web": false` under `agent` closes it for good. Background runs never search. See the [security model](docs/security-model.md).
+- On Windows a Codex installed with npm is now found, and a wrong Google API key is named as the reason instead of a general error.
+
 - Connect Antigravity and Gemini CLI via MCP, or use Gemini and the Antigravity SDK for conversations in the library. See [Google setup](docs/clients.md#google-agents).
 
 - **Life Kernel is now Life Mentor Agent**, with a new icon, logo, and palette (`docs/brand.md`). The short name in commands, files, and variables is `life-mentor`, and the repository is `poyrazavsever/life-mentor-agent`. Existing installs keep working for this release: `LIFEKERNEL_*` variables, `lifekernel.config.json`, `.lifekernel-data`, a vault's `.lifekernel` folder, the `lifekernel` command, saved tokens, and connected apps are all still accepted, and webhooks carry their headers under both names. Docker needs two small steps. See `docs/upgrading.md`.
