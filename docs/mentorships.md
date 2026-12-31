@@ -4,6 +4,8 @@
 
 Your companion knows your whole life. For a subject you want to learn or work on for weeks, such as C#, an exam, or speaking in public, you open a room of its own. The companion is the same person everywhere; its clothes and its way of teaching change with the room.
 
+The first door is always your **life mentorship**: the conversations and meetings about your whole life. Nothing replaces it, and the other rooms are parts of it. They all stand in one vault, so what you learn in a room is known in your evening circle, and the other way round. You do not need a vault for each subject.
+
 You need the library with an agent in it, see [quickstart](quickstart.md). An installation from before 2027 first needs [two new folders](upgrading.md).
 
 ## Open a room

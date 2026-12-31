@@ -334,7 +334,7 @@ dialog.hall-window { width: min(1080px, calc(100% - 40px)); height: min(740px, c
 .gate > strong { max-width: 100%; padding: 6px 14px 8px; font: 400 23px/1.1 var(--display); text-align: center; overflow-wrap: anywhere; background: #E9BE5E; box-shadow: inset 0 0 0 3px #1B1426, inset 0 0 0 6px #F7DD97; color: #2A1710; }
 .gate > canvas, .gate .frame { transition: translate .12s steps(2); } .gate:hover > canvas, .gate:hover .frame { translate: 0 -5px; } .gate.resting > canvas { filter: saturate(.35) brightness(.8); }
 .gate .frame { display: grid; place-items: center; width: 150px; height: 250px; border: 5px dashed #FFFDF6; background: rgb(27 20 38 / .28); } .gate .frame .icon { padding: 6px; box-sizing: content-box; background: #FFFDF6; box-shadow: 0 0 0 3px var(--ink); }
-.gate-note { display: grid; justify-items: center; gap: 5px; min-width: 130px; min-height: 38px; align-content: end; } .gate-note small { padding: 1px 10px 2px; background: #FFFDF6; box-shadow: 0 0 0 2px var(--ink); font-size: 14px; font-weight: 600; }
+.gate-note { display: grid; justify-items: center; gap: 5px; min-width: 130px; min-height: 44px; align-content: end; } .gate-note small { padding: 1px 10px 2px; background: #FFFDF6; box-shadow: 0 0 0 2px var(--ink); font-size: 14px; font-weight: 600; }
 .road-bar { display: block; width: 120px; height: 12px; padding: 3px; background: var(--ink); } .road-bar i { display: block; height: 100%; background: #46C39F; }
 .new-room { max-width: 720px; margin: 0 auto; padding: 30px 28px 34px; } .new-room h2 { margin-bottom: 16px; font-size: 38px; } .new-room .row { display: flex; justify-content: flex-end; gap: 12px; margin-top: 18px; }
 .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; } .kinds legend { margin-bottom: 8px; }
@@ -384,3 +384,4 @@ dialog.quiz-window { width: min(820px, calc(100% - 24px)); height: min(760px, ca
 .homework .command { margin: 10px 0; } .desks { list-style: none; display: grid; gap: 10px; padding: 0; margin-bottom: 8px; } .desks li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #E2F6EE; box-shadow: 0 0 0 3px var(--ink); } .desks span { display: grid; } .desks .icon { flex: none; }
 .device + p, .device ~ .device + p { margin-top: 20px; }
 .mentor-part .list a small { margin-left: 10px; }
+.gate.life > canvas { filter: hue-rotate(205deg) saturate(1.5); }
