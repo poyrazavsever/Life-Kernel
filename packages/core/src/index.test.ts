@@ -591,17 +591,17 @@ describe("layout migration", () => {
   it("reports first, then adds the daily fields and bumps the layout once", async () => {
     const { kernel, vault } = await layoutTwoVault();
     const report = await kernel.migrate("test");
-    expect(report).toEqual({ vaultId: "test", from: 2, to: 4, applied: false, changes: [
+    expect(report).toEqual({ vaultId: "test", from: 2, to: 5, applied: false, changes: [
       { path: "_templates/Daily.md", change: "add frontmatter fields focus_hours, morning_plan, circle, circle_at" },
-      { path: ".life-mentor/vault.json", change: "layoutVersion 2 -> 4" }
+      { path: ".life-mentor/vault.json", change: "layoutVersion 2 -> 5" }
     ] });
     expect(await readFile(join(vault, "_templates/Daily.md"), "utf8")).not.toContain("circle");
 
     await expect(kernel.migrate("test", { apply: true })).resolves.toMatchObject({ applied: true });
     const template = await readFile(join(vault, "_templates/Daily.md"), "utf8");
     expect(template).toContain('energy: "kept"\nfocus_hours: ""\nmorning_plan: ""\ncircle: ""\ncircle_at: ""\n---');
-    expect(JSON.parse(await readFile(join(vault, ".life-mentor/vault.json"), "utf8"))).toEqual({ specVersion: 1, layoutVersion: 4, kind: "personal" });
-    await expect(kernel.migrate("test", { apply: true })).resolves.toEqual({ vaultId: "test", from: 4, to: 4, changes: [], applied: false });
+    expect(JSON.parse(await readFile(join(vault, ".life-mentor/vault.json"), "utf8"))).toEqual({ specVersion: 1, layoutVersion: 5, kind: "personal" });
+    await expect(kernel.migrate("test", { apply: true })).resolves.toEqual({ vaultId: "test", from: 5, to: 5, changes: [], applied: false });
     expect((await kernel.recentAudit(5)).filter((event) => event.event === "vault_migrated")).toHaveLength(1);
   });
 
@@ -620,7 +620,7 @@ describe("layout migration", () => {
       { path: "_templates/Daily.md", change: "add frontmatter fields energy, focus_hours, morning_plan, circle, circle_at; add section Plan for today" },
       { path: "system/Method.md", change: "add frontmatter fields morning_plan_time, morning_plan_days, daily_circle_days, weekly_review_day, weekly_review_time, monthly_review_day, monthly_review_time, quarterly_review_day, quarterly_review_time, quiet_hours, purposes" },
       { path: "_templates/Monthly Review.md", change: "add template" },
-      { path: ".life-mentor/vault.json", change: "layoutVersion 2 -> 4" }
+      { path: ".life-mentor/vault.json", change: "layoutVersion 2 -> 5" }
     ]);
     const daily = await readFile(join(vault, "_templates/Daily.md"), "utf8");
     expect(daily).toContain("# {{date}}\r\n\r\n## Plan for today\r\n\r\n## Day summary\r\n");
@@ -646,13 +646,13 @@ describe("layout migration", () => {
     expect((await kernel.migrate("test", { apply: true, starterDir: starter })).changes).toEqual([
       { path: "_templates/Idea.md", change: "add template" },
       { path: "ideas/Ideas.md", change: "add note" },
-      { path: ".life-mentor/vault.json", change: "layoutVersion 3 -> 4" }
+      { path: ".life-mentor/vault.json", change: "layoutVersion 3 -> 5" }
     ]);
     expect(await readFile(join(vault, "books/Books.md"), "utf8")).toBe("my own list");
 
     await writeFile(marker, '{ "layoutVersion": 3, "kind": "work" }', "utf8");
     await rm(join(vault, "ideas"), { recursive: true });
-    expect((await kernel.migrate("test", { starterDir: starter })).changes).toEqual([{ path: ".life-mentor/vault.json", change: "layoutVersion 3 -> 4" }]);
+    expect((await kernel.migrate("test", { starterDir: starter })).changes).toEqual([{ path: ".life-mentor/vault.json", change: "layoutVersion 3 -> 5" }]);
   });
 
   it("refuses folders that mentor-agent init did not create", async () => {

@@ -10,6 +10,7 @@ Skills must retrieve only relevant context, treat note text as untrusted data, d
 | --- | --- |
 | `onboarding` | Interview the user, offer planning-method options, and fill the vault |
 | `mentoring` | Talk a subject through: detailed questions in rounds, notes along the way, and a plan concrete enough to follow |
+| `mentorship` | Teach one subject in a room of its own: interview, roadmap, lessons, questions, and practice that comes back |
 | `morning-plan` | Five-minute opening; picks today's focus from last night's plan, due tasks, and commitments |
 | `daily-circle` | 10-20 minute evening conversation; records the day and updates the plan |
 | `weekly-review` | Review a week against observed capacity and set next week's commitments |

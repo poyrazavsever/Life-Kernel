@@ -180,7 +180,7 @@ ${content}
     const apply = args.includes("--apply");
     const report = await kernel.migrate(args[0], { starterDir });
     // The new notes need routes. They are added once, with the layout, so a route the owner removed later stays removed.
-    const config = vault?.kind === "personal" && report.from < report.to ? await extendRoutes(args[0], apply) : { routes: [], fields: [] };
+    const config = vault?.kind === "personal" && report.from < report.to ? await extendRoutes(args[0], report.from, apply) : { routes: [], fields: [] };
     return output({ ...(apply ? await kernel.migrate(args[0], { apply, starterDir }) : report), config });
   }
   if (command === "tick") {
@@ -516,12 +516,12 @@ async function registerVault(vault: string, template: Template, id: string, lang
 
 const starterFolder = (lang: string) => lang === "tr" ? "starter-vault-tr" : "starter-vault";
 
-/** Add the routes and writable fields that layout 4 needs to a personal vault in the config. */
-async function extendRoutes(id: string, apply: boolean) {
+/** Add the routes and writable fields that newer layouts need to a personal vault in the config. */
+async function extendRoutes(id: string, from: number, apply: boolean) {
   const path = resolve(configPath);
   const config = JSON.parse(await readFile(path, "utf8")) as ConfigFile;
   const example = JSON.parse(await readFile(resolve(here, "../../../life-mentor.config.example.json"), "utf8")) as ConfigFile;
-  const added = addLayoutRoutes(config.vaults.find((vault) => vault.id === id)!, example.vaults[0]!.routes);
+  const added = addLayoutRoutes(config.vaults.find((vault) => vault.id === id)!, example.vaults[0]!.routes, from);
   if (apply && added.routes.length + added.fields.length > 0) {
     await writeFile(path, `${JSON.stringify(config, null, 2)}\n`, "utf8").catch((error: NodeJS.ErrnoException) => {
       if (error.code !== "EROFS" && error.code !== "EACCES" && error.code !== "EPERM") throw error;

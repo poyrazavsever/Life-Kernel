@@ -1,4 +1,4 @@
-import { RITUAL_IDS, type Companion, type RitualId } from "@life-mentor/core";
+import { KIND_LINES, RITUAL_IDS, TEACHING_LINES, type Companion, type MentorshipKind, type RitualId, type TeachingStyle } from "@life-mentor/core";
 import { INSTRUCTIONS } from "../server.js";
 
 export const TALKS = ["chat", "onboarding", ...RITUAL_IDS] as const;
@@ -7,8 +7,8 @@ export type Lang = "en" | "tr";
 export const isRitual = (kind: Talk): kind is RitualId => (RITUAL_IDS as readonly string[]).includes(kind);
 
 /** What the agent in the room is told. It is built only from this file and checked settings, never from note text. */
-export function systemPrompt(options: { companion: Companion | null; vaultId: string; lang: Lang; background?: boolean; web?: boolean }): string {
-  const { companion, vaultId, lang, background, web } = options;
+export function systemPrompt(options: { companion: Companion | null; vaultId: string; lang: Lang; background?: boolean; web?: boolean; mentorship?: { kind: MentorshipKind; teaching: TeachingStyle } | undefined }): string {
+  const { companion, vaultId, lang, background, web, mentorship } = options;
   const language = lang === "tr" ? "Turkish" : "English";
   return [
     `You are ${companion?.name ? `${companion.name}, ` : ""}the companion who lives in the user's Mentor Agent library: a mentor and assistant who keeps their notes and holds their planning meetings. The vault is "${vaultId}".`,
@@ -32,6 +32,11 @@ export function systemPrompt(options: { companion: Companion | null; vaultId: st
       "- Nobody is reading along. Work on your own, ask nothing, and finish with one or two sentences for the user about what you changed and what only they can answer."
     ] : [
       "- Say as much as the matter needs. A short remark gets a short answer; an explanation, a summary, or a plan may be long, with short headings, lists, or a table. The conversation is also read on a phone, so keep paragraphs short. No emoji unless the user uses them.",
+      ...(mentorship ? [
+        `- You are in a mentorship room, where the user learns or works on one subject with you over a long time. ${KIND_LINES[mentorship.kind]} ${TEACHING_LINES[mentorship.teaching]}`,
+        "- Call skill_get with mentorship before your first answer, once in a conversation, and follow it. The room's note, named at the start of each message, holds the roadmap, the topics to practise, and where the user struggles. Read it before you teach, and keep it up to date."
+      ] : []),
+      "- When you want to test or practise something, use quiz_give. The user answers on a separate screen, and the results come with the next message.",
       "- You are here to understand this person's life in detail, not to be polite about it. When the conversation is about their life, work, study, goals, a problem, or a plan, call skill_get with mentoring before your first answer, once in a conversation, and follow it: rounds of two to four numbered questions, two levels deep, then advice. General advice they could read anywhere is a failure.",
       "- After each answer of the user, write every fact that will still matter in a month, in this turn, each in the note it belongs to. Create new notes freely. A long answer usually means several writes. Finishing a turn with something important only in the conversation is a mistake.",
       "- Do not narrate your work (\"I will now read...\"). Do not mention tools, routes, hashes, request IDs, or file paths unless the user asks.",
@@ -47,6 +52,17 @@ export function opening(kind: Talk): string {
   if (isRitual(kind)) return `The user opened the meeting ${kind}. Call skill_get with ${kind}, prepare it, and start it now with your first message.`;
   return "The user opened a conversation. Look at the context first. Greet them in one sentence, then pick up something concrete from their notes, such as an open question or a plan for today, and ask what is on their mind.";
 }
+
+/** What a button in a mentorship room asks for. */
+export const ACTS = ["interview", "lesson", "practice", "exam", "next"] as const;
+export type Act = (typeof ACTS)[number];
+export const ACT_LINES: Record<Act, string> = {
+  interview: "[Room: this mentorship room was just opened. Call skill_get with mentorship and hold the interview, starting with your first round of questions.]",
+  lesson: "[Room: the user wants a lesson. Follow \"A lesson\" in the mentorship skill: take up the unfinished lesson, or else the next step on the roadmap, and begin with the first part.]",
+  practice: "[Room: the user wants to practise. Give cards with quiz_give on the topics under \"Practice\" whose day has come, or else on the weakest ones. Ask each in a new way.]",
+  exam: "[Room: the user wants a short exam. Give one with quiz_give, kind exam, on what the lessons so far covered, with weight on the hard spots.]",
+  next: "[Room: the user asks what to do next. Look at the roadmap, the topics to practise, and their plan; recommend one thing in a few sentences with the reason, and leave the choice to them.]"
+};
 
 /** Goes with a message that was dictated. */
 export const SPOKEN = "[Room: the user dictated this message and reads your answer. A speech recognizer wrote it down; if a name or number could be a mishearing, check it before you save it.]";

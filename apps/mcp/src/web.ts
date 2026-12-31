@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
+import { AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OUTFITS, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, TEACHING_STYLES, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
 import { FileError, MAX_FILE, MAX_FILES } from "./agent/files.js";
-import { TALKS } from "./agent/prompt.js";
+import { ACTS, TALKS } from "./agent/prompt.js";
+import { AnswerSchema, QuizError } from "./agent/quiz.js";
 import { MAX_NOTES, TalkError, type RoomAgent, type TalkEvent } from "./agent/room.js";
 import { AttemptGuard, secretMatches } from "./attempts.js";
 
@@ -110,10 +111,17 @@ const RemoveLinkSchema = z.object({ ...VaultPick, deviceId: z.uuid(), projectId:
 
 const ResolveSchema = z.object({ ...VaultPick, keep: z.enum(["here", "backup"]), commit: z.string().regex(/^[a-f0-9]{40,64}$/) });
 
-const talk = { kind: z.enum(TALKS), id: z.uuid().optional() };
+const once = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
+const NewRoomSchema = z.strictObject({ ...VaultPick, requestId: once, title: z.string().trim().min(1).max(80).regex(/^[^\r\n[\]|]*$/), kind: z.enum(MENTORSHIP_KINDS) });
+const SetRoomSchema = z.strictObject({ ...VaultPick, requestId: once, path: notePath, teaching: z.enum(TEACHING_STYLES).optional(), outfit: z.enum(OUTFITS).optional(), status: z.enum(["active", "paused", "done"]).optional() });
+const QuizSchema = z.object({ id: z.uuid() });
+const AnswerQuizSchema = z.object({ id: z.uuid(), at: z.number().int().min(0).max(11), answer: AnswerSchema });
+const FinishSchema = z.object({ id: z.uuid(), lang: z.enum(["en", "tr"]) });
+
+const talk = { kind: z.enum(TALKS), id: z.uuid().optional(), room: notePath.optional() };
 const TalkSchema = z.object(talk);
-const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional(), spoken: z.boolean().optional(), web: z.boolean().optional(), files: z.array(z.uuid()).max(MAX_FILES).optional(), notes: z.array(notePath).max(MAX_NOTES).optional() });
-const TalksSchema = z.object({ query: z.string().max(200).optional() });
+const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional(), spoken: z.boolean().optional(), web: z.boolean().optional(), act: z.enum(ACTS).optional(), files: z.array(z.uuid()).max(MAX_FILES).optional(), notes: z.array(notePath).max(MAX_NOTES).optional() });
+const TalksSchema = z.object({ query: z.string().max(200).optional(), room: notePath.optional() });
 const ModelSchema = z.strictObject({ model: z.string().max(100).nullable() });
 const ChooseSchema = z.strictObject({ runner: z.enum(RUNNERS) });
 const TidySchema = z.object({ lang: z.enum(["en", "tr"]) });
@@ -126,7 +134,7 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 
 /** The library room: shelves, books, search, and what agents changed. Reading only, except for undo. */
 function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined) {
-  const library = new OwnerLibrary(kernel), links = new SessionLinks(kernel), backups = new Backups(kernel);
+  const library = new OwnerLibrary(kernel), links = new SessionLinks(kernel), backups = new Backups(kernel), mentorships = new Mentorships(kernel);
   const copy = async <T>(work: Promise<T>): Promise<T> => {
     try { return await work; } catch (error) { throw error instanceof BackupError ? new WebError(409, `backup_${error.code}`, error.message) : error; }
   };
@@ -164,6 +172,13 @@ function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined) {
     },
     note(body: unknown) { const { vault, path } = parse(NoteSchema, body); return found(library.open(pick(vault), path)); },
     search(body: unknown) { const { vault, query } = parse(SearchSchema, body); return library.search(pick(vault), query); },
+    async mentorships(body: unknown) { return mentorships.list(pick(parse(VaultSchema, body).vault)); },
+    async openRoom(body: unknown) { const { vault, ...input } = parse(NewRoomSchema, body); return { path: await mentorships.create(pick(vault), input) }; },
+    async setRoom(body: unknown) {
+      const { vault: id, path, requestId: request, ...wanted } = parse(SetRoomSchema, body), vault = pick(id);
+      await mentorships.set(vault, path, request, wanted);
+      return mentorships.get(vault, path);
+    },
     web(body: unknown) { return library.web(pick(parse(VaultSchema, body).vault)); },
     changes(body: unknown) { const { vault, path, before } = parse(ChangesSchema, body); return library.changes(pick(vault), { ...(path ? { path } : {}), ...(before === undefined ? {} : { before }) }); },
     change(body: unknown) { const { vault, requestId: id, undo } = parse(ChangeSchema, body); return found(library.change(pick(vault), id, undo)); },
@@ -293,6 +308,9 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   api.post("/note", signedIn, handle((req) => room.note(req.body)));
   api.post("/search", signedIn, handle((req) => room.search(req.body)));
   api.post("/map", signedIn, handle((req) => room.web(req.body)));
+  api.post("/mentorships", signedIn, handle((req) => room.mentorships(req.body)));
+  api.post("/mentorship/new", signedIn, handle((req) => room.openRoom(req.body)));
+  api.post("/mentorship/set", signedIn, handle((req) => room.setRoom(req.body)));
   api.post("/changes", signedIn, handle((req) => room.changes(req.body)));
   api.post("/change", signedIn, handle((req) => room.change(req.body)));
   api.post("/undo", signedIn, handle((req) => room.undo(req.body)));
@@ -333,14 +351,22 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
     } finally { choosing = false; }
     return { chosen: runner };
   }));
-  api.post("/talks", signedIn, handle((req) => present().list(parse(TalksSchema, req.body ?? {}).query)));
+  api.post("/talks", signedIn, handle((req) => { const { query, room: place } = parse(TalksSchema, req.body ?? {}); return present().list(query, place); }));
   // Only a model the agent offers itself; the program and its other settings stay on the server.
   api.post("/agent/model", signedIn, handle(async (req) => {
     await present().choose(parse(ModelSchema, req.body).model);
     await audit("web_agent_model");
     return present().status();
   }));
-  api.post("/talk", signedIn, handle((req) => { const { kind, id } = parse(TalkSchema, req.body); return present().show(kind, id); }));
+  api.post("/talk", signedIn, handle((req) => { const { kind, id, room: place } = parse(TalkSchema, req.body); return present().show(kind, id, place); }));
+  // Questions the mentor gave. Right answers are sent only once they may be seen.
+  api.post("/quiz", signedIn, handle((req) => present().quizzes.show(parse(QuizSchema, req.body).id)));
+  api.post("/quiz/answer", signedIn, handle((req) => { const { id, at, answer } = parse(AnswerQuizSchema, req.body); return present().quizzes.answer(id, at, answer); }));
+  api.post("/quiz/finish", signedIn, handle(async (req) => {
+    const { id, lang } = parse(FinishSchema, req.body);
+    await present().answered(id, lang);
+    return present().quizzes.show(id);
+  }));
   // The file is the body as it is. Its name is a header, so it stays out of access logs.
   api.post("/talk/file", signedIn, express.raw({ type: "application/octet-stream", limit: MAX_FILE }), handle(async (req) => {
     let name = "";
@@ -355,15 +381,15 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
     res.type(file.type).send((await files.open(file)).data);
   }));
   api.post("/talk/say", signedIn, handle(async (req) => {
-    const { kind, lang, requestId: request, text, fresh, spoken, id, files, notes, web } = parse(SaySchema, req.body);
-    const talkId = await present().say(kind, lang, { requestId: request, ...(id ? { id } : {}), ...(files ? { files } : {}), ...(notes ? { notes } : {}), ...(web === undefined ? {} : { web }), ...(text ? { text } : {}), ...(fresh ? { fresh } : {}), ...(spoken ? { spoken } : {}) });
-    return present().show(kind, talkId);
+    const { kind, lang, requestId: request, text, fresh, spoken, id, files, notes, web, room: place, act } = parse(SaySchema, req.body);
+    const talkId = await present().say(kind, lang, { requestId: request, ...(place ? { room: place } : {}), ...(act ? { act } : {}), ...(id ? { id } : {}), ...(files ? { files } : {}), ...(notes ? { notes } : {}), ...(web === undefined ? {} : { web }), ...(text ? { text } : {}), ...(fresh ? { fresh } : {}), ...(spoken ? { spoken } : {}) });
+    return present().show(kind, talkId, place);
   }));
   api.post("/talk/stop", signedIn, handle(async () => { present().stop(); return { ok: true }; }));
   // The answer as it is written, as server-sent events. It starts with everything so far, so a page that lost its
   // connection only has to ask again.
   api.post("/talk/follow", signedIn, handle(async (req, res) => {
-    const { kind, id } = parse(TalkSchema, req.body);
+    const { kind, id, room: place } = parse(TalkSchema, req.body);
     const send = (event: TalkEvent | { type: "state"; talk: unknown }) => { res.write(`data: ${JSON.stringify(event)}\n\n`); };
     const waiting: TalkEvent[] = [];
     let live = false;
@@ -376,7 +402,7 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
     const beat = setInterval(() => { res.write(":\n\n"); }, 15_000);
     res.on("close", () => { clearInterval(beat); leave?.(); });
     try {
-      const talk = await present().show(kind, id);
+      const talk = await present().show(kind, id, place);
       res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "X-Accel-Buffering": "no" });
       send({ type: "state", talk });
       live = true;
@@ -387,7 +413,7 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   api.post("/tidy", signedIn, handle(async (req) => { await present().tidy(parse(TidySchema, req.body).lang); return { ok: true }; }));
   api.use((_req, res) => res.status(404).json({ error: "not_found", message: "Not found." }));
   api.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    const known = error instanceof WebError || error instanceof TalkError ? error : error instanceof FileError ? new WebError(error.code === "not_found" ? 404 : 415, error.code, error.message)
+    const known = error instanceof WebError || error instanceof TalkError ? error : error instanceof MentorshipError || error instanceof QuizError ? new WebError(error.code === "not_found" ? 404 : error.code === "invalid" ? 400 : 409, error.code, error.message) : error instanceof FileError ? new WebError(error.code === "not_found" ? 404 : 415, error.code, error.message)
       : (error as { type?: string } | null)?.type === "entity.too.large" ? new WebError(413, "file_too_large", "The file is too large.") : new WebError(400, "failed", error instanceof Error ? error.message : String(error));
     res.status(known.status).json({ error: known.code, message: known.message });
   });

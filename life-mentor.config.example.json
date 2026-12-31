@@ -211,6 +211,36 @@
             "accessory_color"
           ]
         },
+        "mentorship": {
+          "folder": "mentorships",
+          "type": "mentorship",
+          "status": "active",
+          "area": "learning",
+          "policy": "auto",
+          "fields": [
+            "status",
+            "area",
+            "kind",
+            "teaching",
+            "outfit",
+            "due",
+            "next_action"
+          ]
+        },
+        "lesson": {
+          "folder": "lessons",
+          "type": "lesson",
+          "status": "active",
+          "area": "learning",
+          "policy": "auto",
+          "fields": [
+            "status",
+            "area",
+            "mentorship",
+            "topic",
+            "next_action"
+          ]
+        },
         "course": {
           "folder": "courses",
           "type": "course",

@@ -107,9 +107,9 @@ async function openQuestions(kernel: Kernel, vaultId: string): Promise<SourcedTe
   return (found?.text ?? "").split("\n").filter((line) => /^\s*[-*]\s+\S/.test(line)).map((line) => ({ source: found!.source, text: line.replace(/^\s*[-*]\s+/, "").trim() }));
 }
 
-/** Courses and books in progress. */
+/** Mentorships, courses, and books in progress. */
 async function learning(kernel: Kernel, vaultId: string) {
-  const notes = (await Promise.all(["course", "book"].map((type) => kernel.listNotes(vaultId, { type, status: "active", limit: 50 })))).flat();
+  const notes = (await Promise.all(["mentorship", "course", "book"].map((type) => kernel.listNotes(vaultId, { type, status: "active", limit: 50 })))).flat();
   return notes.map(({ path, title, frontmatter }) => ({ path, title, type: String(frontmatter.type), next_action: label(frontmatter.next_action) ?? null, due: label(frontmatter.due) ?? null, updated: label(frontmatter.updated) ?? null }));
 }
 

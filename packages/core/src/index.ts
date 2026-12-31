@@ -43,6 +43,7 @@ export { capture, inboxItems, type CaptureResult, type InboxNote } from "./captu
 export { actionLink, actionSecret, verifyAction, NUDGE_ACTIONS, type NudgeAction } from "./actions.js";
 export { COMPANION_NOTE, PURPOSES, readCompanion, readPurposes, SLIDERS, type Companion, type Purpose, type Slider } from "./companion.js";
 export { TURKISH_HEADINGS } from "./headings.js";
+export { KIND_LINES, MENTORSHIP_KINDS, MentorshipError, Mentorships, OUTFITS, PRACTICE_STEPS, practise, readMentorship, readPractice, readRoadmap, TEACHING_LINES, TEACHING_STYLES, type Lesson, type Mentorship, type MentorshipKind, type Outfit, type TeachingStyle } from "./mentorship.js";
 export { currentScopes, defaultConfigPath, defaultStateDir, VAULT_META_DIR, vaultLocale, vaultMetaDir } from "./legacy.js";
 export { LINK_TOOLS, type LinkTool, type SessionReport } from "./link-client.js";
 export { LinkError, SessionLinks, type LinkView, type ReportResult } from "./links.js";
@@ -178,13 +179,15 @@ const ROLLUP_MAX_CHARS = 600;
 const ROLLUP_LINK = /\[\[[^\]]+\]\]|https?:\/\/\S+|\b[a-z0-9][a-z0-9-_]*:[^\s]+\.md\b/;
 
 /** Starter vault layout this release writes and migrates to. */
-export const LAYOUT_VERSION = 4;
+export const LAYOUT_VERSION = 5;
 /** Notes and templates that layout 4 added; a migration copies the ones a vault lacks. */
 export const LAYOUT_4_NOTES = [
   "_templates/Course.md", "_templates/Book.md", "_templates/Idea.md", "_templates/Finance.md",
   "companion/Companion.md", "schedule/Week Themes.md", "state/Open Questions.md",
   "courses/Courses.md", "books/Books.md", "ideas/Ideas.md", "finances/Finances.md"
 ];
+/** What layout 5 added: mentorship rooms and their lessons. */
+export const LAYOUT_5_NOTES = ["_templates/Mentorship.md", "_templates/Lesson.md", "mentorships/Mentorships.md", "lessons/Lessons.md"];
 const DAILY_TEMPLATE_FIELDS: Record<string, FieldValue> = { energy: "", focus_hours: "", morning_plan: "", circle: "", circle_at: "" };
 
 
@@ -963,9 +966,9 @@ export class LifeMentor {
           }
         }
       }
-      if (from < 4 && personal) {
+      if (from < 5 && personal) {
         if (from === 3) await extend(vault.methodNote ?? "system/Method.md", ["purposes"]);
-        for (const path of options.starterDir ? LAYOUT_4_NOTES : []) {
+        for (const path of options.starterDir ? [...(from < 4 ? LAYOUT_4_NOTES : []), ...LAYOUT_5_NOTES] : []) {
           const content = await optional(join(options.starterDir!, path));
           const absolute = resolveMarkdownPath(vault.path, path);
           if (content === null || changes.some((change) => change.path === path) || await optional(absolute) !== null) continue;

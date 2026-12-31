@@ -36,7 +36,10 @@ export const TURKISH_HEADINGS: Record<string, string> = {
   // Course, book, idea, finance
   "Why I am taking it": "Neden alıyorum", "Progress": "İlerleme", "Notes": "Notlar", "Why I am reading it": "Neden okuyorum", "Ideas worth keeping": "Saklamaya değer fikirler",
   "What I will do differently": "Neyi farklı yapacağım", "The idea": "Fikir", "Why it could matter": "Neden işe yarayabilir", "Smallest next step": "En küçük sonraki adım",
-  "What it covers": "Neyi kapsıyor", "Amounts and dates": "Tutarlar ve tarihler"
+  "What it covers": "Neyi kapsıyor", "Amounts and dates": "Tutarlar ve tarihler",
+  // Mentorship, lesson
+  "Where I stand": "Şu an neredeyim", "How we work": "Nasıl çalışıyoruz", "Roadmap": "Yol haritası", "Practice": "Tekrar", "Hard spots": "Zorlandığım yerler",
+  "The point": "İşin özü", "Example": "Örnek", "Mistakes and why": "Yanlışlar ve nedeni", "On my own": "Kendi başıma"
 };
 
 const ENGLISH_HEADINGS = Object.fromEntries(Object.entries(TURKISH_HEADINGS).map(([english, turkish]) => [turkish, english]));
