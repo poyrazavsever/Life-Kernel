@@ -280,7 +280,7 @@ describe("safety of a run", () => {
     expect(claude).toEqual(expect.arrayContaining(["--strict-mcp-config", "--restricted"]));
     expect(claude.join(" ")).not.toMatch(/dangerously|bypass/);
     const codex = commandFor(AgentSchema.parse({ runner: "codex", model: "m" }), { ...input, session: "abc" }).args;
-    expect(codex).toEqual(expect.arrayContaining(["--ignore-user-config", "read-only", "shell_tool", "web_search=\"disabled\"", "approval_policy=\"never\""]));
+    expect(codex).toEqual(expect.arrayContaining(["--ignore-user-config", "read-only", "shell_tool", "web_search=\"disabled\"", "approval_policy=\"never\"", "skills.include_instructions=false", "include_environment_context=false"]));
     expect(codex.slice(-3)).toEqual(["resume", "abc", "-"]);
   });
 

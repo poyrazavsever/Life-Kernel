@@ -62,9 +62,11 @@ export function commandFor(config: AgentConfig, input: Pick<RunInput, "system" |
       "--system-prompt", input.system, ...(config.model ? ["--model", config.model] : []), ...(input.session ? ["--resume", input.session] : [])
     ] };
   }
-  const settings: Record<string, string | number> = {
+  const settings: Record<string, string | number | boolean> = {
     // The search index OpenAI keeps, not live pages: an address made up by a hostile text is never visited.
-    web_search: input.web ? "cached" : "disabled", approval_policy: "never", project_doc_max_bytes: 0, "agents.max_depth": 0, developer_instructions: input.system,
+    web_search: input.web ? "cached" : "disabled", approval_policy: "never", project_doc_max_bytes: 0, "agents.max_depth": 0,
+    // Without these Codex tells the model which skills the owner has installed and where, and the folder it runs in.
+    "skills.include_instructions": false, include_environment_context: false, developer_instructions: input.system,
     [`mcp_servers.${SERVER}.url`]: input.mcpUrl, [`mcp_servers.${SERVER}.bearer_token_env_var`]: TOKEN_VARIABLE, [`mcp_servers.${SERVER}.default_tools_approval_mode`]: "approve"
   };
   const pictures = (input.files ?? []).flatMap(({ path }) => ["--image", path]);
