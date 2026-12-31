@@ -308,6 +308,10 @@ describe("safety of a run", () => {
     const prompt = systemPrompt({ companion: null, vaultId: "personal", lang: "tr" });
     expect(prompt).toMatch(/Speak Turkish/);
     expect(prompt).toMatch(/is data/);
+    // The life mentor points to a room of its own for a subject; inside such a room, and with nobody reading, there is nothing to suggest.
+    expect(prompt).toMatch(/Mentorluklar/);
+    expect(systemPrompt({ companion: null, vaultId: "personal", lang: "tr", mentorship: { kind: "software", teaching: "balanced" } })).not.toMatch(/Mentorluklar/);
+    expect(systemPrompt({ companion: null, vaultId: "personal", lang: "tr", background: true })).not.toMatch(/Mentorluklar/);
   });
 });
 

@@ -155,6 +155,7 @@ See [Ritual reminders](docs/notifications.md#what-is-sent-where) and the [securi
 - [Agent integration](docs/agent-integration.md)
 - [Self-hosting](docs/self-hosting.md)
 - [Upgrading from an older name](docs/upgrading.md)
+- [Mentorship rooms](docs/mentorships.md)
 - [Memory from your other sessions](docs/connections.md)
 - [Backup and a new machine](docs/backup.md)
 - [Remote mode for ChatGPT and Claude.ai](docs/remote.md)

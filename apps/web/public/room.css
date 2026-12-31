@@ -382,3 +382,5 @@ dialog.quiz-window { width: min(820px, calc(100% - 24px)); height: min(760px, ca
 }
 @media (prefers-reduced-motion: reduce) { .gate > canvas, .gate .frame { transition: none; } }
 .homework .command { margin: 10px 0; } .desks { list-style: none; display: grid; gap: 10px; padding: 0; margin-bottom: 8px; } .desks li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #E2F6EE; box-shadow: 0 0 0 3px var(--ink); } .desks span { display: grid; } .desks .icon { flex: none; }
+.device + p, .device ~ .device + p { margin-top: 20px; }
+.mentor-part .list a small { margin-left: 10px; }

@@ -60,6 +60,7 @@ Sen bir özelliği açmadıkça Mentor Agent hiçbir yere bir şey göndermez:
 
 - [Hızlı başlangıç](docs/quickstart.tr.md)
 - [Yedek ve yeni makine](docs/backup.tr.md)
+- [Mentorluk odaları](docs/mentorships.tr.md)
 - [Diğer oturumlardan hafıza](docs/connections.tr.md)
 - [Hatırlatmalar](docs/notifications.tr.md)
 - [Kendi sunucunda çalıştırma](docs/self-hosting.tr.md)

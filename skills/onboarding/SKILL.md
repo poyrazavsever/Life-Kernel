@@ -75,4 +75,4 @@ Then write, following the write protocol in the daily-circle skill:
 - A session note (route `session`) recording that onboarding happened and what was decided.
 - Routes with policy `review` need the user's yes from the confirmation step, then `approved: true`.
 
-Then offer a first plan for the coming week, made the way the `mentoring` skill describes: days, start times, lengths, first small actions, within the capacity they gave. Finish by telling the user the one thing to do next: start the first daily circle tonight.
+Then offer a first plan for the coming week, made the way the `mentoring` skill describes: days, start times, lengths, first small actions, within the capacity they gave. If they want to learn or work on a subject for weeks, such as a language or an exam, tell them that it can have a mentorship room of its own, with an interview, a roadmap, and lessons, opened under "Mentorships" in the library; plan its hours here and leave the syllabus to the room. Finish by telling the user the one thing to do next: start the first daily circle tonight.

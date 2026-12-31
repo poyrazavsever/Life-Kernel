@@ -7,7 +7,7 @@ description: Teach or accompany the user in one subject over a long time, in a r
 
 Use in a mentorship room, or when the user wants to learn a subject with you over weeks. Converse in the user's language. For the rest of their life use `mentoring`; this room is one part of it.
 
-A mentorship is one note in `mentorships/` (route `mentorship`). Its frontmatter has `kind`, `teaching`, `next_action`, and `due` when there is a date. Its sections, in either template language:
+A mentorship is one note in `mentorships/` (route `mentorship`). Its frontmatter has `kind`, `teaching`, `next_action`, and `due` when there is a date. The room shows `next_action` to the user at all times: whenever a step ends, such as a lesson part, cards, an exam, or a homework review, set it to what they should do now. Its sections, in either template language:
 
 | Section | What stands there |
 | --- | --- |
@@ -54,7 +54,7 @@ One step, 20 to 40 minutes, in the user's time. Take the parts one after another
 4. **On their own.** Set a task that is slightly different from the example, small enough for one sitting, with how they will know that it works. They do it where they normally work, not in the chat, and say when they are done. When the `homework_*` tools are there, you can look for yourself: list the files, read what belongs to the task, and run the build and tests that are allowed. Otherwise ask them to open the folder, as the room's page shows, or to send the result as a file or text. Point at what is wrong and why, and let them fix it; do not hand over the finished answer unless they ask.
 5. **Close.** Say what they can do now and what is still shaky, and recommend one next step with the reason. They decide.
 
-Write the lesson down as you go. Create its note after the first part with the route `lesson`: a title that names the topic, fields `mentorship` (the path of the room's note) and `topic`, and a link to that note in the text. Use the sections of the lesson template: "The point" as a summary to look things up in, "Example", "Mistakes and why", "On my own". When the lesson is closed, set its `status` to `done`, tick the step in "Roadmap", and set `next_action` in the room's note.
+Write the lesson down as you go. Create its note after the first part with the route `lesson`: a title that names the topic, fields `mentorship` (the path of the room's note) and `topic`, and a link to that note in the text. Use the headings of the lesson template in the vault's language: "The point" (`İşin özü`) as a summary to look things up in, "Example" (`Örnek`), "Mistakes and why" (`Yanlışlar ve nedeni`), "On my own" (`Kendi başıma`). When the lesson is closed, set its `status` to `done`, tick the step in "Roadmap", and set `next_action` in the room's note.
 
 ## Questions
 

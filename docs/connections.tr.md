@@ -59,7 +59,7 @@ Sunucuda kaldırılan bir proje, klasöründe `include` ya da `add` çalıştır
 
 ## Ödev
 
-Yazılım [mentorluk odasında](skills.md) mentorun, kendi bilgisayarında yazacağın görevler verir. Sonuca bakabilmesi için görevin klasöründe şunu çalıştır ve açık bırak:
+Yazılım [mentorluk odasında](mentorships.tr.md) mentorun, kendi bilgisayarında yazacağın görevler verir. Sonuca bakabilmesi için görevin klasöründe şunu çalıştır ve açık bırak:
 
 ```bash
 node ~/.life-mentor/link.mjs homework

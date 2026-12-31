@@ -733,7 +733,9 @@ describe("rituals", () => {
   it("prepares the daily circle with today's plan and a catch-up for a missed day", async () => {
     const { kernel } = await ritualFixture();
     expect(await kernel.ritualAgenda("test", "daily-circle")).toMatchObject({ planForToday: "Pricing page, then gym.", catchUp: null, thisWeek: { text: "Launch beta." } });
-    expect(await kernel.ritualAgenda("test", "daily-circle", { date: "2026-09-29" })).toMatchObject({ catchUp: { date: "2026-09-28", noteExists: false }, planForToday: null });
+    expect(await kernel.ritualAgenda("test", "daily-circle", { date: "2026-10-02" })).toMatchObject({ catchUp: { date: "2026-10-01", noteExists: true }, planForToday: null });
+    // Nobody missed a day before their first one.
+    expect(await kernel.ritualAgenda("test", "daily-circle", { date: "2026-09-29" })).toMatchObject({ catchUp: null });
   });
 
   it("prepares the weekly review from the week's fields, tasks, and projects", async () => {

@@ -489,12 +489,7 @@ export class LifeMentor {
 
     const outcome = (value: unknown): Outcome => value === "done" || value === "skipped" ? value : null;
     const dailyCache = new Map<string, Record<string, unknown> | null>();
-    const dailyRoute = dailyRouteOf(vault)?.[1];
-    let firstActiveDate: string | null = null;
-    if (dailyRoute) {
-      const names = await readdir(resolve(vault.path, dailyRoute.folder)).catch((error: NodeJS.ErrnoException) => { if (error.code === "ENOENT") return [] as string[]; throw error; });
-      firstActiveDate = names.filter((name) => /^\d{4}-\d{2}-\d{2}\.md$/.test(name)).map((name) => name.slice(0, 10)).sort()[0] ?? null;
-    }
+    const firstActiveDate = await this.firstDailyDate(vault);
     report.rituals = await evaluateRituals(method, {
       now, timeZone, today, firstActiveDate,
       dailyOutcome: async (date, field) => {
@@ -540,7 +535,15 @@ export class LifeMentor {
     if (!(RITUAL_IDS as readonly string[]).includes(ritual)) throw new Error(`Unknown ritual: ${ritual}. Known: ${RITUAL_IDS.join(", ")}.`);
     const date = options.date ?? this.today();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("date must be YYYY-MM-DD.");
-    return buildAgenda(this, vault.id, ritual, date, this.today());
+    return buildAgenda(this, vault.id, ritual, date, this.today(), await this.firstDailyDate(vault));
+  }
+
+  /** The date of the earliest daily note. Nothing before it can have been missed. */
+  private async firstDailyDate(vault: VaultConfig): Promise<string | null> {
+    const route = dailyRouteOf(vault)?.[1];
+    if (!route) return null;
+    const names = await readdir(resolve(vault.path, route.folder)).catch((error: NodeJS.ErrnoException) => { if (error.code === "ENOENT") return [] as string[]; throw error; });
+    return names.filter((name) => /^\d{4}-\d{2}-\d{2}\.md$/.test(name)).map((name) => name.slice(0, 10)).sort()[0] ?? null;
   }
 
   /** List notes by frontmatter. Notes without the filtered value are left out. */

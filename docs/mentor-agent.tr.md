@@ -64,5 +64,5 @@ Tek bir yoldaşın ve birden fazla odan var. Hayat odası merkezdedir; C#, SQL, 
 - Tehdit modeli bu fazla birlikte güncellenir.
 - **Bitti sayılır:** bilgisayarda yazılan bir ödev, mentorun derleme ve test sonucuna dayanan yorumunu alıyor.
 
-### Faz 7: Baştan sona deneme
+### Faz 7: Baştan sona deneme (bitti)
 - Uydurma bir kişiyle hayat görüşmesi, C# odası, ders, sınav ve ödev; bulunanların düzeltilmesi, iki dilde belgeler.

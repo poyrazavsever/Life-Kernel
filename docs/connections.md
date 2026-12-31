@@ -60,7 +60,7 @@ A project removed on the server is left out from then on, until you run `include
 
 ## Homework
 
-In a software [mentorship room](skills.md) your mentor sets tasks that you write on your own computer. To let it look at the result, run this in the folder of the task and leave it open:
+In a software [mentorship room](mentorships.md) your mentor sets tasks that you write on your own computer. To let it look at the result, run this in the folder of the task and leave it open:
 
 ```bash
 node ~/.life-mentor/link.mjs homework
