@@ -13,7 +13,7 @@ export const talkIcon = (kind) => ICON[kind] ?? "talk";
  * `link` makes the address of a kind of talk, and `kind` is the open one. `fresh` starts a new conversation and `search`
  * finds earlier ones; without them there is nobody to talk to yet, and the list of conversations is left out.
  */
-export function chatPage({ meetings, link, kind, leave, fresh, search }) {
+export function chatPage({ meetings, link, kind, leave, fresh, search, back, listed }) {
   const page = words().page, title = el("h1", {}), scroll = el("div", { class: "chat-scroll", tabindex: "-1" }), under = el("footer", { class: "chat-foot" });
   const list = el("nav", { class: "chat-list", "aria-label": page.menu });
   const show = (open) => { node.classList.toggle("listing", open); menu.setAttribute("aria-expanded", String(open)); };
@@ -42,7 +42,7 @@ export function chatPage({ meetings, link, kind, leave, fresh, search }) {
   const seek = search ? el("label", { class: "side-search", title: page.search, onclick: () => { if (node.classList.contains("slim")) { slim(false); field.focus(); } } }, icon("search"), field) : null;
 
   const nameOf = (talk) => talk.title || (meetings.find(([id]) => id === talk.kind)?.[1] ?? page.untitled);
-  const entry = (talk) => el("li", {}, el("a", { class: "side-row", href: `${link(talk.kind)}/${talk.id}`, "aria-current": talk.id === opened ? "page" : false, title: nameOf(talk) }, icon(talkIcon(talk.kind)),
+  const entry = (talk) => el("li", {}, el("a", { class: "side-row", href: listed ? listed(talk.id) : `${link(talk.kind)}/${talk.id}`, "aria-current": talk.id === opened ? "page" : false, title: nameOf(talk) }, icon(talkIcon(talk.kind)),
     el("span", {}, nameOf(talk), talk.found ? el("small", {}, talk.found) : null)));
   function draw() {
     const shown = found ?? talks;
@@ -51,10 +51,10 @@ export function chatPage({ meetings, link, kind, leave, fresh, search }) {
   }
 
   const side = el("aside", { class: "chat-side", onclick: (event) => { if (event.target.closest("a, .fresh")) show(false); } },
-    el("div", { class: "side-top" }, row("shelf", page.back, { onclick: leave, class: "side-row side-back" }), fold),
+    el("div", { class: "side-top" }, row(back ? "rooms" : "shelf", back ?? page.back, { onclick: leave, class: "side-row side-back" }), fold),
     fresh ? row("pen", words().fresh, { onclick: fresh, class: "side-row fresh" }) : null, seek,
     el("div", { class: "side-lists" },
-      el("nav", { "aria-label": page.meetings }, el("h2", {}, page.meetings), el("ul", {}, meetings.map(([id, name]) => el("li", {}, row(talkIcon(id), name, { href: link(id), "aria-current": id === kind ? "page" : false }, "a"))))),
+      !meetings.length ? null : el("nav", { "aria-label": page.meetings }, el("h2", {}, page.meetings), el("ul", {}, meetings.map(([id, name]) => el("li", {}, row(talkIcon(id), name, { href: link(id), "aria-current": id === kind ? "page" : false }, "a"))))),
       fresh ? list : null));
   const node = el("div", { class: "chat" }, side, el("div", { class: "chat-shade", onclick: () => show(false) }), el("section", { class: "chat-main" }, el("header", { class: "chat-top" }, menu, title), scroll, under));
   slim(recall(), false);

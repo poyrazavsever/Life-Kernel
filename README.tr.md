@@ -23,6 +23,7 @@ Her AI sohbeti sıfırdan başlıyor. Mentor Agent seninkine bir hafıza veriyor
 - **Her akşam birkaç dakika görüşün.** Günü kaydeder, yarını planlar, haftada bir gerçekte neyin sığdığına bakar. Planlama yöntemini sen seçersin.
 - **Diğer işlerini getir.** Bağladığın projelerdeki her Claude Code ya da Codex oturumu kısa bir not bırakır.
 - **İstediğin AI'dan kullan.** Claude, ChatGPT, Codex, Cursor ve diğerleri MCP ile aynı hafızaya ulaşır.
+- **Onunla bir şey öğren.** C# ya da bir sınav gibi bir konu için oda aç. Kısa bir görüşme duvarda yol haritasına dönüşür; ardından dersler, sorular, kısa sınavlar ve tam unutacağın günlerde tekrarlar gelir.
 - **Söz sende kalsın.** Yoldaşın sormadan yazar; her değişikliği görebilir ve geri alabilirsin.
 
 Kendi aboneliğinle Claude Code veya Codex’i, Google API anahtarıyla [Gemini veya Antigravity SDK’yı](docs/quickstart.tr.md#google) seçebilirsin. Notlar senindir: Obsidian'da ya da herhangi bir düzenleyicide açarsın, istediğin zaman alıp gidersin.

@@ -52,7 +52,7 @@ Tek bir yoldaşın ve birden fazla odan var. Hayat odası merkezdedir; C#, SQL, 
 - Birbirine bağlı kitapların gezilebilir haritası; bir kitaptan başlayan zincir.
 - **Bitti sayılır:** 1.000 notta akıcı, klavye ve ekran okuyucu için liste karşılığı var.
 
-### Faz 5: Mentor Agent
+### Faz 5: Mentor Agent (bitti)
 - Yeni isim ve geçiş.
 - Mentorluk odaları, hazır türler, görüşme, duvardaki yol haritası.
 - Ders akışı, soru kartları, kısa sınav ve aralıklı tekrar.

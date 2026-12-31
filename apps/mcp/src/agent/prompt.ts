@@ -58,7 +58,7 @@ export const ACTS = ["interview", "lesson", "practice", "exam", "next"] as const
 export type Act = (typeof ACTS)[number];
 export const ACT_LINES: Record<Act, string> = {
   interview: "[Room: this mentorship room was just opened. Call skill_get with mentorship and hold the interview, starting with your first round of questions.]",
-  lesson: "[Room: the user wants a lesson. Follow \"A lesson\" in the mentorship skill: take up the unfinished lesson, or else the next step on the roadmap, and begin with the first part.]",
+  lesson: "[Room: the user wants a lesson. Follow \"A lesson\" in the mentorship skill: take up the unfinished lesson, or else the next step on the roadmap, and begin with the first part: explain the idea itself in your answer, not only what the lesson will be about.]",
   practice: "[Room: the user wants to practise. Give cards with quiz_give on the topics under \"Practice\" whose day has come, or else on the weakest ones. Ask each in a new way.]",
   exam: "[Room: the user wants a short exam. Give one with quiz_give, kind exam, on what the lessons so far covered, with weight on the hard spots.]",
   next: "[Room: the user asks what to do next. Look at the roadmap, the topics to practise, and their plan; recommend one thing in a few sentences with the reason, and leave the choice to them.]"

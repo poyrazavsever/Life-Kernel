@@ -15,7 +15,7 @@ The server never returns `ai_access: none` notes. `restricted` notes require an 
 
 Tasks live in one canonical project or area note. Session notes contain evidence and link to that task. Decisions retain rationale and status. Unknown facts remain blank.
 
-## Starter layout (layout version 4)
+## Starter layout (layout version 5)
 
 The starter vault is a method-neutral scaffold in English or Turkish (`mentor-agent init <folder> --lang tr`). Both languages use the same paths, frontmatter keys, and values; only headings and text differ, and a section is found by its heading in either language. `.life-mentor/vault.json` records the `locale`. Folders exist for planning evidence, not for a prescribed method.
 
@@ -32,6 +32,8 @@ The starter vault is a method-neutral scaffold in English or Turkish (`mentor-ag
 | `state/Current State.md` | Dated snapshot of where things stand | `state` |
 | `state/Open Questions.md` | What an agent needs to know and must not guess | `state` |
 | `courses/`, `books/` | One note per course or book; those with `status: active` appear in reviews | `course`, `book` |
+| `mentorships/` | One note per mentorship room: `kind`, `teaching`, `outfit`, the roadmap, and the topics to practise | `mentorship` |
+| `lessons/` | One note per lesson; `mentorship` is the path of its room | `lesson` |
 | `ideas/` | Ideas that are not commitments; `new`, `adopted`, or `dropped` | `idea` |
 | `finances/` | Income, subscriptions, debts, savings; new notes are `restricted` | `finance` |
 | `companion/Companion.md` | The companion's name and character settings | `companion` |
@@ -61,7 +63,13 @@ Daily notes carry optional frontmatter that the daily circle fills only when the
 
 Tasks are checklist items in their project or area note, in Obsidian Tasks format: `- [ ] Draft pricing page 📅 2026-10-04 ⏫`. `- [x]` is done, `- [-]` cancelled, `- [/]` in progress.
 
-Agents change status, dates, and next actions with `set_frontmatter`, limited to the keys each route lists under `fields`. A vault made with an older layout is updated with `mentor-agent migrate <vaultId>` (a report) and `mentor-agent migrate <vaultId> --apply`. Moving to layout 4 adds the notes and templates above that the vault lacks and their routes and fields in the config. It never replaces a note, a route, or a setting. Restart the server afterwards so it reads the new routes.
+Agents change status, dates, and next actions with `set_frontmatter`, limited to the keys each route lists under `fields`. A vault made with an older layout is updated with `mentor-agent migrate <vaultId>` (a report) and `mentor-agent migrate <vaultId> --apply`. Moving to layout 4 or 5 adds the notes and templates above that the vault lacks and their routes and fields in the config. It never replaces a note, a route, or a setting. Restart the server afterwards so it reads the new routes.
+
+## Mentorship rooms
+
+The section "Roadmap" of a mentorship note holds the way there: third-level headings are stages, checklist items are steps. The library hangs it on the wall of the room.
+
+The section "Practice" holds the topics that come back, one per line: `- [ ] LINQ (2/5) 📅 2027-01-08`. The number is how often in a row the topic was answered right, the date is when it is asked again: after 1, 3, 7, 16, and 35 days. A wrong answer starts over the next day, and a right answer before the date changes nothing. After five the line is ticked. The server writes these lines when questions are finished; a line may be edited by hand.
 
 ## Rhythm
 

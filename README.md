@@ -27,9 +27,10 @@ Every AI chat starts from zero. Mentor Agent gives yours a memory: a library of 
 - **Dress it and set its character.** Hair, hats, clothes, and how warm, direct, or funny it is.
 - **Get to know each other.** It asks about your days, goals, and projects, and the shelves fill while you talk.
 - **Meet for a few minutes each evening.** It records the day, plans tomorrow, and once a week looks at what really fitted. You choose the planning method; nothing is imposed.
+- **Learn something with it.** Open a room for a subject, such as C# or an exam. A short interview becomes a roadmap on the wall; then come lessons, questions, short exams, and practice on the days you would forget.
 - **Bring your other work.** Connected projects leave a short note after each Claude Code or Codex session.
 - **Use it from any AI.** Claude, ChatGPT, Codex, Cursor, and others reach the same memory over MCP.
-- **Stay in charge.** Goals, your profile, and decisions change only when you accept. Every change can be seen, and undone.
+- **Stay in charge.** Your companion writes without asking; you can see every change, and undo it.
 
 Choose Claude Code or Codex with your subscription, or [Gemini or Antigravity SDK](docs/clients.md#google-agents) with a Google API key. The notes stay yours: open them in Obsidian or any editor, and leave whenever you like.
 

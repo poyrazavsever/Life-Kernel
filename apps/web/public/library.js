@@ -1,7 +1,7 @@
 // How notes become shelves. No DOM in here.
 
 /** Book colours by kind of note; anything else gets one of these by its name. */
-const KIND = { goal: "red", project: "blue", daily: "yellow", decision: "purple", course: "green", book: "orange", idea: "pink", session: "grey", profile: "brown", state: "cream", plan: "green", schedule: "green", area: "red", companion: "yellow", method: "brown", moc: "ink", finance: "green", outcome: "blue" };
+const KIND = { mentorship: "red", lesson: "green", goal: "red", project: "blue", daily: "yellow", decision: "purple", course: "green", book: "orange", idea: "pink", session: "grey", profile: "brown", state: "cream", plan: "green", schedule: "green", area: "red", companion: "yellow", method: "brown", moc: "ink", finance: "green", outcome: "blue" };
 const SPARE = ["blue", "green", "orange", "purple", "brown"];
 const CLOSED = new Set(["archived", "done", "dropped", "superseded", "cancelled", "processed"]);
 const ORDER = ["life", "projects", "work", "learning", "health", "finance"];
@@ -101,7 +101,7 @@ export function events(buffer) {
   return { rest, events: parts.flatMap((part) => part.split("\n").filter((line) => line.startsWith("data: ")).map((line) => JSON.parse(line.slice(6)))) };
 }
 /** What the companion is doing, for the line under its answer. */
-export const doing = (tool) => tool === "web_search" ? "browsing" : /search|list|status|open|backlinks/.test(tool) ? "searching" : tool.startsWith("write_") ? "writing" : tool ? "reading" : "thinking";
+export const doing = (tool) => tool === "web_search" ? "browsing" : /search|list|status|open|backlinks/.test(tool) ? "searching" : tool === "quiz_give" ? "asking" : tool.startsWith("write_") ? "writing" : tool ? "reading" : "thinking";
 
 // A link is one word, whatever it is called, so it is never written half.
 const WORD = /\s*(?:!?\[\[[^\]\n]*\]\]|!?\[[^\]\n]*\]\([^)\n]*\)|\S)(?:\[\[[^\]\n]*\]\]|\[[^\]\n]*\]\([^)\n]*\)|[^\s[])*/g;

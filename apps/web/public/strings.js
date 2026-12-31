@@ -23,6 +23,23 @@ export const STRINGS = {
     },
     saving: "Saving", saved: "Saved", retry: "Try again",
     colors: { red: "Coral", orange: "Orange", yellow: "Yellow", green: "Green", blue: "Blue", purple: "Purple", pink: "Pink", brown: "Brown", cream: "Cream", grey: "Grey", ink: "Ink", chestnut: "Chestnut", blonde: "Blonde", ginger: "Ginger", silver: "Silver", light: "Light", fair: "Fair", tan: "Tan", deep: "Deep" },
+    rooms: {
+      tab: "Mentorships", title: "Your mentorships", help: "Behind each door is one subject. The companion is the same everywhere; only what you work on changes.", add: "New mentorship", addHelp: "Pick a subject", fresh: "Waiting for you", due: (n) => `${n} to practise`, progress: (done, total) => `${done} of ${total} steps`,
+      which: "What is it about?", name: "Name of the room", names: { software: "C# and .NET", study: "Statistics final", economy: "Reading the economy", life: "Speaking in public", blank: "Chess" },
+      kinds: { software: ["Software", "Languages, databases, and programs you write yourself"], study: ["School or an exam", "A course or an exam with a date"], economy: ["Economy", "Money, prices, and the news behind them"], life: ["A part of life", "One change, in small steps"], blank: ["Something else", "Any subject; the interview shapes it"] },
+      then: "Next comes a short interview about what you already know and where you want to go. Your roadmap comes out of it.", open: "Open the room", back: "Back", all: "All mentorships", shelfBack: "Back to the room",
+      acts: { interview: ["Start the interview", "Let's begin."], lesson: ["Next lesson", "Let's go on with the next lesson."], practice: ["Practise", "Let's practise what is due."], exam: ["Short exam", "Give me a short exam on what we covered."], next: ["What next?", "What should I do next?"] },
+      hello: (name) => `Welcome to your new room. I am ${name} here too. Tell me what you know and where you want to go, and I will put the way there on this wall.`, sayDue: (n) => n === 1 ? "One topic is due again today. Shall we start with it?" : `${n} topics are due again today. Shall we start with them?`, sayNext: (step) => `Next up: ${step}`, sayDone: "Every step on the wall is done. Shall we look for the next way?", nobody: "Nobody answers in this vault yet. Once an agent is in the room, we can begin.",
+      talk: "Just talk", invite: "Bring an agent into the room", roadmap: "Roadmap", noRoadmap: "The way there will hang here after the interview.", practice: "Practice", later: (n) => n === 1 ? "One topic comes back on a later day." : `${n} topics come back on later days.`, shelf: "Books of this room", note: "The room's note", unfinished: "unfinished",
+      settings: "This room", teaching: "How to teach", teachings: { balanced: "Balanced", examples: "Examples first", questions: "By asking", practice: "Hands-on", brief: "Brief" }, outfit: "What your mentor wears", outfits: { own: "Their own", hoodie: "Hoodie", shirt: "Shirt and tie", scholar: "Cardigan", cozy: "Sweater", explorer: "Vest and cap" }, status: "State", statuses: { active: "Open", paused: "Resting", done: "Finished" }
+    },
+    quiz: {
+      kinds: { cards: "Cards", exam: "Exam" }, count: (n) => n === 1 ? "one question" : `${n} questions`, going: (n, all) => `${n} of ${all} answered`, result: (right, all) => `${right} of ${all} right`, over: "sent", start: "Start", goOn: "Go on", look: "Look again",
+      which: (at, all) => `Question ${at} of ${all}`, progress: "Questions", one: "Pick one", several: "Pick all that are right", fields: { fill: "What belongs in the gap?", output: "What does it print?", open: "In your own words" },
+      check: "Check", keep: "Next", next: "Next", toEnd: "To the end", back: "Back", finish: "Finish", right: "Right", wrong: "Not quite", judging: "Your mentor will read this one", expected: "Expected:", model: "One good answer:",
+      handIn: "Hand it in?", handInHelp: "Afterwards you see what was right, and your mentor goes through the rest with you.", empty: (n) => n === 1 ? "One question is still empty. It counts as wrong." : `${n} questions are still empty. They count as wrong.`, fillEmpty: "Fill the gaps", toResult: "Result",
+      done: "Handed in", allRight: "All right", sent: "Your answers are with your mentor", comeBack: "These come back tomorrow:", missed: "Worth another look:", openLater: "Your mentor judges what you wrote in your own words.", review: "Go through them", toMentor: "Back to your mentor"
+    },
     map: {
       tab: "Map", show: "Show on the map", filter: "Find a book", count: (books, links) => `${books} books, ${links} links between them`, found: (n) => `${n} ${n === 1 ? "book" : "books"}`, links: (n) => `${n} ${n === 1 ? "link" : "links"}`,
       open: "Open the book", all: "All books", near: "Linked books", alone: "This book is not linked to another one yet.", trail: "The way here", more: "Show more", closer: "Closer", farther: "Farther", whole: "Show everything", empty: "No links yet. They appear as your companion writes and connects your notes."
@@ -46,7 +63,7 @@ export const STRINGS = {
       today: "Today", yesterday: "Yesterday",
       meetings: { "morning-plan": ["Morning plan", "Let's plan the day."], "daily-circle": ["Daily circle", "Let's do the circle."], "weekly-review": ["Weekly review", "Let's do the weekly review."], "monthly-review": ["Monthly review", "Let's do the monthly review."], "quarterly-review": ["Quarterly review", "Let's do the quarterly review."] },
       meetingNow: "It's time", meetingWaiting: "Waiting for you",
-      types: { daily: "Daily", inbox: "Inbox", goal: "Goal", project: "Project", decision: "Decision", session: "Session", course: "Course", book: "Book", idea: "Idea", finance: "Finance", area: "Life area", plan: "Plan", schedule: "Schedule", state: "State", profile: "Profile", method: "Method", companion: "Companion", outcome: "Outcome", resource: "Resource", moc: "Index", note: "Note", "weekly-review": "Weekly review", "monthly-review": "Monthly review", "quarterly-review": "Quarterly review" },
+      types: { mentorship: "Mentorship", lesson: "Lesson", daily: "Daily", inbox: "Inbox", goal: "Goal", project: "Project", decision: "Decision", session: "Session", course: "Course", book: "Book", idea: "Idea", finance: "Finance", area: "Life area", plan: "Plan", schedule: "Schedule", state: "State", profile: "Profile", method: "Method", companion: "Companion", outcome: "Outcome", resource: "Resource", moc: "Index", note: "Note", "weekly-review": "Weekly review", "monthly-review": "Monthly review", "quarterly-review": "Quarterly review" },
       areas: { life: "Life", projects: "Projects", learning: "Learning", finance: "Finance", system: "How this works", work: "Work", health: "Health", career: "Career" },
       statuses: { active: "active", done: "done", archived: "archived", planned: "planned", proposed: "proposed", accepted: "accepted", new: "new", inbox: "inbox", dropped: "dropped", paused: "paused", processed: "processed", superseded: "replaced" }
     },
@@ -86,14 +103,14 @@ export const STRINGS = {
       },
       meet: "Let's meet", begin: "Start", meetingHelp: "I will prepare first, then we begin.",
       write: "Write a message, / for commands, @ for notes", send: "Send", stop: "Stop", fresh: "New conversation", again: "Try again", opening: "Opening",
-      thinking: "Thinking", reading: "Reading your notes", searching: "Looking through the shelves", writing: "Writing it down", browsing: "Searching the web",
+      thinking: "Thinking", reading: "Reading your notes", searching: "Looking through the shelves", writing: "Writing it down", browsing: "Searching the web", asking: "Preparing questions",
       greet: { dawn: "Good morning", day: "Good day", dusk: "Good evening", night: "Good night" },
       page: { back: "Back to the library", menu: "Conversations", meetings: "Meetings", none: "Your conversations will be listed here.", today: "Today", yesterday: "Yesterday", week: "Last 7 days", older: "Older", untitled: "Conversation", fold: "Make the list narrow", unfold: "Make the list wide", search: "Search conversations", found: (n) => `${n} found`, nothing: "Nothing found" },
       menu: { add: "Add something", file: ["File", "A picture, PDF, or text"], folder: ["Folder", "Its text files, read together"], note: ["Note", "Point to a book with @"], command: ["Command", "Everything you can do with /"], notes: "Notes", noNotes: "No note has this name.", commands: "Commands", noCommands: "There is no such command.", model: "Model", standard: ["Default", "What the program chooses itself"], change: (agent, model) => `${agent}, ${model}. Change the model` },
       commands: {
         fresh: ["new", "Start a new conversation"], plan: ["plan", "Plan my day", "Help me plan my day."], sum: ["sum", "Sum up where I am", "Sum up where I am with my goals and projects right now, and what is stuck."], next: ["next", "What should I do now?", "What should I do now? Look at my plan, the time, and my energy."],
         note: ["note", "Point to a note"], file: ["file", "Send a file"], folder: ["folder", "Send a folder"], web: ["web", "Turn web search on or off"], find: ["find", "Look for a conversation"],
-        "morning-plan": "morning", "daily-circle": "daily", "weekly-review": "weekly", "monthly-review": "monthly", "quarterly-review": "quarterly", onboarding: "meet"
+        lesson: "lesson", practice: "practice", exam: "exam", "morning-plan": "morning", "daily-circle": "daily", "weekly-review": "weekly", "monthly-review": "monthly", "quarterly-review": "quarterly", onboarding: "meet"
       },
       copy: "Copy the answer", copied: "Copied",
       files: { add: "Add a file", drop: "Drop the files here", remove: (name) => `Remove ${name}`, sending: "Uploading", failed: "Not sent", tooMany: "You can send 5 files at a time.", folder: (name, count, left) => `${name}: ${count} files go along${left ? `, ${left} left out (built, hidden, secret, or too large)` : ""}.`, emptyFolder: "No text files were found in this folder." },
@@ -102,6 +119,7 @@ export const STRINGS = {
       tidyHelp: "Your companion can sort the inbox, mend links, and refresh the plan between conversations.", tidyNow: "Tidy now", tidying: "Tidying the library.", tidied: (when, what) => `Last tidied ${when}. ${what}`, tidyFailed: (when) => `Tidying on ${when} did not finish.`
     },
     errors: {
+      no_mentorships: "This vault has no room for mentorships yet. Run \"mentor-agent migrate\" for it and restart the server.", exists: "A mentorship with this name was opened today.", no_room: "This room is no longer here.", quiz_over: "This question is already answered.",
       busy: "Your companion is still answering. Wait a moment.", daily_limit: "Today's limit of answers is used up. It starts again tomorrow; you can raise it with \"dailyTurns\" in the config.", no_agent: "No agent is set up for this room.", agent_set: "Another agent is already in the room. Change it on the server with: mentor-agent agent set",
       agent_missing: "The agent's program was not found on the server. Install it there, then run: mentor-agent service install", agent_signed_out: "The agent is not signed in on the server. Sign in to it there, then try again.", agent_limit: "Your AI plan's usage limit is reached. Try again later.",
       agent_timeout: "The answer took too long and was stopped.", agent_unsafe: "The agent had tools it must not have, so it was stopped. Update it on the server.", agent_failed: "The answer did not arrive. Try again; the server's log says why.",
@@ -137,6 +155,23 @@ export const STRINGS = {
     },
     saving: "Kaydediliyor", saved: "Kaydedildi", retry: "Yeniden dene",
     colors: { red: "Mercan", orange: "Turuncu", yellow: "Sarı", green: "Yeşil", blue: "Mavi", purple: "Mor", pink: "Pembe", brown: "Kahverengi", cream: "Krem", grey: "Gri", ink: "Lacivert", chestnut: "Kestane", blonde: "Sarışın", ginger: "Kızıl", silver: "Gümüş", light: "Açık", fair: "Çok açık", tan: "Buğday", deep: "Koyu" },
+    rooms: {
+      tab: "Mentorluklar", title: "Mentorlukların", help: "Her kapının arkasında bir konu var. Yoldaşın hepsinde aynı; değişen yalnızca üzerinde çalıştığınız şey.", add: "Yeni mentorluk", addHelp: "Bir konu seç", fresh: "Seni bekliyor", due: (n) => `${n} tekrar`, progress: (done, total) => `${total} adımdan ${done} tamam`,
+      which: "Ne hakkında?", name: "Odanın adı", names: { software: "C# ve .NET", study: "İstatistik finali", economy: "Ekonomiyi okumak", life: "Topluluk önünde konuşmak", blank: "Satranç" },
+      kinds: { software: ["Yazılım", "Diller, veritabanları ve kendi yazdığın programlar"], study: ["Ders ya da sınav", "Tarihi olan bir ders ya da sınav"], economy: ["Ekonomi", "Para, fiyatlar ve haberlerin arkasındakiler"], life: ["Hayatın bir parçası", "Küçük adımlarla tek bir değişiklik"], blank: ["Başka bir şey", "Herhangi bir konu; görüşmede şekillenir"] },
+      then: "Sırada kısa bir görüşme var: neyi biliyorsun, nereye varmak istiyorsun. Yol haritan oradan çıkacak.", open: "Odayı aç", back: "Geri", all: "Bütün mentorluklar", shelfBack: "Odaya dön",
+      acts: { interview: ["Görüşmeye başla", "Başlayalım."], lesson: ["Sıradaki ders", "Sıradaki dersle devam edelim."], practice: ["Tekrar yap", "Zamanı gelen konuları tekrar edelim."], exam: ["Kısa sınav", "Şimdiye kadar işlediklerimizden beni kısa bir sınav yap."], next: ["Sırada ne var?", "Şimdi ne yapmalıyım?"] },
+      hello: (name) => `Yeni odana hoş geldin. Burada da ben ${name}. Neyi bildiğini ve nereye varmak istediğini anlat, yolunu bu duvara asayım.`, sayDue: (n) => n === 1 ? "Bugün bir konunun tekrar zamanı geldi. Onunla başlayalım mı?" : `Bugün ${n} konunun tekrar zamanı geldi. Onlarla başlayalım mı?`, sayNext: (step) => `Sırada: ${step}`, sayDone: "Duvardaki bütün adımlar bitti. Yeni bir yol çizelim mi?", nobody: "Bu vault'ta henüz cevap veren yok. Odaya bir agent gelince başlayabiliriz.",
+      talk: "Sadece konuş", invite: "Odaya bir agent getir", roadmap: "Yol haritası", noRoadmap: "Görüşmeden sonra yolun burada asılı duracak.", practice: "Tekrar", later: (n) => `${n} konu ilerideki günlerde yeniden sorulacak.`, shelf: "Bu odanın kitapları", note: "Odanın notu", unfinished: "yarım",
+      settings: "Bu oda", teaching: "Nasıl anlatsın", teachings: { balanced: "Dengeli", examples: "Önce örnek", questions: "Sorarak", practice: "Yaptırarak", brief: "Kısaca" }, outfit: "Mentorun ne giysin", outfits: { own: "Kendi kıyafeti", hoodie: "Kapüşonlu", shirt: "Gömlek ve kravat", scholar: "Hırka", cozy: "Kazak", explorer: "Yelek ve şapka" }, status: "Durum", statuses: { active: "Açık", paused: "Dinleniyor", done: "Bitti" }
+    },
+    quiz: {
+      kinds: { cards: "Kartlar", exam: "Sınav" }, count: (n) => `${n} soru`, going: (n, all) => `${all} sorudan ${n} cevaplandı`, result: (right, all) => `${all} sorudan ${right} doğru`, over: "gönderildi", start: "Başla", goOn: "Devam et", look: "Yeniden bak",
+      which: (at, all) => `Soru ${at} / ${all}`, progress: "Sorular", one: "Birini seç", several: "Doğru olanların hepsini seç", fields: { fill: "Boşluğa ne gelmeli?", output: "Ekrana ne yazar?", open: "Kendi cümlelerinle anlat" },
+      check: "Kontrol et", keep: "Sonraki", next: "Sonraki", toEnd: "Sona geç", back: "Geri", finish: "Bitir", right: "Doğru", wrong: "Tam değil", judging: "Bunu mentorun okuyacak", expected: "Beklenen:", model: "İyi bir cevap şöyle olabilirdi:",
+      handIn: "Teslim edilsin mi?", handInHelp: "Ardından neyin doğru olduğunu görürsün, kalanların üzerinden mentorunla geçersiniz.", empty: (n) => `${n} soru hâlâ boş. Boşlar yanlış sayılır.`, fillEmpty: "Boşları doldur", toResult: "Sonuç",
+      done: "Bitti", allRight: "Hepsi doğru", sent: "Cevapların mentorunda", comeBack: "Bunlar yarın yeniden sorulacak:", missed: "Bir daha bakmaya değer:", openLater: "Kendi cümlelerinle yazdıklarını mentorun değerlendirecek.", review: "Üzerinden geç", toMentor: "Mentoruna dön"
+    },
     map: {
       tab: "Harita", show: "Haritada göster", filter: "Kitap bul", count: (books, links) => `${books} kitap, aralarında ${links} bağlantı`, found: (n) => `${n} kitap`, links: (n) => `${n} bağlantı`,
       open: "Kitabı aç", all: "Bütün kitaplar", near: "Bağlı kitaplar", alone: "Bu kitap henüz başka bir kitaba bağlı değil.", trail: "Geldiğin yol", more: "Daha fazla göster", closer: "Yaklaş", farther: "Uzaklaş", whole: "Hepsini göster", empty: "Henüz bağlantı yok. Yoldaşın notlarını yazıp birbirine bağladıkça burada belirir."
@@ -160,7 +195,7 @@ export const STRINGS = {
       today: "Bugün", yesterday: "Dün",
       meetings: { "morning-plan": ["Sabah planı", "Günü planlayalım."], "daily-circle": ["Günlük değerlendirme", "Günlük değerlendirmeyi yapalım."], "weekly-review": ["Haftalık değerlendirme", "Haftalık değerlendirmeyi yapalım."], "monthly-review": ["Aylık değerlendirme", "Aylık değerlendirmeyi yapalım."], "quarterly-review": ["Üç aylık değerlendirme", "Üç aylık değerlendirmeyi yapalım."] },
       meetingNow: "Zamanı geldi", meetingWaiting: "Seni bekliyor",
-      types: { daily: "Günlük", inbox: "Gelen kutusu", goal: "Hedef", project: "Proje", decision: "Karar", session: "Oturum", course: "Kurs", book: "Kitap", idea: "Fikir", finance: "Finans", area: "Hayat alanı", plan: "Plan", schedule: "Program", state: "Durum", profile: "Profil", method: "Yöntem", companion: "Yoldaş", outcome: "Sonuç", resource: "Kaynak", moc: "Dizin", note: "Not", "weekly-review": "Haftalık değerlendirme", "monthly-review": "Aylık değerlendirme", "quarterly-review": "Üç aylık değerlendirme" },
+      types: { mentorship: "Mentorluk", lesson: "Ders", daily: "Günlük", inbox: "Gelen kutusu", goal: "Hedef", project: "Proje", decision: "Karar", session: "Oturum", course: "Kurs", book: "Kitap", idea: "Fikir", finance: "Finans", area: "Hayat alanı", plan: "Plan", schedule: "Program", state: "Durum", profile: "Profil", method: "Yöntem", companion: "Yoldaş", outcome: "Sonuç", resource: "Kaynak", moc: "Dizin", note: "Not", "weekly-review": "Haftalık değerlendirme", "monthly-review": "Aylık değerlendirme", "quarterly-review": "Üç aylık değerlendirme" },
       areas: { life: "Hayat", projects: "Projeler", learning: "Öğrenme", finance: "Finans", system: "Burası nasıl işliyor", work: "İş", health: "Sağlık", career: "Kariyer" },
       statuses: { active: "aktif", done: "bitti", archived: "arşivde", planned: "planlandı", proposed: "önerildi", accepted: "kabul edildi", new: "yeni", inbox: "gelen kutusunda", dropped: "bırakıldı", paused: "beklemede", processed: "işlendi", superseded: "yerini yenisi aldı" }
     },
@@ -200,14 +235,14 @@ export const STRINGS = {
       },
       meet: "Tanışalım", begin: "Başla", meetingHelp: "Önce ben hazırlanacağım, sonra başlayacağız.",
       write: "Bir şey yaz; komut için /, not için @", send: "Gönder", stop: "Durdur", fresh: "Yeni konuşma", again: "Tekrar dene", opening: "Açılıyor",
-      thinking: "Düşünüyor", reading: "Notlarını okuyor", searching: "Raflara bakıyor", writing: "Yazıyor", browsing: "İnternette arıyor",
+      thinking: "Düşünüyor", reading: "Notlarını okuyor", searching: "Raflara bakıyor", writing: "Yazıyor", browsing: "İnternette arıyor", asking: "Soruları hazırlıyor",
       greet: { dawn: "Günaydın", day: "İyi günler", dusk: "İyi akşamlar", night: "İyi geceler" },
       page: { back: "Kütüphaneye dön", menu: "Konuşmalar", meetings: "Toplantılar", none: "Konuşmaların burada listelenecek.", today: "Bugün", yesterday: "Dün", week: "Son 7 gün", older: "Daha eski", untitled: "Konuşma", fold: "Listeyi daralt", unfold: "Listeyi genişlet", search: "Konuşmalarda ara", found: (n) => `${n} sonuç`, nothing: "Bir şey bulunamadı" },
       menu: { add: "Bir şey ekle", file: ["Dosya", "Görsel, PDF ya da metin"], folder: ["Klasör", "İçindeki metin dosyaları birlikte okunur"], note: ["Not", "@ ile bir kitaba değin"], command: ["Komut", "/ ile yapabileceğin her şey"], notes: "Notlar", noNotes: "Bu adda bir not yok.", commands: "Komutlar", noCommands: "Böyle bir komut yok.", model: "Model", standard: ["Varsayılan", "Programın kendi seçtiği"], change: (agent, model) => `${agent}, ${model}. Modeli değiştir` },
       commands: {
         fresh: ["yeni", "Yeni bir konuşma başlat"], plan: ["plan", "Günümü planla", "Günümü planlamama yardım et."], sum: ["özet", "Nerede olduğumu özetle", "Hedeflerimde ve projelerimde şu an nerede olduğumu ve neyin takıldığını özetle."], next: ["sıradaki", "Şimdi ne yapmalıyım?", "Şimdi ne yapmalıyım? Planıma, saate ve enerjime bak."],
         note: ["not", "Bir nota değin"], file: ["dosya", "Dosya gönder"], folder: ["klasör", "Klasör gönder"], web: ["internet", "İnternet aramasını aç ya da kapat"], find: ["bul", "Eski bir konuşmayı ara"],
-        "morning-plan": "sabah", "daily-circle": "günlük", "weekly-review": "haftalık", "monthly-review": "aylık", "quarterly-review": "üçaylık", onboarding: "tanışma"
+        lesson: "ders", practice: "tekrar", exam: "sınav", "morning-plan": "sabah", "daily-circle": "günlük", "weekly-review": "haftalık", "monthly-review": "aylık", "quarterly-review": "üçaylık", onboarding: "tanışma"
       },
       copy: "Cevabı kopyala", copied: "Kopyalandı",
       files: { add: "Dosya ekle", drop: "Dosyaları buraya bırak", remove: (name) => `${name} dosyasını kaldır`, sending: "Yükleniyor", failed: "Gönderilemedi", tooMany: "Bir seferde 5 dosya gönderebilirsin.", folder: (name, count, left) => `${name}: ${count} dosya gidiyor${left ? `, ${left} dosya dışarıda kaldı (derlenmiş, gizli, parola içeren ya da çok büyük)` : ""}.`, emptyFolder: "Bu klasörde metin dosyası bulunamadı." },
@@ -216,6 +251,7 @@ export const STRINGS = {
       tidyHelp: "Yoldaşın konuşmaların arasında gelen kutusunu ayırabilir, bağlantıları onarabilir ve planı güncelleyebilir.", tidyNow: "Şimdi düzenle", tidying: "Kütüphaneyi düzenliyor.", tidied: (when, what) => `Son düzenleme: ${when}. ${what}`, tidyFailed: (when) => `${when} düzenlemesi tamamlanamadı.`
     },
     errors: {
+      no_mentorships: "Bu vault'ta henüz mentorluk odası açılamıyor. Vault için \"mentor-agent migrate\" komutunu çalıştırıp sunucuyu yeniden başlat.", exists: "Bu adla bugün bir mentorluk açıldı.", no_room: "Bu oda artık yok.", quiz_over: "Bu soru zaten cevaplandı.",
       busy: "Yoldaşın hâlâ cevap yazıyor. Biraz bekle.", daily_limit: "Bugünkü cevap sınırı doldu. Yarın yeniden başlar; ayar dosyasındaki \"dailyTurns\" ile yükseltebilirsin.", no_agent: "Bu oda için agent kurulmamış.", agent_set: "Odada zaten başka bir agent var. Sunucuda şununla değiştir: mentor-agent agent set",
       agent_missing: "Agent programı sunucuda bulunamadı. Orada kur, sonra şunu çalıştır: mentor-agent service install", agent_signed_out: "Agent sunucuda giriş yapmamış. Orada giriş yapıp tekrar dene.", agent_limit: "AI planının kullanım sınırı doldu. Daha sonra tekrar dene.",
       agent_timeout: "Cevap çok uzun sürdü ve durduruldu.", agent_unsafe: "Agent'ta olmaması gereken araçlar vardı, bu yüzden durduruldu. Sunucuda güncelle.", agent_failed: "Cevap gelmedi. Tekrar dene; nedeni sunucu günlüğünde yazıyor.",

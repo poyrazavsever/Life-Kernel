@@ -28,6 +28,17 @@ export const ICONS = {
   search: sketch(16, 16, ({ disc, line }) => { line("#B9794A", 10, 10, 13, 13, 2); disc("#F4E3C5", 6, 6, 5); disc("#8FC4F2", 6, 6, 3.4); disc(WHITE, 5, 5, 1.2); }),
   /** A written scroll: what changed. */
   changes: sketch(16, 16, ({ box }) => { box("#F4E3C5", 3, 2, 10, 12); box("#D6BD94", 3, 12, 10, 2); box("#2E9E83", 5, 4, 6, 1); box("#2E9E83", 5, 6, 4, 1); box("#E8475B", 5, 8, 6, 1); box("#E8475B", 5, 10, 3, 1); }),
+  /** A door: the mentorship rooms. */
+  rooms: sketch(16, 16, ({ box }) => { box("#B9794A", 3, 1, 10, 14); box("#96582F", 5, 3, 6, 4); box("#96582F", 5, 9, 6, 4); box("#FFC73B", 10, 7, 2, 2); }),
+  /** Two cards, one over the other: questions to learn with. */
+  cards: sketch(16, 16, ({ box }) => { box("#FFC73B", 5, 1, 9, 11); box(INK, 2, 3, 11, 12); box(WHITE, 3, 4, 9, 10); box("#E8475B", 6, 6, 3, 1); box("#E8475B", 8, 7, 1, 2); box("#E8475B", 7, 9, 1, 1); box("#E8475B", 7, 11, 1, 1); }),
+  /** A sheet with ticks: an exam. */
+  exam: sketch(16, 16, ({ box, line }) => { box(WHITE, 2, 1, 12, 14); for (const y of [4, 8, 12]) box("#8C95AB", 8, y, 4, 1); for (const y of [3, 7, 11]) { line("#2E9E83", 4, y + 1, 5, y + 2, 1); line("#2E9E83", 5, y + 2, 6, y, 1); } }),
+  "room-software": sketch(16, 16, ({ box, line }) => { box("#525B8C", 1, 2, 14, 10); box("#1D2440", 2, 3, 12, 8); box("#8C95AB", 5, 13, 6, 1); line("#FFC73B", 4, 5, 6, 7, 1); line("#FFC73B", 6, 7, 4, 9, 1); box("#CFE3FB", 8, 9, 4, 1); }),
+  "room-study": sketch(16, 16, ({ box }) => { box("#3D6FD8", 1, 3, 14, 11); box(WHITE, 2, 3, 5, 9); box(WHITE, 8, 3, 6, 9); box(INK, 7, 3, 1, 10); for (const y of [5, 7, 9]) { box("#8C95AB", 3, y, 3, 1); box("#8C95AB", 9, y, 4, 1); } }),
+  "room-economy": sketch(16, 16, ({ box, line }) => { box("#2E9E83", 2, 9, 3, 5); box("#FFC73B", 6, 6, 3, 8); box("#E8475B", 10, 3, 3, 11); line("#3D6FD8", 2, 6, 8, 2, 1); }),
+  "room-life": sketch(16, 16, ({ box, disc }) => { disc("#2E9E83", 5, 5, 3.6); disc("#2E9E83", 10, 5, 3.6); disc("#207562", 7.5, 3.5, 3); box("#2E9E83", 7, 6, 2, 5); box("#B9794A", 4, 11, 8, 4); }),
+  "room-blank": sketch(16, 16, ({ box, line }) => { box("#F4E3C5", 2, 1, 12, 14); line("#E8475B", 5, 11, 11, 4, 2); box("#FFC73B", 4, 11, 2, 2); }),
   /** Two joined rings: other computers. */
   links: sketch(16, 16, ({ box }) => { box("#3D6FD8", 1, 5, 8, 6); box("#FFC73B", 7, 5, 8, 6); box(INK, 3, 7, 4, 2); box(INK, 9, 7, 4, 2); box("#3D6FD8", 7, 9, 2, 2); }),
   /** Three joined points: the note map. */

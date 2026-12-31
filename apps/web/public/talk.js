@@ -4,6 +4,9 @@ import { createCompany, dots, speak } from "./company.js";
 import { createComposer, fileCard, noteCard } from "./composer.js";
 import { countWords, doing, events, firstWords } from "./library.js";
 import { parseMarkdown } from "./markdown.js";
+import { dressed } from "./companion.js";
+import { lessonLink, roomLink } from "./mentorship.js";
+import { quizCard } from "./quiz.js";
 import { button, call, calm, el, explain, icon, language, text } from "./shared.js";
 
 const words = () => text().talk;
@@ -17,17 +20,17 @@ const PACE = 55, BEHIND = 40, HURRY = 18;
  * shelves, and what to do when the session ended.
  */
 export function createTalk(room) {
-  let place, kind = "", talk = null, answer = null, following = 0, company, page, composer, body, writing, written = 0, finished, turn = 0, fresh = false, stick = false;
+  let place, kind = "", mentorship = null, talk = null, answer = null, following = 0, company, page, composer, body, writing, written = 0, finished, turn = 0, fresh = false, stick = false;
   const drafts = new Map();
 
-  const title = () => kind === "chat" ? words().chat : kind === "onboarding" ? words().onboarding : text().room.meetings[kind][0];
+  const title = () => mentorship ? mentorship.title : kind === "chat" ? words().chat : kind === "onboarding" ? words().onboarding : text().room.meetings[kind][0];
   const lost = (error) => { if (error.code === "signed_out") { room.signedOut(error); return true; } return false; };
   const atEnd = () => { const { scrollTop, clientHeight, scrollHeight } = page.scroll; return scrollTop + clientHeight >= scrollHeight - 120; };
   const toEnd = () => { stick = true; page.scroll.scrollTop = page.scroll.scrollHeight; };
   const real = () => matchMedia("(hover: hover)").matches;
 
   const bubble = (from, children, extra = {}) => el("li", { class: from, ...extra }, el("span", { class: "visually-hidden" }, from === "owner" ? `${text().room.you}: ` : `${room.name()}: `), el("div", { class: "speech" }, children));
-  const message = ({ from, text: said, files = [], notes = [] }) => bubble(from, from === "owner" ? [files.length || notes.length ? el("ul", { class: "files" }, notes.map((note) => noteCard(note)), files.map((file) => fileCard(file))) : null, said ? el("p", {}, said) : null] : [...room.render(parseMarkdown(said)), navigator.clipboard ? copy(said) : null]);
+  const message = ({ from, text: said, files = [], notes = [], quiz }) => bubble(from, from === "owner" ? [files.length || notes.length ? el("ul", { class: "files" }, notes.map((note) => noteCard(note)), files.map((file) => fileCard(file))) : null, said ? el("p", {}, said) : null] : [...room.render(parseMarkdown(said)), quiz ? quizCard(quiz) : null, said && navigator.clipboard ? copy(said) : null].filter(Boolean));
   const copy = (said) => { const node = el("button", { type: "button", class: "copy", "aria-label": words().copy, title: words().copy, onclick: async () => { try { await navigator.clipboard.writeText(said); node.title = words().copied; node.replaceChildren(icon("check")); setTimeout(() => { node.title = words().copy; node.replaceChildren(icon("copy")); }, 1500); } catch { /* the text can still be selected */ } } }, icon("copy")); return node; };
 
   /** Where the next word will come: the end of the last paragraph or list item. */
@@ -63,12 +66,14 @@ export function createTalk(room) {
   /** What a slash offers here. */
   function commands() {
     const names = words().commands, go = (icon, [name, label, say], run) => ({ icon, name, label, say, run });
-    return [go("pen", names.fresh, startFresh), go("sun", names.plan), go("flag", names.sum), go("talk", names.next), go("book", names.note, () => composer.pickNote()), go("file", names.file, () => composer.pick()), go("folder", names.folder, () => composer.pickFolder()),
+    const acts = mentorship ? Object.entries(text().rooms.acts).filter(([id]) => id !== "interview").map(([id, [label, said]]) => ({ icon: { exam: "exam", practice: "cards" }[id] ?? "book", name: names[id] ?? id, label, run: () => void say({ text: said, act: id }) })) : [];
+    return [...acts, go("pen", names.fresh, startFresh), go("sun", names.plan), go("flag", names.sum), go("talk", names.next), go("book", names.note, () => composer.pickNote()), go("file", names.file, () => composer.pick()), go("folder", names.folder, () => composer.pickFolder()),
       ...(room.agent()?.web ? [go("web", names.web, () => composer.toggleWeb())] : []), go("search", names.find, () => page.seek()),
-      ...room.meetings().filter(([id]) => names[id]).map(([id, label]) => go(talkIcon(id), [names[id], label], () => { location.hash = `#/talk/${id}`; }))];
+      ...(mentorship ? [] : room.meetings()).filter(([id]) => names[id]).map(([id, label]) => go(talkIcon(id), [names[id], label], () => { location.hash = `#/talk/${id}`; }))];
   }
   function startFresh() { if (kind === "chat") begin(); else { afresh = true; location.hash = "#/talk/chat"; } }
   function ideas() {
+    if (mentorship) return el("div", { class: "ideas" }, (mentorship.total ? ["lesson", ...(mentorship.practice.due.length ? ["practice"] : []), "exam", "next"] : ["interview"]).map((id) => button(text().rooms.acts[id][0], () => void say({ text: text().rooms.acts[id][1], act: id, web: composer.web() }), { class: "button small" })));
     const { plan, web, file } = words().ideas;
     const idea = ([label, say], then) => button(label, () => { composer.fill({ text: say, ...then }); composer.focus(); }, { class: "button small" });
     return el("div", { class: "ideas" }, idea(plan), room.agent()?.web ? idea(web, { web: true }) : null, button(file[0], () => { composer.fill({ text: file[1] }); composer.pick(); }, { class: "button small" }));
@@ -80,13 +85,13 @@ export function createTalk(room) {
     const list = el("ol", { class: "messages" }, messages.map(message));
     if (busy) { if (messages.at(-1)?.from === "owner") list.lastElementChild.classList.add("new"); list.append(bubble("companion", [], { class: "companion answer new" })); }
     const failed = !busy && talk.error && talk.error !== "agent_stopped" ? talk.error : "";
-    const help = chat ? words().chatHelp : kind === "onboarding" ? words().onboardingHelp : words().meetingHelp;
+    const help = mentorship ? (mentorship.nextAction ? text().rooms.sayNext(mentorship.nextAction) : text().rooms.then) : chat ? words().chatHelp : kind === "onboarding" ? words().onboardingHelp : words().meetingHelp;
     page.node.classList.toggle("empty", empty);
     page.title.textContent = empty ? "" : chat ? messages.find(({ from, text: said }) => from === "owner" && said)?.text.slice(0, 90) ?? title() : title();
     body.replaceChildren(...[
       empty ? null : list,
       company.node,
-      empty ? el("div", { class: "start" }, el("h2", {}, chat ? words().greet[room.phase()] : title()), speak(help, 500), chat ? ideas() : button(kind === "onboarding" ? words().meet : words().begin, () => say({ web: composer.web() }), { class: "button primary" })) : null,
+      empty ? el("div", { class: "start" }, el("h2", {}, chat && !mentorship ? words().greet[room.phase()] : title()), speak(help, 500), chat ? ideas() : button(kind === "onboarding" ? words().meet : words().begin, () => say({ web: composer.web() }), { class: "button primary" })) : null,
       problem || failed ? el("p", { class: "error", role: "alert" }, problem || (text().errors[failed] ?? text().errors.agent_failed)) : null,
       !busy && !empty && (talk.unanswered || failed) ? button(words().again, () => say({ web: composer.web() })) : null,
       el("p", { class: "visually-hidden", role: "status" }, busy ? words().thinking : "")
@@ -99,10 +104,10 @@ export function createTalk(room) {
   /** Bring the list at the side up to date. It is a help, so the page goes on without it. */
   async function relist() {
     const here = page;
-    try { const talks = await call("POST", "talks", {}); if (here === page) page?.conversations(talks, talk?.id); } catch (error) { lost(error); }
+    try { const talks = await call("POST", "talks", where()); if (here === page) page?.conversations(talks, talk?.id); } catch (error) { lost(error); }
   }
 
-  async function say({ text: said = "", files = [], notes = [], web, spoken = false }) {
+  async function say({ text: said = "", files = [], notes = [], web, spoken = false, act }) {
     const mine = turn, before = talk, sent = Boolean(said || files.length || notes.length);
     if (sent) talk = { ...talk, messages: [...talk.messages, { from: "owner", text: said, files, notes }] };
     delete talk.error;
@@ -111,7 +116,7 @@ export function createTalk(room) {
     draw();
     toEnd();
     try {
-      const begun = await call("POST", "talk/say", { kind, lang: language(), requestId: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, web, ...(said ? { text: said } : {}), ...(files.length ? { files: files.map(({ id }) => id) } : {}), ...(notes.length ? { notes: notes.map(({ path }) => path) } : {}), ...(fresh ? { fresh: true } : talk.id ? { id: talk.id } : {}), ...(spoken ? { spoken } : {}) });
+      const begun = await call("POST", "talk/say", { kind, ...where(), ...(act ? { act } : {}), lang: language(), requestId: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, web, ...(said ? { text: said } : {}), ...(files.length ? { files: files.map(({ id }) => id) } : {}), ...(notes.length ? { notes: notes.map(({ path }) => path) } : {}), ...(fresh ? { fresh: true } : talk.id ? { id: talk.id } : {}), ...(spoken ? { spoken } : {}) });
       if (mine !== turn) return;
       talk.id = begun.id;
     } catch (error) {
@@ -128,7 +133,9 @@ export function createTalk(room) {
     void follow();
   }
 
-  const asked = () => ({ kind, ...(talk?.id ? { id: talk.id } : {}) });
+  const where = () => mentorship ? { room: mentorship.path } : {};
+  const key = () => mentorship?.path ?? kind;
+  const asked = () => ({ kind, ...where(), ...(talk?.id ? { id: talk.id } : {}) });
   /** Read the answer while it is written. A dropped connection is picked up again; the server keeps writing meanwhile. */
   async function follow() {
     const mine = following += 1, here = () => mine === following;
@@ -176,7 +183,7 @@ export function createTalk(room) {
 
   function leave() {
     turn += 1;
-    if (composer && place) drafts.set(kind, composer.draft());
+    if (composer && place) drafts.set(key(), composer.draft());
     composer?.close();
     stopFollowing();
     clearTimeout(writing);
@@ -198,13 +205,13 @@ export function createTalk(room) {
 
   return {
     /** Show a kind of talk in a place on the page: the one that goes on, or an earlier one by its ID. */
-    async open(target, wanted, which) {
+    async open(target, wanted, which, within = null, act = "") {
       leave();
       const mine = turn;
-      place = target; kind = wanted; talk = null; answer = null; fresh = false;
-      company = createCompany({ ...room.company(), title: title() });
+      place = target; kind = wanted; mentorship = within; talk = null; answer = null; fresh = false;
+      company = createCompany({ ...room.company(), ...(mentorship ? { look: () => dressed(room.company().look(), mentorship.outfit) } : {}), title: title() });
       body = el("div", { class: "column talk-body" }, el("p", { role: "status" }, words().opening));
-      page = chatPage({ meetings: room.meetings(), link: (id) => `#/talk/${id}`, kind: which ? "" : wanted, leave: room.leave, fresh: startFresh, search: async (query) => { try { return await call("POST", "talks", { query }); } catch (error) { lost(error); return []; } } });
+      page = chatPage({ meetings: mentorship ? [] : room.meetings(), link: (id) => `#/talk/${id}`, kind: which ? "" : wanted, leave: mentorship ? () => { location.hash = roomLink(within.path); } : room.leave, ...(mentorship ? { back: text().rooms.shelfBack, listed: (id) => lessonLink(within.path, id) } : {}), fresh: startFresh, search: async (query) => { try { return await call("POST", "talks", { query, ...where() }); } catch (error) { lost(error); return []; } } });
       composer = createComposer({ send: say, stop: () => call("POST", "talk/stop").catch(lost), lost, web: Boolean(room.agent()?.web), agent: room.agent, books: room.books, commands });
       composer.node.hidden = true;
       page.scroll.append(body);
@@ -218,12 +225,12 @@ export function createTalk(room) {
       shell.addEventListener("dragleave", (event) => { if (!shell.contains(event.relatedTarget)) over(false); });
       shell.addEventListener("drop", (event) => { over(false); if (composer.node.hidden || !event.dataTransfer.files.length) return; event.preventDefault(); void composer.drop(event.dataTransfer); });
       place.replaceChildren(shell);
-      const draft = drafts.get(kind);
+      const draft = drafts.get(key());
       if (draft) composer.fill(draft);
       let found;
       const anew = afresh && kind === "chat";
       afresh = false;
-      try { found = anew ? { kind, messages: [] } : await call("POST", "talk", { kind, ...(which ? { id: which } : {}) }); } catch (error) {
+      try { found = anew ? { kind, messages: [] } : await call("POST", "talk", { kind, ...where(), ...(which ? { id: which } : {}) }); } catch (error) {
         if (mine === turn && !lost(error)) { body.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error))); void relist(); }
         return;
       }
@@ -237,9 +244,23 @@ export function createTalk(room) {
       company.enter(talk.messages.length === 0);
       void relist();
       if (talk.messages.length) toEnd();
-      if (answer) void follow(); else if (real()) composer.focus();
+      if (answer) void follow(); else if (act) void say({ text: text().rooms.acts[act][1], act, web: composer.web() }); else if (real()) composer.focus();
     },
-    close() { if (place) leave(); company = undefined; composer = undefined; page = undefined; body = undefined; place = undefined; kind = ""; talk = null; answer = null; }
+    /** Look again at what is on the page: questions were answered on their own screen, and the mentor is writing about them. */
+    async reload() {
+      if (!place || !talk?.id || answer) return;
+      const mine = turn;
+      let found;
+      try { found = await call("POST", "talk", asked()); } catch (error) { return void lost(error); }
+      if (mine !== turn || answer) return;
+      talk = found;
+      answer = found.answering ?? null;
+      written = 0;
+      draw();
+      toEnd();
+      if (answer) void follow();
+    },
+    close() { if (place) leave(); company = undefined; composer = undefined; page = undefined; body = undefined; place = undefined; kind = ""; mentorship = null; talk = null; answer = null; }
   };
 }
 /** The next chat that opens is a new one: "New conversation" was pressed in a meeting. */

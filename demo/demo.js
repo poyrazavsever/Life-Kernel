@@ -81,7 +81,23 @@ function follow(kind) {
   }), { headers: { "content-type": "text/event-stream" } });
 }
 
+/** The questions of the demo, answered in the browser. */
+const quizOf = (demo) => {
+  const { questions, ...rest } = demo.quiz, answers = saved.quiz?.answers ?? [], finished = Boolean(saved.quiz?.finished);
+  return { ...rest, id: "demo-quiz", kind: "cards", talk: "chat", room: demo.mentorship.path, finished, questions: questions.map(({ correct, accepted, explain, ...question }, index) => {
+    const answer = answers[index] ?? null, right = answer !== null && (correct ? answer.join() === correct.join() : accepted.some((one) => one.trim() === answer.trim()));
+    return { ...question, answer, ...(answer !== null || finished ? { right, correct: correct ?? [], accepted: accepted ?? [], explain } : {}) };
+  }) };
+};
+
+const mentorshipOf = (demo) => ({ ...demo.mentorship, ...saved.mentorship, ...(saved.quiz?.finished ? { practice: { due: [], later: demo.mentorship.practice.due.length + demo.mentorship.practice.later } } : {}) });
+
 const answers = {
+  "mentorships": (demo) => [mentorshipOf(demo)],
+  "mentorship/set": (demo, { teaching, outfit, status }) => { saved.mentorship = { ...saved.mentorship, ...(teaching ? { teaching } : {}), ...(outfit ? { outfit } : {}), ...(status ? { status } : {}) }; keep(); return mentorshipOf(demo); },
+  "quiz": quizOf,
+  "quiz/answer": (demo, { at: index, answer: given }) => { const all = [...(saved.quiz?.answers ?? [])]; all[index] = given; saved.quiz = { answers: Array.from({ length: demo.quiz.questions.length }, (_, one) => all[one] ?? null) }; keep(); return quizOf(demo); },
+  "quiz/finish": (demo) => { saved.quiz = { ...saved.quiz, finished: true }; keep(); return quizOf(demo); },
   "login": () => ({ ok: true }), "logout": () => ({ ok: true }),
   "library": room, "search": search,
   "note": (demo, { path }) => noteAt(demo, path) ?? { status: 404, error: "not_found" },
@@ -89,13 +105,18 @@ const answers = {
   "change": (demo, { requestId }) => at(demo).changes.find((change) => change.requestId === requestId),
   "map": (demo) => ({ links: at(demo).links }),
   "links": () => [], "backup": () => ({ vaultId: "personal", connected: false }),
-  "talk": (_demo, { kind }) => talkOf(kind),
+  "talk": (demo, { kind, room: inside }) => {
+    if (!inside) return talkOf(kind);
+    const { questions, finished, title, id } = quizOf(demo);
+    return { kind, id: "lesson", messages: demo.lesson.map((message) => message.quiz ? { ...message, at: demo.today, quiz: { id, title, kind: "cards", count: questions.length, answered: questions.filter(({ answer }) => answer !== null).length, finished, right: questions.filter(({ right }) => right).length, judged: questions.length } } : { ...message, at: demo.today }) };
+  },
   "agent/model": (_demo, { model }) => { saved.model = model; keep(); return { model }; },
-  "talks": (_demo, { query = "" }) => Object.entries(saved.talks).filter(([, messages]) => messages.length).map(([kind, messages]) => ({ id: kind, kind, title: messages.find(({ from }) => from === "owner")?.text.slice(0, 80) ?? "", updatedAt: messages.at(-1).at })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).flatMap((talk) => {
+  "talks": (demo, { query = "", room: inside }) => inside ? [{ id: "lesson", kind: "chat", title: demo.lesson[0].text, updatedAt: new Date().toISOString() }] : Object.entries(saved.talks).filter(([, messages]) => messages.length).map(([kind, messages]) => ({ id: kind, kind, title: messages.find(({ from }) => from === "owner")?.text.slice(0, 80) ?? "", updatedAt: messages.at(-1).at })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).flatMap((talk) => {
     const said = query && saved.talks[talk.kind].find((message) => fold(message.text).includes(fold(query)));
     return !query ? [talk] : said ? [{ ...talk, found: said.text.slice(0, 110) }] : [];
   }),
-  "talk/say": (demo, { kind, text: body, notes = [], fresh }) => {
+  "talk/say": (demo, { kind, text: body, notes = [], fresh, room: inside }) => {
+    if (inside) return { status: 409, error: "demo" };
     if (answering) return { status: 409, error: "busy" };
     if (fresh || !saved.talks[kind]) saved.talks[kind] = [];
     if (body || notes.length) saved.talks[kind].push({ from: "owner", text: body ?? "", ...(notes.length ? { notes: notes.map((path) => ({ path, title: noteAt(demo, path)?.title ?? path })) } : {}), at: new Date().toISOString() });

@@ -4,6 +4,15 @@
 
 Life Mentor Agent became Mentor Agent in January 2027. The command is now `mentor-agent`; `life-mentor` keeps working for one release. Update as usual with `life-mentor update` (or `git pull`, `npm install`, `npm run build`), and use the new command afterwards. Your folder, config file, `LIFE_MENTOR_` variables, services, tokens, and connected AI apps keep their names and need no change.
 
+Mentorship rooms need two new folders and routes (vault layout 5). See what would be added, add it, and restart the server:
+
+```bash
+mentor-agent migrate <vaultId>
+mentor-agent migrate <vaultId> --apply
+```
+
+Until then the library says that the vault has no room for mentorships yet; everything else works.
+
 ## From Life Kernel
 
 Life Kernel became Life Mentor Agent in December 2026, and the repository moved to `poyrazavsever/life-mentor-agent`; GitHub forwards the old address. In commands, files, and variables the short name is `life-mentor`. The old names keep working for one release, so you can update first and tidy up when it suits you. Nothing on your disk is renamed for you.
