@@ -1,6 +1,6 @@
 # v2 planı: piksel yoldaş ve yaşayan kütüphane
 
-Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0-6 tamamlandı. Faz 7'nin yapılabilen kısmı bitti; gerçek bir kullanıcının denemesi ve yayın adımları bekliyor (2026-12-28).
+Bu, [yol haritasının](roadmap.md) Türkçe ve ayrıntılı sürümüdür. Durum: Faz 0-6 tamamlandı. Faz 7'nin yapılabilen kısmı bitti; gerçek bir kullanıcının denemesi ve yayın adımları bekliyor (2026-12-28). Sıradaki sürümün planı: [Mentor Agent](mentor-agent.tr.md).
 
 ## Ürün
 
@@ -13,7 +13,7 @@ Kendi sunucunda veya bilgisayarında yaşayan bir AI yoldaş. Onu sen tasarlars�
 | Kurulum yeri | Sunucuya kurulursa tüm cihazlar aynı hafızayı paylaşır; bilgisayara kurulursa yalnızca o bilgisayar kullanır. İkisinde de makine açılınca kendiliğinden başlar. |
 | Sunucudaki agent | Kurulumda Claude Code veya Codex seçilir. Notları düzenler, toplantıları yürütür ve hatırlatır. |
 | Sohbet | Web odasının içinde, seçilen agent ile. Claude, ChatGPT ve Codex uygulamaları da MCP ile aynı hafızaya bağlanır. |
-| Agent yetkisi | Gelen kutusunu, bağlantıları, planı ve toplantı hazırlığını kendisi düzenler. Hedef, profil ve karar değişikliklerinde onay ister. |
+| Agent yetkisi | Gelen kutusunu, bağlantıları, planı ve toplantı hazırlığını kendisi düzenler. v2'de hedef, profil ve kararlar için onay istiyordu; [v3'te](mentor-agent.tr.md) sormadan yazar ve her değişiklik geri alınabilir. |
 | Kişilik | Yalnızca ayar çubukları, hazır tip yok. |
 | Karakterin yeri | Plan, daily ve değerlendirme konuşmalarında. Kod oturumlarında AI normal davranır. |
 | Amaçlar | Hayat organizasyonu, hedef mentoru, proje ve kariyer, öğrenme ve okul. Birden fazla seçilebilir. |
@@ -98,7 +98,7 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 - Daily, haftalık, aylık ve üç aylık toplantılar; seçilen saatte odaya bağlantı veren telefon bildirimi.
 - Arka planda düzenleme ve onay bekleyenler listesi; günlük kullanım sınırı.
 - **Bitti sayılır:** sıfırdan kurulan sistemde tanışma ve ilk daily yalnızca web'den tamamlanıyor; kötü niyetli not testi geçiyor.
-- **Yapıldı:** çalıştırıcı, özel MCP kapısı ve sohbet `apps/mcp/src/agent` içinde, onay listesi `packages/core/src/pending.ts` içinde, sohbet ekranı `apps/web/public/talk.js` içinde. Yeni Türkçe bir vault'ta tanışma, ilk daily, kötü niyetli not ve arka plan düzenlemesi Codex ile gerçekten denendi.
+- **Yapıldı:** çalıştırıcı, özel MCP kapısı ve sohbet `apps/mcp/src/agent` içinde, sohbet ekranı `apps/web/public/talk.js` içinde. Yeni Türkçe bir vault'ta tanışma, ilk daily, kötü niyetli not ve arka plan düzenlemesi Codex ile gerçekten denendi.
 - **Henüz denenmedi:** Claude Code ile gerçek bir konuşma (yalnızca başlangıcı ve araç listesi denendi, cevaplar taklit programla test edildi), haftalık ve daha uzun toplantılar, gerçek telefon ve gerçek bildirim. Docker imajına agent programı Faz 6'dan beri kurulabiliyor.
 
 ### Faz 5: Diğer oturumlardan hafıza
