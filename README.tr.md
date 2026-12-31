@@ -23,7 +23,7 @@ Her AI sohbeti sıfırdan başlıyor. Life Mentor Agent seninkine bir hafıza ve
 - **Her akşam birkaç dakika görüşün.** Günü kaydeder, yarını planlar, haftada bir gerçekte neyin sığdığına bakar. Planlama yöntemini sen seçersin.
 - **Diğer işlerini getir.** Bağladığın projelerdeki her Claude Code ya da Codex oturumu kısa bir not bırakır.
 - **İstediğin AI'dan kullan.** Claude, ChatGPT, Codex, Cursor ve diğerleri MCP ile aynı hafızaya ulaşır.
-- **Söz sende kalsın.** Hedeflerin, profilin ve kararların yalnızca sen onaylayınca değişir. Her değişikliği görebilir ve geri alabilirsin.
+- **Söz sende kalsın.** Yoldaşın sormadan yazar; her değişikliği görebilir ve geri alabilirsin.
 
 Kendi aboneliğinle Claude Code veya Codex’i, Google API anahtarıyla [Gemini veya Antigravity SDK’yı](docs/quickstart.tr.md#google) seçebilirsin. Notlar senindir: Obsidian'da ya da herhangi bir düzenleyicide açarsın, istediğin zaman alıp gidersin.
 

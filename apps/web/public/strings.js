@@ -17,10 +17,10 @@ export const STRINGS = {
       life: ["Organize my life", "Routines, responsibilities, and a week that holds together"], goals: ["Keep my goals moving", "A few goals that matter, and someone who remembers them"],
       career: ["Projects and career", "Finish what you start and see the proof"], learning: ["Learning and school", "Courses, exams, and books, at a pace that works"]
     },
-    save: "Save", saving: "Saving", saved: "Saved", unsaved: "Not saved yet",
+    saving: "Saving", saved: "Saved", retry: "Try again",
     colors: { red: "Coral", orange: "Orange", yellow: "Yellow", green: "Green", blue: "Blue", purple: "Purple", pink: "Pink", brown: "Brown", cream: "Cream", grey: "Grey", ink: "Ink", chestnut: "Chestnut", blonde: "Blonde", ginger: "Ginger", silver: "Silver", light: "Light", fair: "Fair", tan: "Tan", deep: "Deep" },
     room: {
-      map: "Bookcases", entrance: "Entrance", goLeft: "Walk left", goRight: "Walk right", find: "Search", hello: "Good to see you. Shall we look around?", unsavedLook: "You changed how I look but did not save it. It waits in the studio.",
+      map: "Bookcases", entrance: "Entrance", goLeft: "Walk left", goRight: "Walk right", find: "Search", hello: "Good to see you. Shall we look around?",
       pageBack: "Previous page", pageOn: "Next page", pages: (which, all) => `Page ${which} of ${all}`, about: "About this book", settings: "Settings", languageName: "Language", sound: "Sounds", soundHelp: "Pages rustle when you turn them.", soundOn: "On", soundOff: "Off", session: "This browser",
       title: "Library", studio: "Companion", changes: "Changes", search: "Search the library", searching: "Searching", nothing: "No book mentions that.", top: (n) => `The best ${n} books`, results: (n) => `${n} ${n === 1 ? "book" : "books"}`,
       vault: "Vault", arrivals: "Latest", unsorted: "Unsorted", empty: "No books yet. They appear here as you talk with your companion.",
@@ -34,7 +34,7 @@ export const STRINGS = {
       changesTitle: "What did they change?", changesHelp: "Everything agents and you wrote through Life Mentor Agent, newest first. Edits you make directly in your files are not listed.", changesOf: (title) => `Changes to “${title}”`, allChanges: "All changes",
       noChanges: "Nothing has been written yet.", more: "Older changes", noHistory: "This vault keeps no history, so changes cannot be compared or undone. Set \"history\": \"git\" for it in the config and make its folder a Git repository.",
       kinds: { create: "New book", append: "Added text", update_section: "Rewrote a section", set_frontmatter: "Changed details", undo: "Undone" }, undone: "undone", openBook: "Open the book", noDiff: "The lines of this change were not kept.", added: "added", removed: "removed",
-      undo: "Undo", confirmUndo: "Undo this change?", confirmHelp: "The book goes back to how it was before it. This is recorded too.", cancel: "Keep it", undoing: "Undoing", didUndo: "Undone. The book is back to how it was.", noUndoCreate: "A new book is not deleted. Tell your companion if it should be closed.",
+      undo: "Undo", confirmUndo: "Undo this change?", confirmHelp: "The book goes back to how it was before it. This is recorded too.", cancel: "Keep it", undoing: "Undoing", didUndo: "Undone. The book is back to how it was.", confirmCreate: "The new book leaves the shelf. Its text stays in the history, and this is recorded too.",
       today: "Today", yesterday: "Yesterday",
       meetings: { "morning-plan": ["Morning plan", "Let's plan the day."], "daily-circle": ["Daily circle", "Let's do the circle."], "weekly-review": ["Weekly review", "Let's do the weekly review."], "monthly-review": ["Monthly review", "Let's do the monthly review."], "quarterly-review": ["Quarterly review", "Let's do the quarterly review."] },
       meetingNow: "It's time", meetingWaiting: "Waiting for you",
@@ -84,10 +84,6 @@ export const STRINGS = {
       files: { add: "Add a file", drop: "Drop the files here", remove: (name) => `Remove ${name}`, sending: "Uploading", failed: "Not sent", tooMany: "You can send 5 files at a time." },
       web: { on: "Web search is on", off: "Web search is off", label: "Web" },
       ideas: { plan: ["Plan my day", "Help me plan my day."], web: ["Look something up", "Search the web for "], file: ["Go through a file", "Read this file and sum it up."] },
-      waiting: (n) => `${n} ${n === 1 ? "change waits" : "changes wait"} for your approval`, look: "Look and decide",
-      pendingTitle: "Waiting for your approval", pendingHelp: "Goals, your profile, decisions, and other important notes change only when you say so.", accept: "Accept", decline: "Decline", acceptAll: (n) => `Accept all ${n}`,
-      accepted: (n) => `${n} ${n === 1 ? "change is" : "changes are"} on the shelves.`, declined: "Declined. Nothing was changed.", someFailed: (n) => `${n} could not be applied because the note changed. Decline them, or talk to your companion about them.`,
-      stale: "The same place in this note changed after this was proposed, so it no longer fits.",
       tidyHelp: "Your companion can sort the inbox, mend links, and refresh the plan between conversations.", tidyNow: "Tidy now", tidying: "Tidying the library.", tidied: (when, what) => `Last tidied ${when}. ${what}`, tidyFailed: (when) => `Tidying on ${when} did not finish.`
     },
     errors: {
@@ -120,10 +116,10 @@ export const STRINGS = {
       life: ["Hayatımı düzenle", "Rutinler, sorumluluklar ve dağılmayan bir hafta"], goals: ["Hedeflerimi canlı tut", "Önemli birkaç hedef ve onları unutmayan biri"],
       career: ["Projeler ve kariyer", "Başladığını bitir, kanıtını gör"], learning: ["Öğrenme ve okul", "Dersler, sınavlar ve kitaplar, sana uyan hızda"]
     },
-    save: "Kaydet", saving: "Kaydediliyor", saved: "Kaydedildi", unsaved: "Henüz kaydedilmedi",
+    saving: "Kaydediliyor", saved: "Kaydedildi", retry: "Yeniden dene",
     colors: { red: "Mercan", orange: "Turuncu", yellow: "Sarı", green: "Yeşil", blue: "Mavi", purple: "Mor", pink: "Pembe", brown: "Kahverengi", cream: "Krem", grey: "Gri", ink: "Lacivert", chestnut: "Kestane", blonde: "Sarışın", ginger: "Kızıl", silver: "Gümüş", light: "Açık", fair: "Çok açık", tan: "Buğday", deep: "Koyu" },
     room: {
-      map: "Kitaplıklar", entrance: "Giriş", goLeft: "Sola yürü", goRight: "Sağa yürü", find: "Ara", hello: "Hoş geldin. Etrafa bakalım mı?", unsavedLook: "Görünümümü değiştirdin ama kaydetmedin. Stüdyoda seni bekliyor.",
+      map: "Kitaplıklar", entrance: "Giriş", goLeft: "Sola yürü", goRight: "Sağa yürü", find: "Ara", hello: "Hoş geldin. Etrafa bakalım mı?",
       pageBack: "Önceki sayfa", pageOn: "Sonraki sayfa", pages: (which, all) => `Sayfa ${which} / ${all}`, about: "Bu kitap hakkında", settings: "Ayarlar", languageName: "Dil", sound: "Sesler", soundHelp: "Sayfa çevirince kâğıt hışırdar.", soundOn: "Açık", soundOff: "Kapalı", session: "Bu tarayıcı",
       title: "Kütüphane", studio: "Karakter", changes: "Değişiklikler", search: "Kütüphanede ara", searching: "Aranıyor", nothing: "Bundan bahseden kitap yok.", top: (n) => `En uygun ${n} kitap`, results: (n) => `${n} kitap`,
       vault: "Vault", arrivals: "Son gelenler", unsorted: "Rafsız", empty: "Henüz kitap yok. Yoldaşınla konuştukça burada belirecekler.",
@@ -137,7 +133,7 @@ export const STRINGS = {
       changesTitle: "Neyi değiştirdi?", changesHelp: "Agent'ların ve senin Life Mentor Agent üzerinden yazdığı her şey, en yenisi üstte. Dosyalarında kendi yaptığın düzenlemeler burada görünmez.", changesOf: (title) => `“${title}” kitabındaki değişiklikler`, allChanges: "Tüm değişiklikler",
       noChanges: "Henüz bir şey yazılmadı.", more: "Daha eski değişiklikler", noHistory: "Bu vault geçmiş tutmuyor; bu yüzden değişiklikler karşılaştırılamıyor ve geri alınamıyor. Ayar dosyasında bu vault için \"history\": \"git\" yaz ve klasörünü Git deposu yap.",
       kinds: { create: "Yeni kitap", append: "Metin eklendi", update_section: "Bölüm yeniden yazıldı", set_frontmatter: "Bilgiler değişti", undo: "Geri alındı" }, undone: "geri alındı", openBook: "Kitabı aç", noDiff: "Bu değişikliğin satırları saklanmamış.", added: "eklendi", removed: "silindi",
-      undo: "Geri al", confirmUndo: "Bu değişiklik geri alınsın mı?", confirmHelp: "Kitap bu değişiklikten önceki hâline döner. Bu işlem de kayda geçer.", cancel: "Kalsın", undoing: "Geri alınıyor", didUndo: "Geri alındı. Kitap önceki hâline döndü.", noUndoCreate: "Yeni bir kitap silinmez. Kapatılması gerekiyorsa yoldaşına söyle.",
+      undo: "Geri al", confirmUndo: "Bu değişiklik geri alınsın mı?", confirmHelp: "Kitap bu değişiklikten önceki hâline döner. Bu işlem de kayda geçer.", cancel: "Kalsın", undoing: "Geri alınıyor", didUndo: "Geri alındı. Kitap önceki hâline döndü.", confirmCreate: "Yeni kitap raftan kalkar. Metni geçmişte kalır, bu işlem de kayda geçer.",
       today: "Bugün", yesterday: "Dün",
       meetings: { "morning-plan": ["Sabah planı", "Günü planlayalım."], "daily-circle": ["Günlük değerlendirme", "Günlük değerlendirmeyi yapalım."], "weekly-review": ["Haftalık değerlendirme", "Haftalık değerlendirmeyi yapalım."], "monthly-review": ["Aylık değerlendirme", "Aylık değerlendirmeyi yapalım."], "quarterly-review": ["Üç aylık değerlendirme", "Üç aylık değerlendirmeyi yapalım."] },
       meetingNow: "Zamanı geldi", meetingWaiting: "Seni bekliyor",
@@ -187,10 +183,6 @@ export const STRINGS = {
       files: { add: "Dosya ekle", drop: "Dosyaları buraya bırak", remove: (name) => `${name} dosyasını kaldır`, sending: "Yükleniyor", failed: "Gönderilemedi", tooMany: "Bir seferde 5 dosya gönderebilirsin." },
       web: { on: "İnternet araması açık", off: "İnternet araması kapalı", label: "İnternet" },
       ideas: { plan: ["Günümü planla", "Günümü planlamama yardım et."], web: ["İnternette ara", "İnternette şunu ara: "], file: ["Bir dosyayı incele", "Bu dosyayı oku ve özetle."] },
-      waiting: (n) => `${n} değişiklik onayını bekliyor`, look: "Bak ve karar ver",
-      pendingTitle: "Onayını bekleyenler", pendingHelp: "Hedeflerin, profilin, kararların ve diğer önemli notlar yalnızca sen onaylayınca değişir.", accept: "Onayla", decline: "Reddet", acceptAll: (n) => `Hepsini onayla (${n})`,
-      accepted: (n) => `${n} değişiklik rafa kondu.`, declined: "Reddedildi. Hiçbir şey değişmedi.", someFailed: (n) => `${n} değişiklik uygulanamadı, çünkü not bu arada değişmiş. Reddet ya da yoldaşınla konuş.`,
-      stale: "Bu öneriden sonra notun aynı yeri değişmiş; öneri artık uymuyor.",
       tidyHelp: "Yoldaşın konuşmaların arasında gelen kutusunu ayırabilir, bağlantıları onarabilir ve planı güncelleyebilir.", tidyNow: "Şimdi düzenle", tidying: "Kütüphaneyi düzenliyor.", tidied: (when, what) => `Son düzenleme: ${when}. ${what}`, tidyFailed: (when) => `${when} düzenlemesi tamamlanamadı.`
     },
     errors: {

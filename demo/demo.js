@@ -11,7 +11,7 @@ const NOTE = {
 const REPO = "https://github.com/poyrazavsever/life-mentor-agent";
 
 // What the visitor did, kept until the tab is closed: how far the story is, the companion, and the conversations.
-const KEY = "life-mentor-demo";
+const KEY = "life-mentor-demo-2";
 const saved = (() => { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } })() ?? { step: 0, companion: null, talks: {} };
 const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* it lasts until the page is left */ } };
 
@@ -36,7 +36,7 @@ function room(demo, { version }) {
   return {
     vault: "personal", vaults: ["personal"], version: `demo-${saved.step}`, now, interview: false, backupStopped: false,
     rituals: saved.step === 0 ? [{ id: "daily-circle", state: "due", dueAt: now }] : [{ id: "weekly-review", state: "upcoming", dueAt: `${demo.sunday}T18:00:00` }],
-    agent: { name: "Codex", used: 0, limit: 80, busy: Boolean(answering), tidying: false, waiting: saved.step === 1 ? demo.pending.length : 0, tidy: null, home: true },
+    agent: { name: "Codex", used: 0, limit: 80, busy: Boolean(answering), tidying: false, tidy: null, home: true },
     companion: { name: companion.name, look: companion.look }, ...(version === `demo-${saved.step}` ? {} : { books: state.books, areas: state.areas })
   };
 }
@@ -99,8 +99,6 @@ const answers = {
     return talkOf(kind);
   },
   "talk/stop": () => { if (answering) answering.stopped = true; return { ok: true }; },
-  "pending": (demo) => saved.step === 1 ? demo.pending : [],
-  "pending/decide": (_demo, { requestIds, approve }) => { saved.step = approve ? 2 : 3; keep(); return { done: requestIds, failed: [], waiting: [] }; },
   "companion": (demo, body) => {
     if (body.look) { saved.companion = { name: body.name, settings: body.settings, look: body.look, purposes: body.purposes }; keep(); }
     return { vaultId: "personal", voice: [], companionSha256: "0".repeat(64), methodSha256: "0".repeat(64), ...nameOf(demo) };

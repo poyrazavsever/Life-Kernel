@@ -29,7 +29,7 @@ On Windows, in PowerShell:
 irm https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.ps1 | iex
 ```
 
-It asks a few questions; when you are not sure, press Enter. It installs to `life-mentor` in your home folder, and starts the server. The server starts again by itself whenever you sign in, or on Linux with the machine, and after a crash. At the end it shows an address and a password. Open the address, dress your companion, press **Save**, then **Go to the library**. Running the installer again is safe.
+It asks a few questions; when you are not sure, press Enter. It installs to `life-mentor` in your home folder, and starts the server. The server starts again by itself whenever you sign in, or on Linux with the machine, and after a crash. At the end it shows an address and a password. Open the address, dress your companion (your choices are saved by themselves), then press **Go to the library**. Running the installer again is safe.
 
 Three commands for later. On Windows, write `npm run cli --` in the `life-mentor` folder instead of `life-mentor`.
 
@@ -158,7 +158,7 @@ Your companion can talk with you in the library itself: the first interview, the
    For a new vault you can do it in one step: `npm run cli -- init ./vaults/personal --agent claude`.
 3. Open `/room` and press **Let's meet**. You can stop at any point and carry on another day, on another device.
 
-What your companion may do on its own is limited. Goals, your profile, decisions, projects, and other important notes wait under **Changes** until you accept them. It has no access to a shell or to files on the computer, and it cannot open restricted notes.
+Your companion writes down what you talk about without asking. Everything it writes shows under **Changes** and can be undone, new books included. It has no access to a shell or to files on the computer, and it cannot open restricted notes.
 
 The settings live under `agent` in the config: `dailyTurns` (answers a day, 80 by default), `tidyTime` (when it sorts the inbox and mends links, `05:00` by default; remove the line to turn it off), `model`, `command` (the program's path, if it is not found; on Windows it has to be the `.exe`, not the `.cmd` that npm installs), `web`, and `vaults`. To pay by API key instead of a subscription, set `LIFE_MENTOR_AGENT_API_KEY`. The Docker image contains neither program; you install the one you want into it, see [self-hosting](self-hosting.md#an-agent-in-the-container).
 
@@ -194,7 +194,7 @@ The assistant loads the onboarding skill and interviews you. Expect fifteen to t
 - Anything you do not know or do not want to say stays blank. It does not guess dates or numbers.
 - At the end it shows you the whole map once, asks for one approval, and then writes everything.
 
-In the library, what it writes about your goals, profile, and rhythm waits for you: open **Changes** and press **Accept all**. The sign for your first daily circle appears after that.
+In the library nothing waits for approval: books reach the shelves as you talk. If something is wrong, undo it under **Changes**.
 
 ## Every day after that
 

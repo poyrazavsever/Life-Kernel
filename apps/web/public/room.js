@@ -11,7 +11,7 @@ import { COVERS, PATTERNS, spine as drawSpine, WINDOW, windowView } from "./scen
 import { chatPage } from "./chat-page.js";
 import { button, call, door as signInDoor, el, explain, icon, language, setLanguage, text } from "./shared.js";
 import { bookMoves, pageTurn, setSound, soundOn } from "./sound.js";
-import { openStudio, unsaved } from "./studio.js";
+import { keep, openStudio } from "./studio.js";
 import { createTalk, TALKS } from "./talk.js";
 import { createWorld } from "./world.js";
 
@@ -105,22 +105,17 @@ function drawSign() {
 
 function showMeeting(meeting) { location.hash = (canTalk() ? talkLink : meetLink)(meeting.id); }
 
-// ---- the way into a conversation, and what waits for a yes ----
+// ---- the way into a conversation ----
 
 /** The companion lives in one vault, so it only talks there. */
 const canTalk = () => Boolean(state.agent?.home);
-const waitingCount = () => canTalk() ? state.agent.waiting : 0;
 const openTalk = () => showMeeting({ id: state.interview ? "onboarding" : "chat" });
-/** The bar over the world: what waits, who lives here, and the meeting whose time it is. */
+/** The bar over the world: who lives here, and the meeting whose time it is. */
 function drawBar() {
   const place = document.querySelector(".invite");
   if (!place) return;
-  const talk = text().talk, count = waitingCount(), meeting = nextMeeting(state.rituals, state.now.slice(0, 10));
+  const talk = text().talk, meeting = nextMeeting(state.rituals, state.now.slice(0, 10));
   const due = meeting && meeting.state !== "upcoming" && !state.interview ? meeting : null;
-  const badge = document.querySelector('.hud [data-focus="changes"] .badge');
-  badge.hidden = count === 0;
-  badge.textContent = String(count);
-  badge.setAttribute("aria-label", talk.waiting(count));
   document.querySelector('.hud [data-focus="links"] .badge').hidden = !state.backupStopped;
   const face = document.querySelector(".portrait canvas"), look = JSON.stringify(state.companion);
   if (face.dataset.shown !== look) {
@@ -135,59 +130,19 @@ function drawBar() {
     ...(due ? [el("button", { type: "button", class: "button due", onclick: () => showMeeting(due) }, el("span", {}, words().meetings[due.id][0]))] : []));
 }
 
-function pendingItem(write, decide) {
-  const talk = text().talk;
-  // A new book is shown as a page; a change to an existing one as its lines.
-  const page = write.kind === "create" ? write.diff.filter(({ kind }) => kind === "add").map((line) => line.text).join("\n").replace(/^---\n[\s\S]*?\n---\n+/, "") : "";
-  const names = { add: words().added, remove: words().removed };
-  const detail = el("div", { class: "detail", hidden: true },
-    write.stale ? el("p", { class: "error" }, talk.stale) : page ? el("div", { class: "draft page" }, render(parseMarkdown(page))) : el("ol", { class: "diff" }, write.diff.map((line) => el("li", { class: line.kind }, names[line.kind] ? el("span", { class: "visually-hidden" }, `${names[line.kind]}: `) : null, line.text || " "))),
-    el("div", { class: "row" }, write.stale ? null : button(talk.accept, () => decide([write.requestId], true), { class: "button primary" }), button(talk.decline, () => decide([write.requestId], false))));
-  const toggle = el("button", { type: "button", class: "entry", "aria-expanded": "false", onclick: () => { detail.hidden = !detail.hidden; toggle.setAttribute("aria-expanded", String(!detail.hidden)); } },
-    el("time", { datetime: write.at }, new Date(write.at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })),
-    el("span", {}, el("strong", {}, titleOf(write), write.locked ? el("small", { class: "lock" }, words().lockedShort) : null), el("small", {}, `${words().kinds[write.kind]}, ${kindName(write.type)}, ${write.by}`)));
-  return el("li", {}, toggle, detail);
-}
-
-let pendingShown = -1;
-async function showPending(message = "", given) {
-  const place = document.querySelector(".pending");
+/** What the companion did in the background, and the way to have it tidy now. */
+function showTidy(problem = "") {
+  const place = document.querySelector(".tidying");
   if (!place) return;
-  pendingShown = waitingCount();
   if (!canTalk()) return place.replaceChildren();
-  let list = given;
-  const talk = text().talk, { tidy } = state.agent;
-  try { list ??= await call("POST", "pending"); } catch (error) {
-    if (error.code === "signed_out") return door(explain(error));
-    return place.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error)));
-  }
-  const decide = async (requestIds, approve) => {
-    for (const node of place.querySelectorAll("button")) node.disabled = true;
-    try {
-      const { failed, waiting } = await call("POST", "pending/decide", { requestIds, approve });
-      state.agent.waiting = waiting.length;
-      await showPending(failed.length ? talk.someFailed(failed.length) : approve ? talk.accepted(requestIds.length) : talk.declined, waiting);
-      drawBar();
-      void refresh();
-      if (state.base.startsWith("#/changes")) void showChanges(address().view === "changes" ? address().key : "");
-    } catch (error) {
-      if (error.code === "signed_out") return door(explain(error));
-      await showPending(explain(error));
-    }
-  };
-  const ready = list.filter(({ stale }) => !stale);
-  place.replaceChildren(
-    ...(list.length ? [el("h2", {}, talk.pendingTitle), el("p", { class: "lede" }, talk.pendingHelp),
-      ready.length > 1 ? el("p", {}, button(talk.acceptAll(ready.length), () => decide(ready.map(({ requestId }) => requestId), true), { class: "button primary" })) : null,
-      el("ol", { class: "entries" }, list.map((write) => pendingItem(write, decide)))] : []).filter(Boolean),
-    ...(message ? [el("p", { role: "status", class: "decided" }, message)] : []),
-    el("div", { class: "tidy" }, el("p", {}, state.agent.tidying ? talk.tidying : tidy ? tidy.error ? talk.tidyFailed(moment(tidy.at)) : talk.tidied(moment(tidy.at), plain(tidy.text)) : talk.tidyHelp),
-      state.agent.tidying || state.interview ? null : button(talk.tidyNow, async () => {
-        try { await call("POST", "tidy", { lang: language() }); state.agent.tidying = true; await showPending(); } catch (error) {
-          if (error.code === "signed_out") return door(explain(error));
-          await showPending(explain(error));
-        }
-      })));
+  const talk = text().talk, { tidy, tidying } = state.agent;
+  place.replaceChildren(el("div", { class: "tidy" }, el("p", {}, tidying ? talk.tidying : tidy ? tidy.error ? talk.tidyFailed(moment(tidy.at)) : talk.tidied(moment(tidy.at), plain(tidy.text)) : talk.tidyHelp),
+    tidying || state.interview ? null : button(talk.tidyNow, async () => {
+      try { await call("POST", "tidy", { lang: language() }); state.agent.tidying = true; showTidy(); } catch (error) {
+        if (error.code === "signed_out") return door(explain(error));
+        showTidy(explain(error));
+      }
+    })), ...(problem ? [el("p", { class: "error", role: "alert" }, problem)] : []));
 }
 
 const phase = () => light(Number(state.now.slice(11, 13)));
@@ -195,7 +150,7 @@ const phase = () => light(Number(state.now.slice(11, 13)));
 const meetings = () => [...(state.interview ? [["onboarding", text().talk.onboarding]] : []), ...TALKS.filter((kind) => words().meetings[kind]).map((kind) => [kind, words().meetings[kind][0]])];
 const conversation = createTalk({
   render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: phase() }), phase, meetings, agent: () => state.agent, locale, leave: () => leave("sheet"), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
-  waiting: waitingCount, signedOut: (error) => door(explain(error))
+  signedOut: (error) => door(explain(error))
 });
 
 const connections = createLinks({ vault: () => state.vault, moment, signedOut: (error) => door(explain(error)) });
@@ -279,9 +234,8 @@ function shut(layer) {
 /** Closing a window leads to the address of what is under it. */
 function leave(layer) {
   if (layer === "volume-window") { bookMoves(); location.hash = state.base; if (!["note", "volume"].includes(address().view)) shut(layer); } else {
-    const edited = state.base === "#/character" && unsaved();
+    if (state.base === "#/character") void keep();
     location.hash = "#/";
-    if (edited) speakOnce(words().unsavedLook);
   }
 }
 let quieting;
@@ -407,7 +361,7 @@ function changeItem(change) {
   function fill(full, message) {
     const undo = el("div", { class: "undo" });
     const offer = () => undo.replaceChildren(button(words().undo, () => {
-      undo.replaceChildren(el("p", {}, el("strong", {}, words().confirmUndo), " ", words().confirmHelp), el("div", { class: "row" },
+      undo.replaceChildren(el("p", {}, el("strong", {}, words().confirmUndo), " ", change.kind === "create" ? words().confirmCreate : words().confirmHelp), el("div", { class: "row" },
         button(words().undo, async () => {
           undo.replaceChildren(el("p", { role: "status" }, words().undoing));
           try { fill(await call("POST", "undo", { vault: state.vault, requestId: change.requestId }), words().didUndo); refresh(); } catch (error) {
@@ -419,7 +373,6 @@ function changeItem(change) {
     }));
     if (full.undoable) offer();
     else if (message) undo.replaceChildren(el("p", { role: "status" }, message));
-    else if (full.kind === "create") undo.replaceChildren(el("p", {}, words().noUndoCreate));
     const names = { add: words().added, remove: words().removed };
     detail.replaceChildren(
       full.diff ? el("ol", { class: "diff" }, full.diff.map((line) => el("li", { class: line.kind }, names[line.kind] ? el("span", { class: "visually-hidden" }, `${names[line.kind]}: `) : null, line.text || " "))) : el("p", {}, words().noDiff),
@@ -463,8 +416,8 @@ async function showChanges(path) {
 
 const sheets = {
   changes(key) {
-    openWindow("sheet", "side", words().changes, [el("section", { class: "changes" }, el("div", { class: "pending" }), el("div", { class: "history" }))]);
-    void showPending();
+    openWindow("sheet", "side", words().changes, [el("section", { class: "changes" }, el("div", { class: "history" }), el("div", { class: "tidying" }))]);
+    showTidy();
     void showChanges(key);
   },
   links() {
@@ -499,7 +452,7 @@ const sheets = {
     const place = openWindow("sheet", "studio-window", text().title, []);
     void openStudio(place, {
       catalog: state.catalog, signedOut: (error) => door(explain(error)), close: () => leave("sheet"),
-      saved: (companion) => { state.companion = companion; drawBar(); world?.act("idle"); }
+      shown: (companion) => { state.companion = companion; drawBar(); world?.act("idle"); }, saved: (companion) => { state.companion = companion; drawBar(); }
     });
   },
   talk(kind, which) {
@@ -557,7 +510,7 @@ function draw() {
   world?.close();
   const tool = (name, label) => {
     const link = el("button", { type: "button", class: "button tool", "aria-label": label, title: label, "data-focus": name, onclick: () => { location.hash = `#/${name}`; } }, el("span", {}, icon(name), el("span", { class: "tool-name" }, label)));
-    return el("span", { class: "tool-place", "data-focus": name }, link, name === "changes" || name === "links" ? el("span", { class: "badge", hidden: true }, "!") : null);
+    return el("span", { class: "tool-place", "data-focus": name }, link, name === "links" ? el("span", { class: "badge", hidden: true }, "!") : null);
   };
   world = createWorld({
     catalog: state.catalog, look: () => state.companion?.look, words, areaName, label: words().title, book: (item, size) => spine(item, size), onCompanion: openTalk,
@@ -621,8 +574,7 @@ async function refresh(sure = false) {
     drawWindow();
     drawSign();
     drawBar();
-    conversation.waiting();
-    if (state.base.startsWith("#/changes") && (pendingShown !== waitingCount() || (tidying && !state.agent?.tidying))) void showPending();
+    if (state.base.startsWith("#/changes") && tidying && !state.agent?.tidying) { showTidy(); void showChanges(address().view === "changes" ? address().key : ""); }
     if (JSON.stringify(state.companion) !== look && !world.actor.busy) world.act("idle");
     if (!changed) return;
     // A book that left goes from the shelves at once; one that came waits for the companion to carry it.

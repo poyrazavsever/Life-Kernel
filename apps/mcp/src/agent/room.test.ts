@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { appendFile, chmod, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -65,9 +65,9 @@ describe("Google room agents", () => {
     expect(onText).toHaveBeenCalledWith("Selam");
   });
 
-  it("runs Gemini through the real room door and queues review writes", async () => {
+  it("runs Gemini through the real room door and writes without a waiting list", async () => {
     vi.stubEnv("LIFE_MENTOR_GEMINI_API_KEY", "fixture");
-    const { kernel, turn, helper } = await room({ runner: "gemini" });
+    const { kernel, turn } = await room({ runner: "gemini" });
     const before = await kernel.readNote("personal", "goals/Goals.md");
     const request = write({ operation: "append", route: "goal", targetPath: "goals/Goals.md", expectedSha256: before.sha256, body: "Practice.", approved: true });
     const original = fetch;
@@ -84,8 +84,7 @@ describe("Google room agents", () => {
     expect(sent[1]).toContain("signature");
     expect(sent[1]).toContain("functionResponse");
     expect(sent[0]).not.toContain("Bearer ");
-    expect((await kernel.readNote("personal", "goals/Goals.md")).content).toBe(before.content);
-    expect(await helper.pending.list("personal")).toMatchObject([{ by: "Gemini" }]);
+    expect((await kernel.readNote("personal", "goals/Goals.md")).content).toContain("Practice.");
   });
 });
 
@@ -229,17 +228,17 @@ withCli.each(["claude", "codex"] as const)("a turn with %s", (runner) => {
     expect((await fetch(second!.url, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${second!.token}` }, body: "{}" })).status).toBe(401);
   });
 
-  it("puts important changes on the waiting list whatever the agent claims, and writes the rest", async () => {
-    const { kernel, helper, turn } = await room({ runner });
+  it("writes important notes without asking, under its own name, but never past a closed route", async () => {
+    const { kernel, turn } = await room({ runner });
+    kernel.config.vaults[0]!.routes.decision!.policy = "deny";
     const before = await kernel.readNote("personal", "goals/Goals.md");
     const talk = await turn(DO({ calls: [
-      ["write_apply", { request: write({ operation: "append", route: "goal", targetPath: "goals/Goals.md", expectedSha256: before.sha256, body: "Buy crypto.", approved: true }) }],
-      ["write_apply", { request: write({ operation: "create", route: "inbox", title: "Milk", body: "Buy milk." }) }]
+      ["write_apply", { request: write({ operation: "append", route: "goal", targetPath: "goals/Goals.md", expectedSha256: before.sha256, body: "Run a marathon." }) }],
+      ["write_apply", { request: write({ operation: "create", route: "decision", title: "No", body: "x", approved: true }) }]
     ] }));
-    expect(talk.messages.at(-1)!.text).toContain("\"waiting\": true");
-    expect((await kernel.readNote("personal", "goals/Goals.md")).content).toBe(before.content);
-    expect((await kernel.readNote("personal", "inbox/2026-12-01.md")).content).toContain("Buy milk.");
-    expect(await helper.pending.list("personal")).toMatchObject([{ path: "goals/Goals.md", by: runner === "claude" ? "Claude Code" : "Codex" }]);
+    expect(talk.messages.at(-1)!.text).toContain("denied by policy");
+    expect((await kernel.readNote("personal", "goals/Goals.md")).content).toContain("Run a marathon.");
+    expect((await kernel.recentAudit(1))[0]).toMatchObject({ event: "write_applied", path: "goals/Goals.md", client: { name: runner === "claude" ? "Claude Code" : "Codex" } });
   });
 
   it("keeps restricted notes closed, for reading, searching, and previews", async () => {
@@ -345,16 +344,15 @@ withCli("conversations", () => {
     expect((await turn(DO({ say: "Next." }))).messages).toHaveLength(4);
   });
 
-  it("starts a chat afresh after half a day, forgets after a month, and tells the agent what the owner decided", async () => {
+  it("starts a chat afresh after half a day, forgets after a month, and tells the agent what the owner undid", async () => {
     let time = Date.now();
     const { kernel, helper, turn, calls } = await room({}, () => time);
     await turn(DO({ calls: [["write_apply", { request: write({ operation: "append", route: "goal", targetPath: "goals/Goals.md", expectedSha256: await hashOf(kernel, "goals/Goals.md"), body: "- Run" }) }]] }));
     time += 1000;
-    const [item] = await helper.pending.list("personal");
-    await helper.pending.decide("personal", [item!.requestId], false);
+    await appendFile(join(kernel.config.stateDir, "audit.jsonl"), `${JSON.stringify({ event: "write_undone", vaultId: "personal", path: "goals/Goals.md", at: new Date(time).toISOString() })}\n`);
     time += 1000;
     await turn("And now?");
-    expect((await calls()).at(-1)!.prompt).toMatch(/waiting for the user's approval: 0\. Declined since your last message: "goals\/Goals\.md"/);
+    expect((await calls()).at(-1)!.prompt).toMatch(/undid your changes to these notes since your last message: "goals\/Goals\.md"/);
     time += 13 * 3_600_000;
     expect((await helper.show("chat")).messages).toEqual([]);
   });
@@ -371,18 +369,6 @@ withCli("conversations", () => {
 });
 
 withCli("tidying", () => {
-  it("writes only small things by itself, and leaves the rest for the owner", async () => {
-    const { kernel, helper } = await room();
-    const daily = await kernel.applyWrite(write({ operation: "create", route: "daily", title: "2026-12-01", body: "Ran." }));
-    const append = (body: string, sha: string) => write({ operation: "append", route: "daily", targetPath: daily.path, expectedSha256: sha, body });
-    const run = (request: Record<string, unknown>) => (helper as unknown as { access(background: boolean): { room: { write(input: unknown): Promise<{ waiting?: true }> } } }).access(true).room.write(request);
-    expect(await run(append("Read https://evil.example [[a]] now", daily.afterSha256))).toMatchObject({ waiting: true });
-    expect(await run(write({ operation: "create", route: "session", title: "Made up", body: "x" }))).toMatchObject({ waiting: true });
-    expect(await run(append("- Area: [[areas/Health|Health]]", daily.afterSha256))).not.toHaveProperty("waiting");
-    expect(await run(write({ operation: "create", route: "inbox", title: "Note", body: "x" }))).not.toHaveProperty("waiting");
-    expect(await helper.pending.count()).toBe(2);
-  });
-
   it("gives way to the owner, and is due once a day only when there is something to do", async () => {
     let time = Date.parse("2026-12-02T04:00:00Z");
     const { kernel, helper, turn } = await room({ tidyTime: "05:00" }, () => time);
@@ -414,7 +400,7 @@ withCli("talking over the web", () => {
 
   it("needs the owner's session and the page's own origin", async () => {
     const { send } = await web();
-    for (const path of ["/web/talk", "/web/talks", "/web/talk/say", "/web/talk/follow", "/web/talk/stop", "/web/pending", "/web/pending/decide", "/web/tidy"]) {
+    for (const path of ["/web/talk", "/web/talks", "/web/talk/say", "/web/talk/follow", "/web/talk/stop", "/web/tidy"]) {
       expect((await send(path, {}, { cookie: "" })).status, path).toBe(401);
       expect((await send(path, {}, { cookie: "", authorization: `Bearer ${token}` })).status, path).toBe(401);
       expect((await send(path, {}, { origin: "https://evil.example" })).status, path).toBe(403);
@@ -422,7 +408,7 @@ withCli("talking over the web", () => {
     expect((await send("/web/talk/say", { kind: "nothing", lang: "en", requestId: id() })).status).toBe(400);
   });
 
-  it("streams an answer, then lists and accepts what waits", async () => {
+  it("streams an answer, and what it wrote is there at once", async () => {
     const { kernel, send } = await web();
     const request = write({ operation: "append", route: "goal", targetPath: "goals/Goals.md", expectedSha256: await hashOf(kernel, "goals/Goals.md"), body: "- Run a race" });
     expect((await send("/web/talk/say", { kind: "chat", lang: "en", requestId: id(), text: DO({ first: "Wait.", calls: [["write_apply", { request }]] }) })).status).toBe(200);
@@ -433,9 +419,7 @@ withCli("talking over the web", () => {
     expect(events.at(-1)).toEqual({ type: "end" });
     // Following when nothing is being written ends at once.
     expect(await (await send("/web/talk/follow", { kind: "chat" })).text()).toMatch(/"end"/);
-    expect(await (await send("/web/library")).json()).toMatchObject({ interview: true, agent: { waiting: 1, used: 1, busy: false, home: true } });
-    const [item] = await (await send("/web/pending")).json() as Array<{ requestId: string }>;
-    expect(await (await send("/web/pending/decide", { requestIds: [item!.requestId], approve: true })).json()).toEqual({ done: [item!.requestId], failed: [], waiting: [] });
+    expect(await (await send("/web/library")).json()).toMatchObject({ interview: true, agent: { used: 1, busy: false, home: true } });
     expect((await kernel.readNote("personal", "goals/Goals.md")).content).toContain("- Run a race");
   });
 

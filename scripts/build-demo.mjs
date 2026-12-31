@@ -5,7 +5,7 @@ import { cp, mkdir, mkdtemp, readFile, realpath, rm, utimes, writeFile } from "n
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LifeMentor, loadConfig, OwnerLibrary, PendingWrites } from "@life-mentor/core";
+import { LifeMentor, loadConfig, OwnerLibrary } from "@life-mentor/core";
 import { COMPANION, CONTENT } from "../demo/content.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), ".."), out = join(repo, "demo", "dist");
@@ -19,7 +19,7 @@ async function record(lang) {
   const root = join(work, lang), content = CONTENT[lang]({ day });
   execFileSync(process.execPath, [join(repo, "apps/cli/dist/index.js"), "init", join(root, "personal"), "--lang", lang, "--config", join(root, "life-mentor.config.json")], { cwd: work, stdio: "ignore", env: { ...process.env, INIT_CWD: work, LIFE_MENTOR_CONFIG: join(root, "life-mentor.config.json") } });
   const kernel = new LifeMentor(await loadConfig(join(root, "life-mentor.config.json"))), vault = join(root, "personal"), vaultId = kernel.config.vaults[0].id;
-  const library = new OwnerLibrary(kernel), pending = new PendingWrites(kernel);
+  const library = new OwnerLibrary(kernel);
 
   for (const [index, { path, type, area, at, fields = {}, source = "user statement", body }] of content.notes.entries()) {
     const front = { id: `demo-${index}`, type, status: "active", area, privacy: "personal", ai_access: "context", created: day(at), updated: day(at), source, source_date: day(at), ...fields };
@@ -60,15 +60,9 @@ async function record(lang) {
   for (const change of content.earlier) await write(change);
   const states = [await look()];
   for (const change of content.circle) await write(change);
-  const wish = await request(content.wish);
-  await pending.propose(wish, client);
+  await write(content.wish);
   states.push(await look());
-  const waiting = await pending.list(vaultId);
-  await pending.decide(vaultId, [wish.requestId], true);
-  const accepted = await look();
-  // Declining leaves the library as it was after the circle.
-  states.push(accepted, { ...states[1], notes: Object.fromEntries(Object.keys(accepted.notes).map((path) => [path, states[1].notes[path] ?? states[0].notes[path]])) });
-  return { today: day(0), sunday, companion: { ...COMPANION, purposes: ["career", "learning"] }, states, pending: waiting, talk: content.talk };
+  return { today: day(0), sunday, companion: { ...COMPANION, purposes: ["career", "learning"] }, states, talk: content.talk };
 }
 
 // What a link to the demo shows in a chat or a post. These readers need the picture's full address.

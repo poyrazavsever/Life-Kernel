@@ -41,7 +41,7 @@ export const CONTENT = {
       ],
       wish: { route: "project", path: projects.site, section: "Tasks", body: "- [x] Choose the three projects\n- [x] Write a paragraph for each\n- [x] Sketch the home page\n- [ ] Choose the type\n- [ ] Publish and send the address to two people" },
       talk: {
-        circle: ["Evening, Deniz. One thing was on the plan today: the home page sketch for the portfolio, 19:00 to 20:30.\n\nHow did it go?", "Good to know, thank you. The type is the next open step on that project.\n\nHow was your energy, and is there anything you want to put down before tomorrow?", "Done. **Today is on the shelf**, and tomorrow has one focus: choose the type, 19:00 to 20:00.\n\nTicking off the sketch changes your project note, so it waits for your yes under **Changes**.\n\nSleep well, Deniz."],
+        circle: ["Evening, Deniz. One thing was on the plan today: the home page sketch for the portfolio, 19:00 to 20:30.\n\nHow did it go?", "Good to know, thank you. The type is the next open step on that project.\n\nHow was your energy, and is there anything you want to put down before tomorrow?", "Done. **Today is on the shelf**, and tomorrow has one focus: choose the type, 19:00 to 20:00.\n\nI ticked off the sketch in your project note too. You can see it, and take it back, under **Changes**.\n\nSleep well, Deniz."],
         other: "This is the demo, so I only know a few lines. In your own library I would look through your notes now and tell you which book the answer came from.\n\nTo see a whole conversation, go back to the shelves and click the **Daily circle** sign."
       }
     };
@@ -79,7 +79,7 @@ export const CONTENT = {
       ],
       wish: { route: "project", path: projects.site, section: "Görevler", body: "- [x] Üç projeyi seç\n- [x] Her biri için bir paragraf yaz\n- [x] Ana sayfayı çiz\n- [ ] Yazı tipini seç\n- [ ] Yayınla ve adresi iki kişiye gönder" },
       talk: {
-        circle: ["İyi akşamlar Deniz. Bugünün planında tek şey vardı: portfolyonun ana sayfasını çizmek, 19.00-20.30.\n\nNasıl geçti?", "Anladım, teşekkürler. O projede sıradaki açık adım yazı tipini seçmek.\n\nEnerjin nasıldı, yarına geçmeden bırakmak istediğin bir şey var mı?", "Tamam. **Bugün rafa kondu**, yarının da tek odağı var: yazı tipini seçmek, 19.00-20.00.\n\nÇizimi tamamlandı olarak işaretlemek proje notunu değiştiriyor, o yüzden **Değişiklikler** altında onayını bekliyor.\n\nİyi uykular Deniz."],
+        circle: ["İyi akşamlar Deniz. Bugünün planında tek şey vardı: portfolyonun ana sayfasını çizmek, 19.00-20.30.\n\nNasıl geçti?", "Anladım, teşekkürler. O projede sıradaki açık adım yazı tipini seçmek.\n\nEnerjin nasıldı, yarına geçmeden bırakmak istediğin bir şey var mı?", "Tamam. **Bugün rafa kondu**, yarının da tek odağı var: yazı tipini seçmek, 19.00-20.00.\n\nEskizi proje notunda da tamamlandı olarak işaretledim. **Değişiklikler** altında görebilir, istersen geri alabilirsin.\n\nİyi uykular Deniz."],
         other: "Burası demo, o yüzden yalnızca birkaç cümle biliyorum. Kendi kütüphanende şimdi notlarına bakar, cevabın hangi kitaptan geldiğini de söylerdim.\n\nBaştan sona bir konuşma görmek için raflara dönüp **Günlük değerlendirme** tabelasına tıkla."
       }
     };

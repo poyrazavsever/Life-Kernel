@@ -14,7 +14,7 @@ const narrow = matchMedia("(max-width: 820px)");
 let root = document.createElement("div"), host = {};
 
 const state = {
-  catalog: null, server: null, name: "", look: { ...DEFAULT_LOOK }, settings: {}, purposes: [], tab: "look", category: "hair", move: "idle", dirty: false, saving: false, status: "", failed: false, requestId: null
+  catalog: null, server: null, name: "", look: { ...DEFAULT_LOOK }, settings: {}, purposes: [], tab: "look", category: "hair", move: "idle", dirty: false, saving: false, status: "", failed: false
 };
 // ---- the moving companion ----
 
@@ -63,10 +63,15 @@ function stage() {
 
 // ---- changing things ----
 
+/** Every choice is kept by itself, a moment after the last one. */
+const SETTLE = 700;
+let settling;
 function changed(render = true) {
   state.dirty = true;
   state.status = "";
-  state.requestId = null;
+  clearTimeout(settling);
+  settling = setTimeout(save, SETTLE);
+  host.shown?.({ name: state.name.trim(), look: state.look });
   if (render) draw(); else drawFoot();
 }
 const setLook = (key, value) => { state.look = { ...state.look, [key]: value }; changed(); };
@@ -83,29 +88,40 @@ function shuffle() {
   changed();
 }
 
+const wanted = () => ({ name: state.name.trim(), settings: { ...state.settings }, look: state.look, purposes: state.purposes });
+const put = (body) => call("PUT", "companion", { requestId: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join(""), companionSha256: state.server.companionSha256, methodSha256: state.server.methodSha256, ...body });
 async function save() {
+  clearTimeout(settling);
+  // What changes while this is under way is saved right after it.
+  if (state.saving || !state.dirty) return;
   state.saving = true;
-  state.requestId ??= crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  state.dirty = false;
   drawFoot();
+  const body = wanted();
   try {
-    adopt(await call("PUT", "companion", {
-      requestId: state.requestId, companionSha256: state.server.companionSha256, methodSha256: state.server.methodSha256,
-      name: state.name.trim(), settings: state.settings, look: state.look, purposes: state.purposes
-    }));
+    try { state.server = await put(body); } catch (error) {
+      if (error.code !== "changed") throw error;
+      // The note was written meanwhile, for example by the companion. What you chose here still counts.
+      state.server = await call("GET", "companion");
+      state.server = await put(body);
+    }
     state.status = text().saved;
     state.failed = false;
     host.saved({ name: state.server.name, look: state.server.look });
   } catch (error) {
-    if (error.code === "signed_out") { state.saving = false; return host.signedOut(error); }
+    state.saving = false;
+    state.dirty = true;
+    if (error.code === "signed_out") return host.signedOut(error);
     state.status = explain(error);
     state.failed = true;
+    return drawFoot();
   }
   state.saving = false;
-  drawFoot();
+  if (state.dirty) void save(); else drawFoot();
 }
 
 function adopt(server) {
-  Object.assign(state, { server, name: server.name, settings: { ...server.settings }, look: normalizeLook(state.catalog, server.look), purposes: [...server.purposes], dirty: false, requestId: null });
+  Object.assign(state, { server, name: server.name, settings: { ...server.settings }, look: normalizeLook(state.catalog, server.look), purposes: [...server.purposes], dirty: false });
 }
 
 // ---- screens ----
@@ -187,17 +203,15 @@ function purposePanel() {
 function drawFoot() {
   const foot = root.querySelector(".foot");
   if (!foot) return;
-  const status = state.saving ? text().saving : state.status || (state.dirty ? text().unsaved : "");
-  const failed = Boolean(state.status) && state.failed, waiting = !state.saving && (failed || (!state.status && state.dirty));
+  const failed = Boolean(state.status) && state.failed && !state.saving;
+  const status = failed || (!state.dirty && !state.saving) ? state.status : text().saving;
   foot.replaceChildren(
-    el("div", { class: `status${waiting ? " waiting" : ""}`, role: "status" }, waiting ? icon("alert") : null, el("span", {}, status)),
+    el("div", { class: `status${failed ? " waiting" : ""}`, role: "status" }, failed ? icon("alert") : null, el("span", {}, status)),
     ...(state.tab === "look" ? [
       iconButton("back", text().reset, () => { state.look = { ...DEFAULT_LOOK }; changed(); }, "reset"),
       iconButton("surprise", text().shuffle, shuffle, "shuffle")
     ] : []),
-    // Once saved, the way on is back to the library, so the button leads there.
-    state.status && !state.failed && !state.dirty && !state.saving ? button(text().goOn, () => host.close(), { class: "button primary", "data-focus": "save" })
-      : button(text().save, save, { class: "button primary", "data-focus": "save", disabled: state.saving || !state.dirty }));
+    failed ? button(text().retry, save, { class: "button primary" }) : button(text().goOn, () => host.close(), { class: "button", "data-focus": "go-on" }));
 }
 
 function draw() {
@@ -217,16 +231,17 @@ function draw() {
 
 addEventListener("beforeunload", (event) => { if (state.dirty) event.preventDefault(); });
 
-/** Whether something was changed and not saved. It is kept until the page is closed. */
-export const unsaved = () => state.dirty;
+/** Save at once what the last moment changed; called when the window closes. */
+export const keep = () => save();
 
 /**
- * Show the studio in `place`. `saved` hears the new name and look, `signedOut` that the session ended, and `close`
+ * Show the studio in `place`. `shown` hears the new name and look at once and `saved`
+ * once they are kept, `signedOut` that the session ended, and `close`
  * leads back to the library. What was being edited before is still there.
  */
-export async function openStudio(place, { catalog, saved, signedOut, close }) {
+export async function openStudio(place, { catalog, shown, saved, signedOut, close }) {
   root = place;
-  host = { saved, signedOut, close };
+  host = { shown, saved, signedOut, close };
   state.catalog = catalog;
   state.move = "idle";
   if (!state.dirty) {

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The companion writes without asking.** In the library it no longer needs a yes for goals, decisions, or your profile. **Changes** shows everything it wrote and can undo it, now including new books. What was waiting in an older version is written at the first start.
+- The companion's look, name, personality, and purposes are saved by themselves as you choose them.
+- The speech cloud leaves the screen together with the companion, the meeting sign is larger, and the shirt and tie are redrawn.
+
 - **A full page for conversations**: *Let's meet* and every conversation now fill the screen, with meetings and earlier conversations at the side, which can be opened and continued for 30 days.
 - **Send files**: add, paste, or drop pictures, PDFs, and text files in a conversation, with Claude Code, Codex, Gemini, or Antigravity. They stay with the conversation and out of the vault.
 - **Search the web**: the companion can search the web through your provider and names its sources. The globe under the text field turns it off, and `"web": false` under `agent` closes it for good. Background runs never search. See the [security model](docs/security-model.md).

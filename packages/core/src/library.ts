@@ -190,7 +190,7 @@ export class OwnerLibrary {
         requestId, path, title: book?.title ?? path.split("/").pop()!.replace(/\.md$/, ""), ...(book?.locked ? { locked: book.locked } : {}),
         kind: isUndo ? "undo" : text(event.operation) as Change["kind"], at: text(isUndo ? event.at : event.appliedAt), by: isUndo ? "" : writer(event),
         ...(text(event.source) ? { source: text(event.source) } : {}), ...(wasUndone ? { undone: true as const } : {}),
-        undoable: history && vault.mode === "read-write" && !isUndo && !wasUndone && !unrecorded.has(event.requestId) && event.operation !== "create" && current.get(path) === event.afterSha256
+        undoable: history && vault.mode === "read-write" && !isUndo && !wasUndone && !unrecorded.has(event.requestId) && current.get(path) === event.afterSha256
       };
     });
     return { history, changes, ...(wanted.length > PAGE ? { next: page.at(-1)!.at } : {}) };

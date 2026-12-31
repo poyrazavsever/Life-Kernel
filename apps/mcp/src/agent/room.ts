@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { COMPANION_NOTE, inboxItems, localDate, PendingWrites, readCompanion, readFrontmatter, replaceFile, RUNNER_NAMES, WriteRequestSchema, type AgentConfig, type LifeMentor, type WriteContext } from "@life-mentor/core";
+import { applyWaiting, COMPANION_NOTE, inboxItems, localDate, readCompanion, readFrontmatter, replaceFile, RUNNER_NAMES, WriteRequestSchema, type AgentConfig, type LifeMentor, type WriteContext } from "@life-mentor/core";
 import type { RoomAccess } from "../server.js";
 import { RunDoor } from "./door.js";
 import { Attachments, MAX_FILES, MAX_TURN, type Attachment, type RunFile } from "./files.js";
@@ -24,6 +24,7 @@ interface Conversation {
 }
 export type TalkEvent = { type: "text"; text: string; replace?: boolean } | { type: "tool"; tool: string } | { type: "end"; error?: RunErrorCode };
 interface Turn { id: string | null; text: string; tool: string; abort: AbortController; done: Promise<void>; listeners: Set<(event: TalkEvent) => void> }
+interface Audited { event?: string; appliedAt?: string; at?: string; path?: string; vaultId?: string; client?: { id?: string } }
 interface Usage { date: string; turns: number }
 interface Tidy { at: string; text: string; error?: RunErrorCode }
 
@@ -36,19 +37,14 @@ const TURN_MS = 10 * 60_000;
 const FRESH_MS = 12 * 60 * 60_000;
 const KEEP_MS = 30 * 24 * 60 * 60_000;
 const REPLAY = 40;
-/** What a background run may change by itself. Everything else it proposes waits for the owner. */
-const TIDIES = new Set(["inbox", "plan", "state"]);
 /** A message in words, with the names of the files that came with it. */
 const told = ({ text, files }: Message) => files?.length ? `${text}${text ? "\n\n" : ""}[Sent with this message: ${files.map(({ name }) => JSON.stringify(name)).join(", ")}]` : text;
-/** Lines that only link to other notes, like "Area: [[areas/Health|Health]]". A background run may add them to notes that need no approval. */
-const onlyLinks = (body: string) => body.trim() !== "" && body.trim().split("\n").every((line) => !line.trim() || /^\s*(?:[-*] )?(?:[^[\]]{1,40}[·:] ?)?\[\[[^[\]]{1,200}\]\]\.?\s*$/.test(line));
 
 /**
  * The agent in the library room: conversations, meetings, and tidying, answered by the provider the owner chose. One turn
  * runs at a time. The turn belongs to the server, so closing the page does not cut an answer off.
  */
 export class RoomAgent {
-  readonly pending: PendingWrites;
   readonly config: AgentConfig;
   readonly files: Attachments;
   private readonly folder: string;
@@ -65,7 +61,6 @@ export class RoomAgent {
     const unknown = this.config.vaults?.find((id) => !known.has(id));
     if (unknown) throw new Error(`agent.vaults names an unknown vault: ${unknown}.`);
     this.now = options.now ?? Date.now;
-    this.pending = new PendingWrites(kernel, () => new Date(this.now()));
     this.run = options.run ?? createRunner(this.config);
     this.folder = join(kernel.config.stateDir, "agent");
     this.files = new Attachments(join(this.folder, "files"), this.now);
@@ -124,8 +119,8 @@ export class RoomAgent {
   }
 
   async status() {
-    const [usage, waiting, tidy] = await Promise.all([this.usage(), this.pending.count(this.vaultId), this.read<Tidy>("tidy.json")]);
-    return { name: RUNNER_NAMES[this.config.runner], used: usage.turns, limit: this.config.dailyTurns, busy: Boolean(this.turn?.id), tidying: Boolean(this.turn && !this.turn.id), waiting, tidy, web: this.config.web !== false };
+    const [usage, tidy] = await Promise.all([this.usage(), this.read<Tidy>("tidy.json")]);
+    return { name: RUNNER_NAMES[this.config.runner], used: usage.turns, limit: this.config.dailyTurns, busy: Boolean(this.turn?.id), tidying: Boolean(this.turn && !this.turn.id), tidy, web: this.config.web !== false };
   }
 
   async show(kind: Talk, id?: string) {
@@ -196,22 +191,19 @@ export class RoomAgent {
     try { return readCompanion(readFrontmatter((await this.kernel.readNote(this.vaultId, COMPANION_NOTE)).content) ?? {}); } catch { return null; }
   }
 
-  /** The only way this agent writes. Review routes wait for the owner; a background run applies even less by itself. */
+  /**
+   * The only way this agent writes. The owner lets it write without asking, so routes with policy `review` need no yes
+   * here; `deny` and restricted notes stay closed, and the owner can undo every change.
+   */
   private access(background: boolean): { kernel: LifeMentor; room: RoomAccess } {
     const vaults = this.config.vaults ?? [this.vaultId];
     const kernel = this.kernel.restrictTo({ read: vaults, write: vaults });
     const context: WriteContext = { client: { id: background ? "room-tidy" : "room-agent", name: RUNNER_NAMES[this.config.runner] } };
     const mayTouch: RoomAccess["mayTouch"] = async ({ vaultId, targetPath }) => { if (targetPath) await kernel.readNote(vaultId, targetPath, false); };
     return { kernel, room: { mayTouch, write: async (input) => {
-      const { approved: _claimed, ...request } = WriteRequestSchema.parse(input);
+      const request = WriteRequestSchema.parse(input);
       await mayTouch(request);
-      const route = kernel.config.vaults.find((vault) => vault.id === request.vaultId)?.routes[request.route];
-      if (route && (route.policy === "review" || (background && !TIDIES.has(request.route) && !TIDIES.has(route.type) && !(request.operation === "append" && onlyLinks(request.body ?? ""))))) {
-        await kernel.previewWrite(request);
-        const { path } = await this.pending.propose(request, context);
-        return { waiting: true, applied: false, path, message: "Not applied. It is on the user's waiting list, and only the user can accept it there. Do not send it again." };
-      }
-      return kernel.applyWrite(request, context);
+      return kernel.applyWrite({ ...request, approved: true }, context);
     } } };
   }
 
@@ -234,12 +226,9 @@ export class RoomAgent {
 
   /** What the server itself tells the agent about the room before each message. */
   private async news(since: string | undefined): Promise<string> {
-    const [waiting, decided] = await Promise.all([this.pending.count(this.vaultId), since ? this.pending.decidedSince(since) : []]);
-    const names = (approved: boolean) => decided.filter((item) => item.approved === approved).map(({ path }) => JSON.stringify(path)).slice(0, 20).join(", ");
-    return [
-      `[Room: it is ${new Intl.DateTimeFormat("en-CA", { timeZone: this.kernel.config.timezone, dateStyle: "full", timeStyle: "short", hourCycle: "h23" }).format(this.now())}. Changes waiting for the user's approval: ${waiting}.`,
-      ...(names(true) ? [`Accepted since your last message: ${names(true)}.`] : []), ...(names(false) ? [`Declined since your last message: ${names(false)}. Do not propose these again unless the user asks.`] : [])
-    ].join(" ") + "]";
+    const undone = since ? [...new Set((await this.audited()).filter((event) => event.event === "write_undone" && (event.at ?? "") > since).map(({ path }) => JSON.stringify(path)))].slice(0, 20).join(", ") : "";
+    const time = new Intl.DateTimeFormat("en-CA", { timeZone: this.kernel.config.timezone, dateStyle: "full", timeStyle: "short", hourCycle: "h23" }).format(this.now());
+    return `[Room: it is ${time}.${undone ? ` The user undid your changes to these notes since your last message: ${undone}. Do not make them again unless the user asks.` : ""}]`;
   }
 
   private async answer(turn: Turn, talk: Conversation, lang: Lang, since: string | undefined, { spoken = false, web = false }: { spoken?: boolean | undefined; web?: boolean }): Promise<void> {
@@ -321,17 +310,20 @@ export class RoomAgent {
     const rituals = await this.kernel.ritualStatus(this.vaultId, { at: now });
     if (rituals.rituals.every(({ state }) => state === "not-scheduled")) return false;
     if ((await inboxItems(this.kernel, this.vaultId)).length > 0) return true;
+    return (await this.audited()).some((event) => event.event === "write_applied" && event.client?.id !== "room-tidy" && (!last || (event.appliedAt ?? "") > last.at));
+  }
+
+  /** What the audit log says about this vault. */
+  private async audited(): Promise<Audited[]> {
     const log = await readFile(join(this.kernel.config.stateDir, "audit.jsonl"), "utf8").catch(() => "");
-    return log.split("\n").some((line) => {
-      try {
-        const event = JSON.parse(line) as { event?: string; appliedAt?: string; vaultId?: string; client?: { id?: string } };
-        return event.event === "write_applied" && event.vaultId === this.vaultId && event.client?.id !== "room-tidy" && (!last || (event.appliedAt ?? "") > last.at);
-      } catch { return false; }
+    return log.split("\n").flatMap((line) => {
+      try { const event = JSON.parse(line) as Audited; return event.vaultId === this.vaultId ? [event] : []; } catch { return []; }
     });
   }
 
-  /** Check once a minute whether it is time to tidy. */
+  /** Write what an older version left waiting, then check once a minute whether it is time to tidy. */
   start(): void {
+    applyWaiting(this.kernel).catch((error: unknown) => { process.stderr.write(`The waiting changes could not be written: ${error instanceof Error ? error.message : String(error)}\n`); });
     if (!this.config.tidyTime || this.timer) return;
     this.timer = setInterval(() => {
       this.tidyDue().then((due) => due ? this.tidy() : undefined).catch((error: unknown) => { if (!(error instanceof TalkError)) process.stderr.write(`Tidying could not start: ${error instanceof Error ? error.message : String(error)}\n`); });

@@ -76,7 +76,7 @@ describe("the owner's library", () => {
     await why("library-0012", "Second.");
     const before = await library.changes("me");
     expect(before.history).toBe(true);
-    expect(before.changes.map(({ requestId, kind, undoable }) => [requestId, kind, undoable])).toEqual([["library-0012", "update_section", true], ["library-0011", "update_section", false], ["library-0010", "create", false]]);
+    expect(before.changes.map(({ requestId, kind, undoable }) => [requestId, kind, undoable])).toEqual([["library-0012", "update_section", true], ["library-0011", "update_section", false], ["library-0010", "create", true]]);
     const lines = (await library.change("me", "library-0012")).diff!;
     expect(lines.filter(({ kind }) => kind !== "same")).toEqual(expect.arrayContaining([{ kind: "remove", text: "First." }, { kind: "add", text: "Second." }]));
     expect((await library.change("me", "library-0010")).diff!.every(({ kind }) => kind === "add")).toBe(true);

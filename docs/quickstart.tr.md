@@ -29,7 +29,7 @@ Windows'ta, PowerShell içinde:
 irm https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.ps1 | iex
 ```
 
-Birkaç soru sorar; emin olmadığında Enter'a bas. Ev klasöründeki `life-mentor` klasörüne kurar ve sunucuyu başlatır. Sunucu, sen oturum açınca (Linux'ta makine açılınca) ve çökerse kendiliğinden yeniden başlar. Sonunda bir adres ve bir parola gösterir. Adresi aç, yoldaşını giydir, **Kaydet**'e, sonra **Kütüphaneye geç**'e bas. Kurulumu yeniden çalıştırmanın zararı olmaz.
+Birkaç soru sorar; emin olmadığında Enter'a bas. Ev klasöründeki `life-mentor` klasörüne kurar ve sunucuyu başlatır. Sunucu, sen oturum açınca (Linux'ta makine açılınca) ve çökerse kendiliğinden yeniden başlar. Sonunda bir adres ve bir parola gösterir. Adresi aç, yoldaşını giydir (seçimlerin kendiliğinden kaydedilir), sonra **Kütüphaneye geç**'e bas. Kurulumu yeniden çalıştırmanın zararı olmaz.
 
 Sonrası için üç komut. Windows'ta `life-mentor` yerine, `life-mentor` klasöründe `npm run cli --` yaz.
 
@@ -158,7 +158,7 @@ Yoldaşın seninle kütüphanede konuşabilir: tanışma, günlük ve haftalık 
    Yeni bir vault için tek adımda: `npm run cli -- init ./vaults/personal --lang tr --agent claude`.
 3. `/room` sayfasını aç ve **Tanışalım**'a bas. İstediğin yerde durup başka bir gün, başka bir cihazda devam edebilirsin.
 
-Yoldaşının kendi başına yapabilecekleri sınırlıdır. Hedefler, profilin, kararlar, projeler ve diğer önemli notlar sen onaylayana kadar **Değişiklikler** altında bekler. Kabuğa ya da bilgisayardaki dosyalara erişemez, kısıtlı notları açamaz.
+Yoldaşın konuştuklarınızı sormadan yazar. Yazdığı her şey **Değişiklikler** altında görünür ve yeni kitaplar dahil geri alınabilir. Kabuğa ya da bilgisayardaki dosyalara erişemez, kısıtlı notları açamaz.
 
 Ayarlar config içinde `agent` altındadır: `dailyTurns` (günlük cevap sayısı, varsayılan 80), `tidyTime` (gelen kutusunu ayırıp bağlantıları onardığı saat, varsayılan `05:00`; kapatmak için satırı sil), `model`, `command` (bulunamazsa programın yolu; Windows'ta npm'in kurduğu `.cmd` değil, `.exe` olmalı), `web` ve `vaults`. Abonelik yerine API anahtarıyla ödemek için `LIFE_MENTOR_AGENT_API_KEY` tanımla. Docker imajında iki program da yoktur; istediğini kendin kurarsın, bkz. [kendi sunucunda çalıştırma](self-hosting.tr.md#kapsayıcıda-agent).
 
@@ -200,7 +200,7 @@ AI, tanışma yöntemini açar ve seninle görüşür. On beş ila otuz dakika s
 - Bilmediğin ya da söylemek istemediğin şey boş kalır. Tarih ya da sayı uydurmaz.
 - Sonunda bütün haritayı bir kez gösterir, bir onay ister ve sonra hepsini yazar.
 
-Kütüphanede hedeflerin, profilin ve düzenin hakkında yazdıkları seni bekler: **Değişiklikler**'i aç ve **Hepsini onayla**'ya bas. İlk günlük değerlendirmenin tabelası ondan sonra görünür.
+Kütüphanede ise onay beklemez: konuştukça kitaplar raflara gelir. Yanlış yazılan bir şeyi **Değişiklikler** altından geri al.
 
 ## Sonraki her gün
 

@@ -80,19 +80,13 @@ export function createTalk(room) {
       empty ? el("div", { class: "start" }, el("h2", {}, chat ? words().greet[room.phase()] : title()), speak(help, 500), chat ? ideas() : button(kind === "onboarding" ? words().meet : words().begin, () => say({ web: composer.web() }), { class: "button primary" })) : null,
       problem || failed ? el("p", { class: "error", role: "alert" }, problem || (text().errors[failed] ?? text().errors.agent_failed)) : null,
       !busy && !empty && (talk.unanswered || failed) ? button(words().again, () => say({ web: composer.web() })) : null,
-      el("div", { class: "waiting-place" }),
       el("p", { class: "visually-hidden", role: "status" }, busy ? words().thinking : "")
     ].filter(Boolean));
     composer.node.hidden = !chat && empty;
     composer.busy(busy);
-    waiting();
     if (busy) paint();
   }
 
-  function waiting() {
-    const strip = body?.querySelector(".waiting-place"), count = room.waiting();
-    strip?.replaceChildren(...(count > 0 ? [el("p", { class: "waiting-strip" }, el("span", {}, words().waiting(count)), " ", el("a", { href: "#/changes" }, words().look))] : []));
-  }
   /** Bring the list at the side up to date. It is a help, so the page goes on without it. */
   async function relist() {
     const here = page;
@@ -236,8 +230,7 @@ export function createTalk(room) {
       if (talk.messages.length) toEnd();
       if (answer) void follow(); else if (real()) composer.focus();
     },
-    close() { if (place) leave(); company = undefined; composer = undefined; page = undefined; body = undefined; place = undefined; kind = ""; talk = null; answer = null; },
-    waiting
+    close() { if (place) leave(); company = undefined; composer = undefined; page = undefined; body = undefined; place = undefined; kind = ""; talk = null; answer = null; }
   };
 }
 /** The next chat that opens is a new one: "New conversation" was pressed in a meeting. */

@@ -55,17 +55,29 @@ describe("git history", () => {
     expect((await kernel.recentAudit(1))[0]).toMatchObject({ event: "write_undone", requestId: "history-0002" });
   });
 
-  it("refuses to undo over later edits, a create, an unknown request, or a vault without history", async () => {
+  it("refuses to undo over later edits, an unknown request, or a vault without history", async () => {
     const { kernel } = await setup();
     await update(kernel, "history-0003", "First.");
     await update(kernel, "history-0004", "Second.");
     await expect(kernel.undo("history-0003", { apply: true })).rejects.toThrow(/changed after history-0003/);
-    await kernel.applyWrite({ requestId: "history-0005", vaultId: "work", operation: "create", route: "project", title: "New", body: "x", source: "agent", sourceDate: "2026-10-01" });
-    await expect(kernel.undo("history-0005")).rejects.toThrow(/would delete a note/);
     await expect(kernel.undo("history-9999")).rejects.toThrow(/No applied write/);
     const plain = await setup(false);
     await update(plain.kernel, "history-0006", "x");
     await expect(plain.kernel.undo("history-0006")).rejects.toThrow(/does not keep history/);
+  });
+
+  it("takes a created note away again, but only while nobody has changed it, and keeps its text in the history", async () => {
+    const { vault, kernel } = await setup();
+    const create = (requestId: string, title: string) => kernel.applyWrite({ requestId, vaultId: "work", operation: "create", route: "project", title, body: "Once here.", source: "agent", sourceDate: "2026-10-01" });
+    const { path } = await create("history-0005", "New");
+    await kernel.undo("history-0005");
+    await readFile(join(vault, path), "utf8");
+    await expect(kernel.undo("history-0005", { apply: true })).resolves.toMatchObject({ applied: true, history: { committed: true } });
+    await expect(readFile(join(vault, path), "utf8")).rejects.toThrow(/ENOENT/);
+    expect(await git(vault, ["show", `HEAD^:${path}`])).toContain("Once here.");
+    const kept = await create("history-0007", "Kept");
+    await writeFile(join(vault, kept.path), "changed");
+    await expect(kernel.undo("history-0007", { apply: true })).rejects.toThrow(/changed after/);
   });
 
   it("still writes when the vault is not a repository, and reports the failed commit", async () => {

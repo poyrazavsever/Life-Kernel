@@ -115,7 +115,6 @@ const TalkSchema = z.object(talk);
 const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional(), spoken: z.boolean().optional(), web: z.boolean().optional(), files: z.array(z.uuid()).max(MAX_FILES).optional() });
 const ChooseSchema = z.strictObject({ runner: z.enum(RUNNERS) });
 const TidySchema = z.object({ lang: z.enum(["en", "tr"]) });
-const DecideSchema = z.object({ requestIds: z.array(requestId).min(1).max(200), approve: z.boolean() });
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const parsed = schema.safeParse(input ?? {});
@@ -374,12 +373,6 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
       // The snapshot already holds the text that arrived while it was being made.
       if (!talk.answering || waiting.some(({ type }) => type === "end")) { send(waiting.find(({ type }) => type === "end") ?? { type: "end" }); end(); }
     } catch (error) { clearInterval(beat); leave?.(); throw error; }
-  }));
-  api.post("/pending", signedIn, handle(() => present().pending.list(present().vaultId)));
-  api.post("/pending/decide", signedIn, handle(async (req) => {
-    const { requestIds, approve } = parse(DecideSchema, req.body);
-    const { done, failed } = await present().pending.decide(present().vaultId, requestIds, approve);
-    return { done, failed, waiting: await present().pending.list(present().vaultId) };
   }));
   api.post("/tidy", signedIn, handle(async (req) => { await present().tidy(parse(TidySchema, req.body).lang); return { ok: true }; }));
   api.use((_req, res) => res.status(404).json({ error: "not_found", message: "Not found." }));
