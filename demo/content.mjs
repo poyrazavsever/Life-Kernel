@@ -3,7 +3,7 @@
 
 
 export const COMPANION = {
-  name: "Mavi", settings: { warmth: 4, directness: 3, humor: 3, talkativeness: 2, accountability: 3, outlook: 3 },
+  name: "Mavi", settings: { warmth: 4, directness: 3, humor: 3, talkativeness: 2, accountability: 3, outlook: 3, curiosity: 4, initiative: 3, structure: 3, pace: 3 },
   look: { skin: "tan", hair: "bob", hair_color: "chestnut", headwear: "beanie", headwear_color: "blue", face: "round-glasses", top: "hoodie", top_color: "green", bottom: "trousers", bottom_color: "ink", accessory: "scarf", accessory_color: "yellow" }
 };
 

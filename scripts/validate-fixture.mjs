@@ -94,7 +94,7 @@ try {
   if (broken.length) throw new Error(`broken wikilinks: ${broken.join("; ")}`);
 
   // Every purpose in both languages gives a valid vault with working links.
-  for (const lang of ["en", "tr"]) for (const purpose of ["life", "goals", "career", "learning"]) {
+  for (const lang of ["en", "tr"]) for (const purpose of ["life", "goals", "career", "learning", "creating"]) {
     const name = `${lang}-${purpose}`;
     const made = runIn(name, "init", `${name}/vault`, "--lang", lang, "--purpose", purpose);
     const check = runIn(name, "validate");

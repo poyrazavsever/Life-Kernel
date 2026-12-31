@@ -9,13 +9,17 @@ export const STRINGS = {
     sliders: {
       warmth: ["Warmth", "Calm, a little distant", "Like a close friend"], directness: ["Directness", "Gentle questions", "Plain speech"],
       humor: ["Humor", "Serious", "Light jokes"], talkativeness: ["Talkativeness", "A sentence or two", "Explains at length"],
-      accountability: ["Follow-up", "Leaves it to you", "Asks about promises"], outlook: ["Outlook", "Practical", "Reflective"]
+      accountability: ["Follow-up", "Leaves it to you", "Asks about promises"], outlook: ["Outlook", "Practical", "Reflective"],
+      curiosity: ["Curiosity", "Asks what is needed", "Keeps asking"], initiative: ["Initiative", "Waits to be asked", "Brings things up"],
+      structure: ["Structure", "Free conversation", "Clear steps"], pace: ["Pace", "Slow and patient", "Fast and demanding"]
     },
     personalityHelp: "Your companion speaks this way when you plan, close the day, or review the week. It stays out of coding and other work.",
     purposeHelp: "Choose one or more. This decides the first questions, the first shelves, and what your meetings cover.",
     purposes: {
       life: ["Organize my life", "Routines, responsibilities, and a week that holds together"], goals: ["Keep my goals moving", "A few goals that matter, and someone who remembers them"],
-      career: ["Projects and career", "Finish what you start and see the proof"], learning: ["Learning and school", "Courses, exams, and books, at a pace that works"]
+      career: ["Projects and career", "Finish what you start and see the proof"], learning: ["Learning and school", "Courses, exams, and books, at a pace that works"],
+      health: ["Health and energy", "Sleep, movement, rest, and what changes them"], money: ["Money in order", "Regular payments, saving, and fewer surprises"],
+      habits: ["Habits and focus", "One habit at a time, and the moment where it breaks"], creating: ["Making things", "Videos, writing, or a product, from idea to public"]
     },
     saving: "Saving", saved: "Saved", retry: "Try again",
     colors: { red: "Coral", orange: "Orange", yellow: "Yellow", green: "Green", blue: "Blue", purple: "Purple", pink: "Pink", brown: "Brown", cream: "Cream", grey: "Grey", ink: "Ink", chestnut: "Chestnut", blonde: "Blonde", ginger: "Ginger", silver: "Silver", light: "Light", fair: "Fair", tan: "Tan", deep: "Deep" },
@@ -69,7 +73,7 @@ export const STRINGS = {
     },
     talk: {
       open: "Let's talk", chat: "Talk", chatHelp: "Ask about your notes, think out loud, or say what happened. Your companion reads the library and writes down what is worth keeping.",
-      onboarding: "Getting to know you", onboardingHelp: "I will ask about your days, goals, and projects, a few questions at a time. It takes 15 to 30 minutes. You can stop whenever you like and carry on another day.", onboardingPhrase: "Open my Life Mentor library and get to know me. Set up my vault with me.", chatPhrase: "Open my Life Mentor library and let's talk.",
+      onboarding: "Getting to know you", onboardingHelp: "I will ask about your days, goals, and projects, a few questions at a time, and follow up on what matters. It takes 40 to 60 minutes. You can stop whenever you like and carry on another day.", onboardingPhrase: "Open my Life Mentor library and get to know me. Set up my vault with me.", chatPhrase: "Open my Life Mentor library and let's talk.",
       voice: {
         talk: "Speak instead of typing", off: "Stop listening", begin: "Start talking", notNow: "Not now",
         listening: "I'm listening and writing it down. Send it when you are ready",
@@ -115,13 +119,17 @@ export const STRINGS = {
     sliders: {
       warmth: ["Samimiyet", "Sakin, biraz mesafeli", "Yakın arkadaş gibi"], directness: ["Doğrudanlık", "Yumuşak sorular", "Açık sözlü"],
       humor: ["Mizah", "Ciddi", "Hafif şakalar"], talkativeness: ["Konuşkanlık", "Bir iki cümle", "Uzun uzun anlatır"],
-      accountability: ["Hesap sorma", "Takibi sana bırakır", "Verdiğin sözü sorar"], outlook: ["Bakış açısı", "Pratik", "Düşünsel"]
+      accountability: ["Hesap sorma", "Takibi sana bırakır", "Verdiğin sözü sorar"], outlook: ["Bakış açısı", "Pratik", "Düşünsel"],
+      curiosity: ["Merak", "Gerekeni sorar", "Sormaya devam eder"], initiative: ["Girişkenlik", "Sorulmasını bekler", "Kendisi gündeme getirir"],
+      structure: ["Düzen", "Serbest sohbet", "Net adımlar"], pace: ["Tempo", "Yavaş ve sabırlı", "Hızlı ve zorlayıcı"]
     },
     personalityHelp: "Yoldaşın plan yaparken, günü kapatırken ve haftayı değerlendirirken böyle konuşur. Kod yazarken ve diğer işlerde araya girmez.",
     purposeHelp: "Bir veya birkaçını seç. İlk soruları, ilk rafları ve toplantılarda konuşulanları bu belirler.",
     purposes: {
       life: ["Hayatımı düzenle", "Rutinler, sorumluluklar ve dağılmayan bir hafta"], goals: ["Hedeflerimi canlı tut", "Önemli birkaç hedef ve onları unutmayan biri"],
-      career: ["Projeler ve kariyer", "Başladığını bitir, kanıtını gör"], learning: ["Öğrenme ve okul", "Dersler, sınavlar ve kitaplar, sana uyan hızda"]
+      career: ["Projeler ve kariyer", "Başladığını bitir, kanıtını gör"], learning: ["Öğrenme ve okul", "Dersler, sınavlar ve kitaplar, sana uyan hızda"],
+      health: ["Sağlık ve enerji", "Uyku, hareket, dinlenme ve bunları neyin değiştirdiği"], money: ["Para düzeni", "Düzenli ödemeler, birikim ve daha az sürpriz"],
+      habits: ["Alışkanlık ve odak", "Her seferinde tek alışkanlık ve bozulduğu an"], creating: ["Üretmek", "Fikirden yayına: video, yazı ya da ürün"]
     },
     saving: "Kaydediliyor", saved: "Kaydedildi", retry: "Yeniden dene",
     colors: { red: "Mercan", orange: "Turuncu", yellow: "Sarı", green: "Yeşil", blue: "Mavi", purple: "Mor", pink: "Pembe", brown: "Kahverengi", cream: "Krem", grey: "Gri", ink: "Lacivert", chestnut: "Kestane", blonde: "Sarışın", ginger: "Kızıl", silver: "Gümüş", light: "Açık", fair: "Çok açık", tan: "Buğday", deep: "Koyu" },
@@ -175,7 +183,7 @@ export const STRINGS = {
     },
     talk: {
       open: "Konuşalım", chat: "Sohbet", chatHelp: "Notlarını sor, sesli düşün ya da neler olduğunu anlat. Yoldaşın kütüphaneyi okur ve saklamaya değer olanı yazar.",
-      onboarding: "Tanışma", onboardingHelp: "Sana günlerini, hedeflerini ve projelerini soracağım; her seferinde birkaç soru. 15-30 dakika sürer. İstediğin yerde bırakıp başka bir gün devam edebilirsin.", onboardingPhrase: "Life Mentor kütüphanemi aç ve benimle tanış. Vault'umu benimle birlikte kur.", chatPhrase: "Life Mentor kütüphanemi aç, biraz konuşalım.",
+      onboarding: "Tanışma", onboardingHelp: "Sana günlerini, hedeflerini ve projelerini soracağım; her seferinde birkaç soru sorup önemli olanın üzerine gideceğim. 40-60 dakika sürer. İstediğin yerde bırakıp başka bir gün devam edebilirsin.", onboardingPhrase: "Life Mentor kütüphanemi aç ve benimle tanış. Vault'umu benimle birlikte kur.", chatPhrase: "Life Mentor kütüphanemi aç, biraz konuşalım.",
       voice: {
         talk: "Konuşarak yaz", off: "Dinlemeyi bitir", begin: "Konuşmaya başla", notNow: "Şimdi değil",
         listening: "Seni dinliyorum ve yazıyorum. Hazır olunca gönder",
@@ -221,7 +229,9 @@ const LINES = {
     promise: ["", "", "On Monday you said you would finish it today. What happened?"],
     detail: "You have three free hours tomorrow, and the last two sections are the longest, so I would start there.",
     outlook: ["Next step: 30 minutes on the last two slides, tomorrow at 10.", "Shall we find a time for it?", "What would finishing it mean to you this week?"],
-    joke: "The slides won't write themselves. I asked."
+    joke: "The slides won't write themselves. I asked.",
+    curiosity: ["", "", "Which slide is the hard one, and what happened when you last sat down to it?"], initiative: ["", "", "By the way, the talk in March needs the same numbers, so keep them at hand."],
+    structure: ["", "", "Two things are left: first the slides, then a trial run."], pace: ["Only open the file tonight. That is enough.", "", "Let's finish both parts tomorrow and rehearse the same evening."]
   },
   tr: {
     hello: ["İyi akşamlar.", "Merhaba, seni görmek güzel.", "Hey, hoş geldin! Ben de seni bekliyordum."],
@@ -229,7 +239,9 @@ const LINES = {
     promise: ["", "", "Pazartesi bugün bitireceğini söylemiştin. Ne oldu?"],
     detail: "Yarın üç saatin boş ve en uzun iki bölüm sona kaldı; ben olsam oradan başlardım.",
     outlook: ["Sıradaki adım: yarın 10.00'da son iki slayta 30 dakika.", "Ona bir zaman bulalım mı?", "Bunu bitirmek bu hafta senin için ne demek olurdu?"],
-    joke: "Slaytlar kendi kendini yazmıyor. Sordum."
+    joke: "Slaytlar kendi kendini yazmıyor. Sordum.",
+    curiosity: ["", "", "En çok hangi slaytta zorlanıyorsun, son oturduğunda ne oldu?"], initiative: ["", "", "Bu arada marttaki konuşmaya da aynı rakamlar lazım, elinin altında dursun."],
+    structure: ["", "", "İki iş kaldı: önce slaytlar, sonra bir prova."], pace: ["Bu akşam yalnızca dosyayı aç, yeter.", "", "Yarın iki bölümü de bitirip akşamına prova yapalım."]
   }
 };
 
@@ -239,6 +251,7 @@ export function sampleSpeech(language, settings) {
   const level = (slider) => settings[slider] <= 2 ? 0 : settings[slider] >= 4 ? 2 : 1;
   const parts = [lines.hello[level("warmth")], lines.point[level("directness")], lines.promise[level("accountability")]];
   if (level("talkativeness") === 2) parts.push(lines.detail);
+  for (const slider of ["structure", "curiosity", "initiative", "pace"]) parts.push(lines[slider][level(slider)]);
   if (level("humor") === 2) parts.push(lines.joke);
   if (level("talkativeness") > 0 || level("outlook") !== 1) parts.push(lines.outlook[level("outlook")]);
   return parts.filter(Boolean).join(" ");

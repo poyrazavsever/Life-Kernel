@@ -16,7 +16,7 @@ import { AgentSchema } from "./agent.js";
 import { NotificationsSchema } from "./nudges.js";
 import { evaluateRituals, parseQuietHours, RITUAL_FIELDS, RITUAL_IDS, type Outcome, type QuietHours, type RitualId, type RitualStatus } from "./rituals.js";
 import { rankNotes, type Candidate } from "./ranking.js";
-import { COMPANION_NOTE, readCompanion, readPurposes, type Companion, type Purpose } from "./companion.js";
+import { COMPANION_NOTE, readCompanion, readPurposes, SLIDERS, type Companion, type Purpose } from "./companion.js";
 import { aiAccessFor, isInside, markdownFiles, noteTitle, resolveMarkdownPath, vaultNotes } from "./notes.js";
 import { replaceSection } from "./sections.js";
 import { fold } from "./text.js";
@@ -334,6 +334,8 @@ export async function loadConfig(configPath: string): Promise<LifeMentorConfig> 
     stateDir: resolve(base, parsed.stateDir ?? defaultStateDir(base)),
     vaults: parsed.vaults.map((vault) => ({
       ...vault,
+      // A config from before a slider was added still lets the studio write it. These are only numbers from 1 to 5.
+      routes: Object.fromEntries(Object.entries(vault.routes).map(([name, route]) => [name, route.type === "companion" && route.fields ? { ...route, fields: [...new Set([...route.fields, ...SLIDERS])] } : route])),
       path: resolve(base, vault.path)
     }))
   };

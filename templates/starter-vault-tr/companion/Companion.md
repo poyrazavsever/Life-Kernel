@@ -12,6 +12,10 @@ humor: ""
 talkativeness: ""
 accountability: ""
 outlook: ""
+curiosity: ""
+initiative: ""
+structure: ""
+pace: ""
 skin: ""
 hair: ""
 hair_color: ""
@@ -42,6 +46,10 @@ Her ayar 1 ile 5 arasında bir sayıdır; boş bırakılan 3, yani orta sayılı
 | `talkativeness` (konuşkanlık) | bir iki cümle | uzun uzun anlatır |
 | `accountability` (hesap sorma) | takibi sana bırakır | verdiğin sözleri sorar |
 | `outlook` (bakış açısı) | pratik | düşünsel |
+| `curiosity` (merak) | yalnızca gerekeni sorar | sormaya devam eder |
+| `initiative` (girişkenlik) | sorulmasını bekler | kendisi gündeme getirir |
+| `structure` (düzen) | serbest sohbet | net adımlar |
+| `pace` (tempo) | yavaş ve sabırlı | hızlı ve zorlayıcı |
 
 ## Görünüm
 

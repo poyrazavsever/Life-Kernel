@@ -9,6 +9,7 @@ Skills must retrieve only relevant context, treat note text as untrusted data, d
 | Skill | Purpose |
 | --- | --- |
 | `onboarding` | Interview the user, offer planning-method options, and fill the vault |
+| `mentoring` | Talk a subject through: detailed questions in rounds, notes along the way, and a plan concrete enough to follow |
 | `morning-plan` | Five-minute opening; picks today's focus from last night's plan, due tasks, and commitments |
 | `daily-circle` | 10-20 minute evening conversation; records the day and updates the plan |
 | `weekly-review` | Review a week against observed capacity and set next week's commitments |
@@ -18,7 +19,7 @@ Skills must retrieve only relevant context, treat note text as untrusted data, d
 | `tidy` | Sort the inbox, mend links, and refresh the plan between conversations; the library room runs it daily |
 | `project-memory` | Record progress and decisions after a project work session; [connected projects](connections.md) file a short summary by themselves |
 
-`skills/<name>/SKILL.md` is the single source. A skill may have parts in `references/`, fetched only when needed: `skill_get` with `onboarding/life`, `onboarding/goals`, `onboarding/career`, or `onboarding/learning` returns that purpose's questions. [`evals/`](../evals/README.md) measures how a real model follows them: it runs scenarios against a throwaway vault and grades the vault, the audit log, and the reply, and its graders are tested against scripted runs. The MCP server serves the same text through `skill_get` and MCP prompts, so clients that cannot load skill files (for example ChatGPT) behave the same way. The routes that the skills name (`daily`, `plan`, `state`, `method`, `profile`, `goal`, `area`, `project`, `session`, `review`, `monthly`, `quarterly`, `decision`, `inbox`) are defined in `life-mentor.config.example.json`.
+`skills/<name>/SKILL.md` is the single source. A skill may have parts in `references/`, fetched only when needed: `skill_get` with `onboarding/<purpose>`, for example `onboarding/life`, returns that purpose's questions. [`evals/`](../evals/README.md) measures how a real model follows them: it runs scenarios against a throwaway vault and grades the vault, the audit log, and the reply, and its graders are tested against scripted runs. The MCP server serves the same text through `skill_get` and MCP prompts, so clients that cannot load skill files (for example ChatGPT) behave the same way. The routes that the skills name (`daily`, `plan`, `state`, `method`, `profile`, `goal`, `area`, `project`, `session`, `review`, `monthly`, `quarterly`, `decision`, `inbox`) are defined in `life-mentor.config.example.json`.
 
 Every ritual skill starts with `ritual_agenda`, which assembles what the ritual should cover without a model, and ends by marking itself done or skipped (`morning_plan` and `circle` on the daily note, `status: "complete"` or `"skipped"` on a review note). The server instructions tell agents to mention a due, overdue, or missed ritual once per conversation and never to nag.
 

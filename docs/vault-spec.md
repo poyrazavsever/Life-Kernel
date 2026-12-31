@@ -43,7 +43,7 @@ A route with `"aiAccess": "restricted"` creates restricted notes. The finance ro
 
 ## Purposes and the companion
 
-`purposes` in `system/Method.md` holds any of `life`, `goals`, `career`, and `learning`. Set it with `init --purpose life,learning` or during onboarding. Each purpose has its own interview questions, served as `skill_get` parts such as `onboarding/learning`.
+`purposes` in `system/Method.md` holds any of `life`, `goals`, `career`, `learning`, `health`, `money`, `habits`, and `creating`. Set it with `init --purpose life,learning` or during onboarding. Each purpose has its own interview questions, served as `skill_get` parts such as `onboarding/learning`.
 
 `companion/Companion.md` holds `name` and six settings from 1 to 5: `warmth`, `directness`, `humor`, `talkativeness`, `accountability`, and `outlook` (practical to reflective). Blank means 3. `context_bundle` turns them into fixed voice instructions from the server's own table; the note's text never becomes an instruction.
 

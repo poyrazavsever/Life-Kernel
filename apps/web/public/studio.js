@@ -4,8 +4,6 @@ import { button, call, el, explain, icon, iconButton, language, play, text } fro
 import { cloud, TAIL } from "./pixels.js";
 import { sampleSpeech } from "./strings.js";
 
-const SLIDERS = ["warmth", "directness", "humor", "talkativeness", "accountability", "outlook"];
-const PURPOSES = ["life", "goals", "career", "learning"];
 /** The part of the drawing a thumbnail shows for each category. */
 const CROPS = { hair: [0, 7, 48, 36], headwear: [0, 7, 48, 36], face: [4, 18, 40, 26], top: [4, 36, 40, 26], bottom: [4, 50, 40, 22], accessory: [0, 34, 48, 34] };
 /** On a narrow screen the companion stands beside its speech cloud instead of under it. */
@@ -173,7 +171,7 @@ function lookPanel() {
 }
 
 function personalityPanel() {
-  return [el("p", { class: "lede" }, text().personalityHelp), ...SLIDERS.map((id) => {
+  return [el("p", { class: "lede" }, text().personalityHelp), ...Object.keys(text().sliders).map((id) => {
     const [name, low, high] = text().sliders[id];
     const fill = (value) => `${(value - 1) * 25}%`;
     const spoken = (value) => value <= 2 ? low : value >= 4 ? high : `${low} / ${high}`;
@@ -191,7 +189,7 @@ function personalityPanel() {
 }
 
 function purposePanel() {
-  return [el("p", { class: "lede" }, text().purposeHelp), el("div", { class: "purposes" }, PURPOSES.map((id) => {
+  return [el("p", { class: "lede" }, text().purposeHelp), el("div", { class: "purposes" }, Object.keys(text().purposes).map((id) => {
     const [name, detail] = text().purposes[id];
     return el("button", { type: "button", role: "checkbox", class: "purpose", "data-focus": id, "aria-checked": String(state.purposes.includes(id)), onclick: () => {
       state.purposes = state.purposes.includes(id) ? state.purposes.filter((other) => other !== id) : [...state.purposes, id];

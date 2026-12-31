@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import express from "express";
 import { describe, expect, it } from "vitest";
-import { AgentSchema, Backups, startHistory } from "@life-mentor/core";
+import { AgentSchema, Backups, PURPOSES, SLIDERS, startHistory } from "@life-mentor/core";
 import { RoomAgent } from "./agent/room.js";
 import { createHttpApp, type HttpAppOptions } from "./app.js";
 import { session } from "./testkit.js";
@@ -13,6 +13,12 @@ import { LOOK_FIELDS, mountWeb } from "./web.js";
 
 const token = "static-token-for-the-web-tests";
 const ownerSecret = "owner-secret-for-the-web-tests";
+
+it("offers every slider and purpose in the studio", async () => {
+  const { STRINGS } = await import(new URL("../../web/public/strings.js", import.meta.url).href) as { STRINGS: Record<string, { sliders: object; purposes: object }> };
+  expect(Object.keys(STRINGS.en!.sliders)).toEqual([...SLIDERS]);
+  expect(Object.keys(STRINGS.en!.purposes)).toEqual([...PURPOSES]);
+});
 
 async function studio(options: Partial<HttpAppOptions> = {}) {
   const { kernel, root } = await session();
@@ -32,7 +38,7 @@ type State = { companionSha256: string; methodSha256: string; name: string; sett
 const look = { skin: "tan", hair: "bob", hair_color: "ginger", headwear: "none", headwear_color: "red", face: "round-glasses", top: "robe", top_color: "purple", bottom: "trousers", bottom_color: "ink", accessory: "owl", accessory_color: "yellow" };
 const change = (state: State, extra: Record<string, unknown> = {}) => ({
   requestId: "11111111-aaaa", companionSha256: state.companionSha256, methodSha256: state.methodSha256,
-  name: "Mavi", settings: { warmth: 5, directness: 1, humor: 3, talkativeness: 3, accountability: 3, outlook: 3 }, look, purposes: ["learning", "life"], ...extra
+  name: "Mavi", settings: { warmth: 5, directness: 1, humor: 3, talkativeness: 3, accountability: 3, outlook: 3, curiosity: 3, initiative: 3, structure: 3, pace: 3 }, look, purposes: ["learning", "life"], ...extra
 });
 
 describe("web sign-in", () => {
