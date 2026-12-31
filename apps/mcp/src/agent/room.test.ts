@@ -7,8 +7,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { AgentSchema, type AgentConfig, type LifeMentor } from "@life-mentor/core";
 import { createHttpApp } from "../app.js";
 import { session } from "../testkit.js";
+import { RunDoor } from "./door.js";
 import { RoomAgent, type TalkEvent } from "./room.js";
-import { classify, commandFor, createReader, createRunner, RunError } from "./runner.js";
+import { gemini } from "./gemini.js";
+import { classify, commandFor, createReader, createRunner, RunError, stdinFor, type RunInput } from "./runner.js";
 import { systemPrompt } from "./prompt.js";
 
 const fake = fileURLToPath(new URL("./fake-cli.mjs", import.meta.url));
@@ -87,6 +89,128 @@ describe("Google room agents", () => {
   });
 });
 
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+describe("web search and files", () => {
+  const input = { prompt: "Hi", system: "S", mcpUrl: "http://127.0.0.1:1/mcp" };
+  const picture = { name: "a.png", type: "image/png" as const, data: PNG, path: "/tmp/a.png" };
+  const args = (runner: "claude" | "codex", extra = {}) => commandFor(AgentSchema.parse({ runner }), { ...input, ...extra }).args;
+
+  it("opens nothing but the search, and only when asked to", () => {
+    const claude = args("claude", { web: true });
+    expect(claude[claude.indexOf("--tools") + 1]).toBe("WebSearch");
+    expect(claude[claude.indexOf("--allowedTools") + 1]).toBe("mcp__life-mentor,WebSearch");
+    expect(args("codex", { web: true })).toContain("web_search=\"cached\"");
+    const offer = { type: "system", subtype: "init", tools: ["WebSearch"], mcp_servers: [] }, on = { onText: vi.fn(), onTool: vi.fn() };
+    expect(() => createReader("claude", on).read(offer)).toThrow(RunError);
+    expect(() => createReader("claude", { ...on, web: true }).read(offer)).not.toThrow();
+    expect(() => createReader("claude", { ...on, web: true }).read({ ...offer, tools: ["WebSearch", "WebFetch"] })).toThrow(RunError);
+    createReader("codex", { ...on, web: true }).read({ type: "item.started", item: { type: "web_search" } });
+    createReader("antigravity", { ...on, web: true }).read({ type: "tool", name: "search_web" });
+    expect(on.onTool.mock.calls).toEqual([["web_search"], ["web_search"]]);
+  });
+
+  it("hands files over the way each program takes them", () => {
+    expect(args("claude")).not.toContain("--input-format");
+    expect(args("claude", { files: [picture] })).toContain("--input-format");
+    expect(args("codex", { files: [picture] }).slice(0, 4)).toEqual(["exec", "--image", "/tmp/a.png", "--json"]);
+    expect(args("codex", { files: [picture], session: "abc" }).slice(-5)).toEqual(["resume", "--image", "/tmp/a.png", "abc", "-"]);
+    const sent = JSON.parse(stdinFor(AgentSchema.parse({ runner: "claude" }), { ...input, files: [picture, { ...picture, type: "application/pdf", name: "b.pdf" }] })) as { message: { content: Array<{ type: string }> } };
+    expect(sent.message.content.map(({ type }) => type)).toEqual(["image", "document", "text"]);
+    expect(stdinFor(AgentSchema.parse({ runner: "claude" }), input)).toBe("Hi");
+    expect(JSON.parse(stdinFor(AgentSchema.parse({ runner: "antigravity" }), { ...input, web: true, files: [picture] }))).toMatchObject({ web: true, files: [{ name: "a.png", type: "image/png" }] });
+  });
+
+  it("gives Google's search the query alone, and Gemini its answer with sources", async () => {
+    const { door, close } = await (async () => { const { kernel } = await session(), made = new RunDoor(); const run = await made.open(kernel, { mayTouch: async () => {}, write: async () => ({}) }); return { door: run, close: () => made.close() }; })();
+    closing.push(close);
+    const sent: Array<Record<string, unknown>> = [], onTool = vi.fn(), onText = vi.fn();
+    const answers = [
+      { content: { parts: [{ functionCall: { name: "web_search", args: { query: "capital of Australia" } } }] } },
+      { content: { parts: [{ text: "Canberra." }] }, groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.example", title: "A" } }] } },
+      { content: { parts: [{ text: "It is Canberra." }] } }
+    ];
+    const request = (async (_url: unknown, options: RequestInit) => { sent.push(JSON.parse(String(options.body)) as Record<string, unknown>); return Response.json({ candidates: [answers[sent.length - 1]] }); }) as typeof fetch;
+    const run: RunInput = { prompt: "private note", system: "S", mcpUrl: door.url, mcpToken: door.token, cwd: ".", signal: new AbortController().signal, timeoutMs: 1000, web: true, files: [picture], onText, onTool };
+    await gemini(run, "key", undefined, request);
+    expect(JSON.stringify(sent[0])).toContain("inlineData");
+    expect(sent[1]).toEqual({ contents: [{ role: "user", parts: [{ text: "capital of Australia" }] }], tools: [{ googleSearch: {} }] });
+    expect(JSON.stringify(sent[2])).toContain("https://a.example");
+    expect(onTool).toHaveBeenCalledWith("web_search");
+    expect(onText).toHaveBeenCalledWith("It is Canberra.");
+    const wrong = (async () => new Response('{"error":{"details":[{"reason":"API_KEY_INVALID"}]}}', { status: 400 })) as typeof fetch;
+    await expect(gemini(run, "key", undefined, wrong)).rejects.toThrow("401");
+  });
+});
+
+describe("conversations with files, over the web", () => {
+  async function open(agent: Partial<AgentConfig> = {}) {
+    const { kernel } = await session(), runs: RunInput[] = [];
+    kernel.config.agent = AgentSchema.parse({ runner: "claude", ...agent });
+    let lose = false;
+    const helper = new RoomAgent(kernel, "personal", { run: async (input) => { runs.push(input); if (lose && input.session) throw new RunError("agent_failed", "lost"); input.onText("Seen."); return { session: "s" }; } });
+    closing.push(() => helper.close());
+    const server = createHttpApp(kernel, { token, agent: helper }).listen(0);
+    await new Promise((resolve) => server.once("listening", resolve));
+    closing.push(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    let cookie = "";
+    const send = (path: string, body: unknown = {}, headers: Record<string, string> = {}) => fetch(`${base}/web/${path}`, { method: "POST", headers: { "content-type": "application/json", origin: base, cookie, ...headers }, body: Buffer.isBuffer(body) ? new Uint8Array(body) : JSON.stringify(body) });
+    const upload = (name: string, data: Buffer, headers = {}) => send("talk/file", data, { "content-type": "application/octet-stream", "x-file-name": encodeURIComponent(name), ...headers });
+    cookie = (await send("login", { secret: token })).headers.get("set-cookie")!.split(";")[0]!;
+    const say = async (body: Record<string, unknown>) => {
+      const answer = await (await send("talk/say", { kind: "chat", lang: "en", requestId: id(), ...body })).json() as { id: string };
+      await (await send("talk/follow", { kind: "chat", id: answer.id })).text();
+      return answer.id;
+    };
+    return { runs, send, upload, say, lose: () => { lose = true; }, picture: (file: string) => fetch(`${base}/web/talk/file/${file}`, { headers: { cookie } }) };
+  }
+
+  it("takes a file from the owner only, by its content, and shows only pictures", async () => {
+    const { send, upload, picture } = await open();
+    expect((await upload("a.png", PNG, { cookie: "" })).status).toBe(401);
+    expect((await upload("a.png", PNG, { origin: "https://evil.example" })).status).toBe(403);
+    expect(await (await upload("a.png", Buffer.from([0, 1, 2]))).json()).toMatchObject({ error: "file_kind" });
+    expect((await upload("a.txt", Buffer.alloc(11 * 1024 * 1024, 65))).status).toBe(413);
+    const kept = await (await upload("../ş\"x.png", PNG)).json() as { id: string; name: string };
+    expect(kept).toMatchObject({ name: ".. ş x.png", type: "image/png", size: PNG.length });
+    expect((await picture(kept.id)).headers.get("content-type")).toBe("image/png");
+    const page = await (await upload("a.png", Buffer.from("<script>alert(1)</script>"))).json() as { id: string; type: string };
+    expect(page.type).toBe("text/plain");
+    expect((await picture(page.id)).status).toBe(404);
+    expect((await picture("..%2F..%2Fusage")).status).toBe(404);
+    expect((await send("talk/say", { kind: "chat", lang: "en", requestId: id(), files: ["11111111-2222-4333-8444-555555555555"] })).status).toBe(404);
+  });
+
+  it("sends a file once while the program remembers it, and again when it does not", async () => {
+    const { runs, upload, say, lose } = await open();
+    const { id: file } = await (await upload("a.png", PNG)).json() as { id: string };
+    const talk = await say({ files: [file], web: false });
+    expect(runs[0]).toMatchObject({ files: [{ name: "a.png" }] });
+    expect(runs[0]!.web).toBeUndefined();
+    expect(runs[0]!.prompt).toContain("a.png");
+    await say({ text: "And now?", id: talk });
+    expect(runs[1]).toMatchObject({ session: "s", web: true });
+    expect(runs[1]!.files).toBeUndefined();
+    lose();
+    await say({ text: "Once more", id: talk });
+    expect(runs[3]).toMatchObject({ files: [{ name: "a.png" }] });
+    expect(runs[3]!.session).toBeUndefined();
+  });
+
+  it("lists earlier conversations and goes on with the one that was picked", async () => {
+    const { runs, send, say } = await open({ web: false });
+    const first = await say({ text: "About the garden" }), second = await say({ text: "About the trip", fresh: true });
+    expect(second).not.toBe(first);
+    expect(await (await send("talks")).json()).toMatchObject([{ id: second, title: "About the trip" }, { id: first, title: "About the garden" }]);
+    expect(await say({ text: "More", id: first })).toBe(first);
+    expect(await (await send("talk", { kind: "chat", id: first })).json()).toMatchObject({ messages: [{}, {}, { text: "More" }, {}] });
+    expect((await send("talk", { kind: "chat", id: "11111111-2222-4333-8444-555555555555" })).status).toBe(404);
+    // The settings close the search whatever the page asks for.
+    expect(runs.every(({ web }) => !web)).toBe(true);
+    expect(await (await send("library")).json()).toMatchObject({ agent: { web: false } });
+  });
+});
+
 withCli.each(["claude", "codex"] as const)("a turn with %s", (runner) => {
   it("answers, remembers the CLI's conversation, and gives it nothing but a run token and an empty folder", async () => {
     process.env.LIFE_MENTOR_API_TOKEN = token;
@@ -144,7 +268,7 @@ describe("safety of a run", () => {
     const claude = await room({ runner: "claude" });
     expect((await claude.turn(DO({ tools: ["Bash"], say: "no" }))).error).toBe("agent_unsafe");
     for (const item of ["command_execution", "file_change", "web_search"]) {
-      const codex = await room();
+      const codex = await room({ web: false });
       expect(await codex.turn(DO({ item, say: "no" }))).toMatchObject({ error: "agent_unsafe", messages: [{ from: "owner" }] });
     }
   });
@@ -290,7 +414,7 @@ withCli("talking over the web", () => {
 
   it("needs the owner's session and the page's own origin", async () => {
     const { send } = await web();
-    for (const path of ["/web/talk", "/web/talk/say", "/web/talk/follow", "/web/talk/stop", "/web/pending", "/web/pending/decide", "/web/tidy"]) {
+    for (const path of ["/web/talk", "/web/talks", "/web/talk/say", "/web/talk/follow", "/web/talk/stop", "/web/pending", "/web/pending/decide", "/web/tidy"]) {
       expect((await send(path, {}, { cookie: "" })).status, path).toBe(401);
       expect((await send(path, {}, { cookie: "", authorization: `Bearer ${token}` })).status, path).toBe(401);
       expect((await send(path, {}, { origin: "https://evil.example" })).status, path).toBe(403);

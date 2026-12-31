@@ -4,10 +4,11 @@ import { join } from "node:path";
 import { COMPANION_NOTE, inboxItems, localDate, PendingWrites, readCompanion, readFrontmatter, replaceFile, RUNNER_NAMES, WriteRequestSchema, type AgentConfig, type LifeMentor, type WriteContext } from "@life-mentor/core";
 import type { RoomAccess } from "../server.js";
 import { RunDoor } from "./door.js";
+import { Attachments, MAX_FILES, MAX_TURN, type Attachment, type RunFile } from "./files.js";
 import { opening, SPOKEN, systemPrompt, TIDY, type Lang, type Talk } from "./prompt.js";
 import { createRunner, RunError, type RunAgent, type RunErrorCode } from "./runner.js";
 
-export interface Message { from: "owner" | "companion"; text: string; at: string; requestId?: string }
+export interface Message { from: "owner" | "companion"; text: string; at: string; requestId?: string; files?: Attachment[] }
 interface Conversation {
   id: string;
   kind: Talk;
@@ -37,6 +38,8 @@ const KEEP_MS = 30 * 24 * 60 * 60_000;
 const REPLAY = 40;
 /** What a background run may change by itself. Everything else it proposes waits for the owner. */
 const TIDIES = new Set(["inbox", "plan", "state"]);
+/** A message in words, with the names of the files that came with it. */
+const told = ({ text, files }: Message) => files?.length ? `${text}${text ? "\n\n" : ""}[Sent with this message: ${files.map(({ name }) => JSON.stringify(name)).join(", ")}]` : text;
 /** Lines that only link to other notes, like "Area: [[areas/Health|Health]]". A background run may add them to notes that need no approval. */
 const onlyLinks = (body: string) => body.trim() !== "" && body.trim().split("\n").every((line) => !line.trim() || /^\s*(?:[-*] )?(?:[^[\]]{1,40}[·:] ?)?\[\[[^[\]]{1,200}\]\]\.?\s*$/.test(line));
 
@@ -47,6 +50,7 @@ const onlyLinks = (body: string) => body.trim() !== "" && body.trim().split("\n"
 export class RoomAgent {
   readonly pending: PendingWrites;
   readonly config: AgentConfig;
+  readonly files: Attachments;
   private readonly folder: string;
   private readonly door = new RunDoor();
   private readonly run: RunAgent;
@@ -64,6 +68,7 @@ export class RoomAgent {
     this.pending = new PendingWrites(kernel, () => new Date(this.now()));
     this.run = options.run ?? createRunner(this.config);
     this.folder = join(kernel.config.stateDir, "agent");
+    this.files = new Attachments(join(this.folder, "files"), this.now);
   }
 
   private at() { return new Date(this.now()).toISOString(); }
@@ -87,9 +92,23 @@ export class RoomAgent {
     return all.filter((talk) => talk !== null).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
-  /** The conversation a kind of talk continues, if there is one to continue. */
-  private async current(kind: Talk): Promise<Conversation | undefined> {
-    const talk = (await this.talks()).find((candidate) => candidate.kind === kind);
+  /** The conversations of the last weeks, latest first, each called by what the owner said first. */
+  async list() {
+    return (await this.talks()).slice(0, 100).map(({ id, kind, updatedAt, messages }) => {
+      const first = messages.find(({ from }) => from === "owner");
+      return { id, kind, updatedAt, title: (first?.text || first?.files?.[0]?.name || "").replace(/\s+/g, " ").slice(0, 80) };
+    });
+  }
+
+  /** The conversation a kind of talk continues, if there is one to continue, or the one the owner picked. */
+  private async current(kind: Talk, id?: string): Promise<Conversation | undefined> {
+    const talks = await this.talks();
+    if (id) {
+      const picked = talks.find((candidate) => candidate.id === id && candidate.kind === kind);
+      if (!picked) throw new TalkError(404, "talk_gone", "This conversation is no longer kept.");
+      return picked;
+    }
+    const talk = talks.find((candidate) => candidate.kind === kind);
     if (!talk || kind === "onboarding" || this.turn?.id === talk.id) return talk;
     return this.now() - Date.parse(talk.updatedAt) < FRESH_MS ? talk : undefined;
   }
@@ -106,14 +125,14 @@ export class RoomAgent {
 
   async status() {
     const [usage, waiting, tidy] = await Promise.all([this.usage(), this.pending.count(this.vaultId), this.read<Tidy>("tidy.json")]);
-    return { name: RUNNER_NAMES[this.config.runner], used: usage.turns, limit: this.config.dailyTurns, busy: Boolean(this.turn?.id), tidying: Boolean(this.turn && !this.turn.id), waiting, tidy };
+    return { name: RUNNER_NAMES[this.config.runner], used: usage.turns, limit: this.config.dailyTurns, busy: Boolean(this.turn?.id), tidying: Boolean(this.turn && !this.turn.id), waiting, tidy, web: this.config.web !== false };
   }
 
-  async show(kind: Talk) {
-    const talk = await this.current(kind);
+  async show(kind: Talk, id?: string) {
+    const talk = await this.current(kind, id);
     const mine = talk && this.turn?.id === talk.id ? this.turn : undefined;
     return {
-      kind, messages: (talk?.messages ?? []).map(({ from, text, at }) => ({ from, text, at })),
+      kind, ...(talk ? { id: talk.id } : {}), messages: (talk?.messages ?? []).map(({ from, text, at, files }) => ({ from, text, at, ...(files ? { files } : {}) })),
       ...(mine ? { answering: { text: mine.text, tool: mine.tool } } : {}),
       ...(talk?.error && !mine ? { error: talk.error } : {}),
       // A question without an answer (the server restarted, or the CLI failed) can be asked again.
@@ -129,10 +148,12 @@ export class RoomAgent {
     return () => { turn.listeners.delete(listener); };
   }
 
-  /** Take the owner's message, or start or retry a talk without one, and begin the answer. */
-  async say(kind: Talk, lang: Lang, input: { requestId: string; text?: string; fresh?: boolean; spoken?: boolean }): Promise<void> {
-    let talk = input.fresh ? undefined : await this.current(kind);
-    if (talk?.messages.some((message) => message.requestId === input.requestId)) return;
+  /** Take the owner's message, or start or retry a talk without one, and begin the answer. Returns the conversation's ID. */
+  async say(kind: Talk, lang: Lang, input: { requestId: string; text?: string; fresh?: boolean; spoken?: boolean; id?: string; files?: string[]; web?: boolean }): Promise<string> {
+    let talk = input.fresh ? undefined : await this.current(kind, input.id);
+    if (talk?.messages.some((message) => message.requestId === input.requestId)) return talk.id;
+    const files = await Promise.all((input.files ?? []).slice(0, MAX_FILES).map((id) => this.files.find(id)));
+    if (files.reduce((sum, { size }) => sum + size, 0) > MAX_TURN) throw new TalkError(413, "file_too_large", "The files are too large together.");
     if (this.turn?.id) throw new TalkError(409, "busy", "Your companion is still answering.");
     if (this.turn) { this.turn.abort.abort(); await this.turn.done; }
     // Someone else may have got here first while the tidying was stopping.
@@ -142,14 +163,15 @@ export class RoomAgent {
     const since = talk.messages.filter(({ from }) => from === "companion").at(-1)?.at;
     const chosen = talk;
     await this.begin(talk.id, async (turn) => {
-      if (input.text) chosen.messages.push({ from: "owner", text: input.text, at, requestId: input.requestId });
+      if (input.text || files.length) chosen.messages.push({ from: "owner", text: input.text ?? "", at, requestId: input.requestId, ...(files.length ? { files } : {}) });
       delete chosen.error;
       chosen.updatedAt = at;
       chosen.lang = lang;
       await this.save(chosen);
       await this.forgetOld();
-      return () => this.answer(turn, chosen, lang, since, input.spoken);
+      return () => this.answer(turn, chosen, lang, since, { spoken: input.spoken, web: this.config.web !== false && input.web !== false });
     });
+    return chosen.id;
   }
 
   stop(): void { if (this.turn?.id) this.turn.abort.abort(); }
@@ -193,14 +215,15 @@ export class RoomAgent {
     } } };
   }
 
-  private async execute(turn: Turn, options: { prompt: string; lang: Lang; background: boolean; session?: string }): Promise<string | undefined> {
+  private async execute(turn: Turn, options: { prompt: string; lang: Lang; background: boolean; session?: string; web?: boolean; files?: RunFile[] }): Promise<string | undefined> {
     const { kernel, room } = this.access(options.background);
     const cwd = join(this.folder, "empty");
     await mkdir(cwd, { recursive: true, mode: 0o700 });
     const run = await this.door.open(kernel, room);
     try {
       const { session } = await this.run({
-        prompt: options.prompt, system: systemPrompt({ companion: await this.companion(), vaultId: this.vaultId, lang: options.lang, background: options.background }),
+        prompt: options.prompt, system: systemPrompt({ companion: await this.companion(), vaultId: this.vaultId, lang: options.lang, background: options.background, web: options.web }),
+        ...(options.files?.length ? { files: options.files } : {}), ...(options.web ? { web: true } : {}),
         ...(options.session ? { session: options.session } : {}), mcpUrl: run.url, mcpToken: run.token, cwd, signal: turn.abort.signal, timeoutMs: TURN_MS,
         onText: (text, replace) => { turn.text = replace ? text : turn.text + text; turn.tool = ""; this.emit(turn, { type: "text", text, ...(replace ? { replace } : {}) }); },
         onTool: (tool) => { turn.tool = tool; this.emit(turn, { type: "tool", tool }); }
@@ -219,16 +242,20 @@ export class RoomAgent {
     ].join(" ") + "]";
   }
 
-  private async answer(turn: Turn, talk: Conversation, lang: Lang, since: string | undefined, spoken = false): Promise<void> {
+  private async answer(turn: Turn, talk: Conversation, lang: Lang, since: string | undefined, { spoken = false, web = false }: { spoken?: boolean | undefined; web?: boolean }): Promise<void> {
     const last = talk.messages.at(-1);
-    const asked = last?.from === "owner" ? last.text : talk.messages.length === 0 ? opening(talk.kind) : "Please continue.";
+    const asked = last?.from === "owner" ? told(last) : talk.messages.length === 0 ? opening(talk.kind) : "Please continue.";
     const news = `${await this.news(since)}${spoken ? `\n\n${SPOKEN}` : ""}`;
-    const earlier = talk.messages.slice(0, last?.from === "owner" ? -1 : undefined).slice(-REPLAY).map(({ from, text }) => `${from === "owner" ? "User" : "You"}: ${text}`).join("\n\n");
+    const earlier = talk.messages.slice(0, last?.from === "owner" ? -1 : undefined).slice(-REPLAY).map((message) => `${message.from === "owner" ? "User" : "You"}: ${told(message)}`).join("\n\n");
     // Without the CLI's own memory of the talk, it gets the written one.
     const retold = `${news}\n\n${talk.kind === "chat" || talk.messages.length === 0 ? "" : `${opening(talk.kind)}\n\n`}${earlier ? `The conversation so far:\n\n${earlier}\n\nThe user now says:\n\n` : ""}${asked}`;
     const session = talk.runner === this.config.runner ? talk.session : undefined;
     let error: RunErrorCode | undefined;
-    const attempt = async (prompt: string, from?: string) => { talk.session = await this.execute(turn, { prompt, lang, background: false, ...(from ? { session: from } : {}) }); };
+    const attempt = async (prompt: string, from?: string) => {
+      // A CLI that remembers the talk has seen the earlier files; otherwise they go along again, the latest first, as far as they fit.
+      const files = await this.gather(from ? [last] : talk.messages.slice(-REPLAY - 1));
+      talk.session = await this.execute(turn, { prompt, lang, background: false, web, files, ...(from ? { session: from } : {}) });
+    };
     try {
       try { await attempt(session ? `${news}\n\n${asked}` : retold, session); } catch (failure) {
         // The CLI may have lost its copy of the conversation (cleaned up, or another machine).
@@ -250,8 +277,23 @@ export class RoomAgent {
     this.emit(turn, { type: "end", ...(talk.error ? { error: talk.error } : {}) });
   }
 
+  private async gather(messages: Array<Message | undefined>): Promise<RunFile[]> {
+    const files: RunFile[] = [];
+    let size = 0;
+    for (const file of messages.flatMap((message) => message?.files ?? []).reverse()) {
+      if ((size += file.size) > MAX_TURN) break;
+      try { files.unshift(await this.files.open(file)); } catch { /* it was removed; its name still stands in the text */ }
+    }
+    return files;
+  }
+
   private async forgetOld(): Promise<void> {
-    for (const talk of await this.talks()) if (this.now() - Date.parse(talk.updatedAt) > KEEP_MS) await rm(join(this.folder, "talks", `${talk.id}.json`), { force: true });
+    const kept = new Set<string>();
+    for (const talk of await this.talks()) {
+      if (this.now() - Date.parse(talk.updatedAt) > KEEP_MS) await rm(join(this.folder, "talks", `${talk.id}.json`), { force: true });
+      else for (const { files } of talk.messages) for (const { id } of files ?? []) kept.add(id);
+    }
+    await this.files.forget(kept);
   }
 
   /** Tidy in the background now, and sum it up in the language of the last conversation. */

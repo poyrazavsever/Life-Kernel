@@ -21,7 +21,9 @@ export const AgentSchema = z.strictObject({
   /** When to tidy in the background each day; absent means never. */
   tidyTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "tidyTime must be HH:MM.").optional(),
   /** Vaults the agent in the room may use (default: only the one the companion lives in). */
-  vaults: z.array(z.string()).min(1).optional()
+  vaults: z.array(z.string()).min(1).optional(),
+  /** Whether it may search the web in conversations; absent means yes. Background runs never do. */
+  web: z.boolean().optional()
 });
 export type AgentConfig = z.infer<typeof AgentSchema>;
 
@@ -46,14 +48,16 @@ export function agentEnv(runner: Runner, env: NodeJS.ProcessEnv = process.env): 
 }
 
 /**
- * Where npm on Windows keeps Claude Code. Its launcher is a script that a program cannot start directly, so the
+ * Where npm on Windows keeps Claude Code or Codex. The launcher is a script that a program cannot start directly, so the
  * program behind it is used. Undefined means the usual name is enough.
  */
 export function findAgent(runner: Runner, env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): string | undefined {
-  if (platform !== "win32" || runner !== "claude") return undefined;
+  if (platform !== "win32" || (runner !== "claude" && runner !== "codex")) return undefined;
   const folders = (env.PATH ?? env.Path ?? "").split(delimiter).filter(Boolean);
-  if (folders.some((folder) => existsSync(join(folder, "claude.exe")))) return undefined;
-  return folders.map((folder) => join(folder, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe")).find((file) => existsSync(file));
+  if (folders.some((folder) => existsSync(join(folder, `${runner}.exe`)))) return undefined;
+  const codex = ["x64/vendor/x86_64", "arm64/vendor/aarch64"].map((build) => `codex-win32-${build}-pc-windows-msvc/bin/codex.exe`);
+  const places = runner === "claude" ? ["@anthropic-ai/claude-code/bin/claude.exe"] : codex.flatMap((file) => [`@openai/codex/node_modules/@openai/${file}`, `@openai/${file}`]);
+  return folders.flatMap((folder) => places.map((place) => join(folder, "node_modules", place))).find((file) => existsSync(file));
 }
 
 /** Choose who answers in the library room, in the config file. Other settings of an agent that is already there stay. */

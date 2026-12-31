@@ -24,6 +24,10 @@ describe("the agent's program", () => {
     expect(findAgent("claude", env, "win32")).toBe(join(bin, "claude.exe"));
     expect(findAgent("claude", env, "linux")).toBeUndefined();
     expect(findAgent("codex", env, "win32")).toBeUndefined();
+    const codex = join(npm, "node_modules", "@openai", "codex", "node_modules", "@openai", "codex-win32-x64", "vendor", "x86_64-pc-windows-msvc", "bin");
+    await mkdir(codex, { recursive: true });
+    await writeFile(join(codex, "codex.exe"), "");
+    expect(findAgent("codex", env, "win32")).toBe(join(codex, "codex.exe"));
     expect(findAgent("claude", { PATH: empty }, "win32")).toBeUndefined();
     // A claude.exe on the PATH is found by its name.
     await writeFile(join(native, "claude.exe"), "");

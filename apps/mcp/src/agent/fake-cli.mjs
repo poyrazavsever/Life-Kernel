@@ -5,9 +5,10 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 const args = process.argv.slice(2), claude = args.includes("--mcp-config");
 const setting = (name) => JSON.parse(args.find((arg) => arg.startsWith(`${name}=`)).slice(name.length + 1));
 const url = claude ? JSON.parse(args[args.indexOf("--mcp-config") + 1]).mcpServers["life-mentor"].url : setting("mcp_servers.life-mentor.url");
-const prompt = readFileSync(0, "utf8");
+const given = readFileSync(0, "utf8"), content = args.includes("--input-format") ? JSON.parse(given).message.content : [];
+const prompt = content.at(-1)?.text ?? given;
 const log = `${process.env.HOME}/calls.jsonl`;
-appendFileSync(log, `${JSON.stringify({ args, prompt, env: Object.keys(process.env), cwd: process.cwd(), token: process.env.LIFE_MENTOR_RUN_TOKEN, url })}\n`);
+appendFileSync(log, `${JSON.stringify({ args, prompt, files: content.slice(0, -1).map(({ type }) => type), env: Object.keys(process.env), cwd: process.cwd(), token: process.env.LIFE_MENTOR_RUN_TOKEN, url })}\n`);
 const out = (line) => process.stdout.write(`${JSON.stringify(line)}\n`);
 const plan = JSON.parse(/DO (\{.*\})/.exec(prompt.split("The user now says:").at(-1))?.[1] ?? "{}");
 const session = "11111111-2222-4333-8444-555555555555";
@@ -19,7 +20,7 @@ if (plan.fail) {
   else out({ type: "turn.failed", error: { message: plan.fail } });
   process.exit(1);
 }
-if (claude) out({ type: "system", subtype: "init", session_id: session, tools: ["mcp__life-mentor__note_read", ...(plan.tools ?? [])], mcp_servers: [{ name: "life-mentor", status: "connected" }] });
+if (claude) out({ type: "system", subtype: "init", session_id: session, tools: ["mcp__life-mentor__note_read", ...(args[args.indexOf("--tools") + 1] ? [args[args.indexOf("--tools") + 1]] : []), ...(plan.tools ?? [])], mcp_servers: [{ name: "life-mentor", status: "connected" }] });
 else out({ type: "thread.started", thread_id: session });
 const say = (text) => {
   if (!claude) return out({ type: "item.completed", item: { type: "agent_message", text } });

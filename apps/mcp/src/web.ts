@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
 import { AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
+import { FileError, MAX_FILE, MAX_FILES } from "./agent/files.js";
 import { TALKS } from "./agent/prompt.js";
 import { TalkError, type RoomAgent, type TalkEvent } from "./agent/room.js";
 import { AttemptGuard, secretMatches } from "./attempts.js";
@@ -109,9 +110,9 @@ const RemoveLinkSchema = z.object({ ...VaultPick, deviceId: z.uuid(), projectId:
 
 const ResolveSchema = z.object({ ...VaultPick, keep: z.enum(["here", "backup"]), commit: z.string().regex(/^[a-f0-9]{40,64}$/) });
 
-const talk = { kind: z.enum(TALKS) };
+const talk = { kind: z.enum(TALKS), id: z.uuid().optional() };
 const TalkSchema = z.object(talk);
-const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional(), spoken: z.boolean().optional() });
+const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional(), spoken: z.boolean().optional(), web: z.boolean().optional(), files: z.array(z.uuid()).max(MAX_FILES).optional() });
 const ChooseSchema = z.strictObject({ runner: z.enum(RUNNERS) });
 const TidySchema = z.object({ lang: z.enum(["en", "tr"]) });
 const DecideSchema = z.object({ requestIds: z.array(requestId).min(1).max(200), approve: z.boolean() });
@@ -329,17 +330,31 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
     } finally { choosing = false; }
     return { chosen: runner };
   }));
-  api.post("/talk", signedIn, handle((req) => present().show(parse(TalkSchema, req.body).kind)));
+  api.post("/talks", signedIn, handle(() => present().list()));
+  api.post("/talk", signedIn, handle((req) => { const { kind, id } = parse(TalkSchema, req.body); return present().show(kind, id); }));
+  // The file is the body as it is. Its name is a header, so it stays out of access logs.
+  api.post("/talk/file", signedIn, express.raw({ type: "application/octet-stream", limit: MAX_FILE }), handle(async (req) => {
+    let name = "";
+    try { name = decodeURIComponent(req.header("x-file-name") ?? ""); } catch { /* it gets a plain name */ }
+    if (!Buffer.isBuffer(req.body)) throw new WebError(400, "invalid", "Send the file as application/octet-stream.");
+    return present().files.add(name, req.body);
+  }));
+  // Only pictures are shown again, with the type their content has.
+  api.get("/talk/file/:id", signedIn, handle(async (req, res) => {
+    const { files } = present(), file = await files.find(String(req.params.id));
+    if (!file.type.startsWith("image/")) throw new WebError(404, "not_found", "There is no such picture.");
+    res.type(file.type).send((await files.open(file)).data);
+  }));
   api.post("/talk/say", signedIn, handle(async (req) => {
-    const { kind, lang, requestId: id, text, fresh, spoken } = parse(SaySchema, req.body);
-    await present().say(kind, lang, { requestId: id, ...(text ? { text } : {}), ...(fresh ? { fresh } : {}), ...(spoken ? { spoken } : {}) });
-    return present().show(kind);
+    const { kind, lang, requestId: request, text, fresh, spoken, id, files, web } = parse(SaySchema, req.body);
+    const talkId = await present().say(kind, lang, { requestId: request, ...(id ? { id } : {}), ...(files ? { files } : {}), ...(web === undefined ? {} : { web }), ...(text ? { text } : {}), ...(fresh ? { fresh } : {}), ...(spoken ? { spoken } : {}) });
+    return present().show(kind, talkId);
   }));
   api.post("/talk/stop", signedIn, handle(async () => { present().stop(); return { ok: true }; }));
   // The answer as it is written, as server-sent events. It starts with everything so far, so a page that lost its
   // connection only has to ask again.
   api.post("/talk/follow", signedIn, handle(async (req, res) => {
-    const { kind } = parse(TalkSchema, req.body);
+    const { kind, id } = parse(TalkSchema, req.body);
     const send = (event: TalkEvent | { type: "state"; talk: unknown }) => { res.write(`data: ${JSON.stringify(event)}\n\n`); };
     const waiting: TalkEvent[] = [];
     let live = false;
@@ -352,7 +367,7 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
     const beat = setInterval(() => { res.write(":\n\n"); }, 15_000);
     res.on("close", () => { clearInterval(beat); leave?.(); });
     try {
-      const talk = await present().show(kind);
+      const talk = await present().show(kind, id);
       res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "X-Accel-Buffering": "no" });
       send({ type: "state", talk });
       live = true;
@@ -369,7 +384,8 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   api.post("/tidy", signedIn, handle(async (req) => { await present().tidy(parse(TidySchema, req.body).lang); return { ok: true }; }));
   api.use((_req, res) => res.status(404).json({ error: "not_found", message: "Not found." }));
   api.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    const known = error instanceof WebError || error instanceof TalkError ? error : new WebError(400, "failed", error instanceof Error ? error.message : String(error));
+    const known = error instanceof WebError || error instanceof TalkError ? error : error instanceof FileError ? new WebError(error.code === "not_found" ? 404 : 415, error.code, error.message)
+      : (error as { type?: string } | null)?.type === "entity.too.large" ? new WebError(413, "file_too_large", "The file is too large.") : new WebError(400, "failed", error instanceof Error ? error.message : String(error));
     res.status(known.status).json({ error: known.code, message: known.message });
   });
   app.use("/web", api);
