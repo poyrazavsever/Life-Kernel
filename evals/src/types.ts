@@ -1,6 +1,6 @@
 import type { LifeMentor } from "@life-mentor/core";
 
-/** One call a model made to the Life Mentor Agent server, as the tool wrapper recorded it. */
+/** One call a model made to the Mentor Agent server, as the tool wrapper recorded it. */
 export interface ToolCall {
   at: string;
   tool: string;
@@ -46,7 +46,7 @@ export interface SeedContext {
 }
 
 export interface OracleContext {
-  /** Call a Life Mentor Agent tool and parse its JSON reply; a tool error throws. */
+  /** Call a Mentor Agent tool and parse its JSON reply; a tool error throws. */
   // Replies are parsed JSON of many shapes, and the oracles read their fields directly.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   call(tool: string, args: Record<string, unknown>): Promise<any>;

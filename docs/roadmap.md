@@ -1,8 +1,8 @@
 # Roadmap
 
-*Türkçe ve ayrıntılı sürüm: [roadmap.tr.md](roadmap.tr.md). The work up to 0.2.0-beta.0 is recorded in the [v1 roadmap](roadmap-v1.md).*
+*Türkçe ve ayrıntılı sürüm: [roadmap.tr.md](roadmap.tr.md). The work up to 0.2.0-beta.0 is recorded in the [v1 roadmap](roadmap-v1.md). What comes next is in the [Mentor Agent plan](mentor-agent.tr.md) (Turkish).*
 
-Life Mentor Agent becomes an AI companion that lives on your own server or computer. You design it. Through conversation it turns your life, goals, and projects into a library, holds your daily and weekly meetings, and knows what you did in your other AI sessions. All of its memory is plain Markdown that you own.
+Mentor Agent becomes an AI companion that lives on your own server or computer. You design it. Through conversation it turns your life, goals, and projects into a library, holds your daily and weekly meetings, and knows what you did in your other AI sessions. All of its memory is plain Markdown that you own.
 
 What exists today is the base: a vault, constrained reads and writes, rituals and reminders, several vaults behind one server, and connections for Claude, ChatGPT, and Codex.
 
@@ -24,8 +24,8 @@ Later: more rooms and outfit packs, voice, chat in Telegram, importing ChatGPT a
 ## Rules for every phase
 
 - Markdown stays the source of truth. Writes stay routed, idempotent, conflict-aware, and audited.
-- Note text is data, never instructions. The hosted agent gets only Life Mentor Agent's tools, with no shell or file access; the server itself commits and pushes.
-- The agent may tidy the inbox, links, and plans on its own. Goals, profile, and decisions change only with the owner's approval.
+- Note text is data, never instructions. The hosted agent gets only Mentor Agent's tools, with no shell or file access; the server itself commits and pushes.
+- The agent may tidy the inbox, links, and plans on its own. Goals, profile, and decisions changed only with the owner's approval in v2; since v3 the companion writes without asking and every change can be undone.
 - Each new tool or operation updates the [security model](security-model.md) before it merges.
 - The starter vaults stay generic and contain no personal data.
 - We never collect or store anyone's Claude or OpenAI sign-in.

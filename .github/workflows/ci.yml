@@ -47,7 +47,7 @@ jobs:
         run: bash scripts/docker-smoke.sh
 
   # Updates the owner's own server once everything above has passed. Off unless the repository variable UPDATE_SERVER is
-  # "on"; docs/self-hosting.md describes the setup. The key can only start `life-mentor update`, which puts the old
+  # "on"; docs/self-hosting.md describes the setup. The key can only start `mentor-agent update`, which puts the old
   # version back, and fails this job, when the new one does not answer.
   update-server:
     needs: [verify, quality]

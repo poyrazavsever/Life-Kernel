@@ -9,10 +9,10 @@ const paths = { node: "/usr/bin/node", cli: "/opt/life mentor/apps/cli/dist/inde
 
 describe("schedulePlan", () => {
   it("registers a Windows task that runs a wrapper script, quoted for paths with spaces", () => {
-    const plan = schedulePlan("win32", { ...paths, node: "C:\\Program Files\\nodejs\\node.exe", cli: "C:\\Life Mentor Agent\\cli.js", config: "C:\\Life Mentor Agent\\life-mentor.config.json", stateDir: "C:\\Life Mentor Agent\\state" }, 5);
+    const plan = schedulePlan("win32", { ...paths, node: "C:\\Program Files\\nodejs\\node.exe", cli: "C:\\Mentor Agent\\cli.js", config: "C:\\Mentor Agent\\life-mentor.config.json", stateDir: "C:\\Mentor Agent\\state" }, 5);
     expect(plan.files[0]!.path).toMatch(/life-mentor-tick\.cmd$/);
     const script = plan.files[0]!.content;
-    expect(script.startsWith('@echo off\r\nchcp 65001 >nul\r\n"C:\\Program Files\\nodejs\\node.exe" "C:\\Life Mentor Agent\\cli.js" tick --config "C:\\Life Mentor Agent\\life-mentor.config.json" > "C:\\Life Mentor Agent\\state')).toBe(true);
+    expect(script.startsWith('@echo off\r\nchcp 65001 >nul\r\n"C:\\Program Files\\nodejs\\node.exe" "C:\\Mentor Agent\\cli.js" tick --config "C:\\Mentor Agent\\life-mentor.config.json" > "C:\\Mentor Agent\\state')).toBe(true);
     expect(script.endsWith('last-tick.json" 2>&1\r\n')).toBe(true);
     expect(plan.install[0]).toMatchObject({ verbatim: true, argv: ["schtasks", "/Create", "/TN", "LifeMentor\\Tick", "/SC", "MINUTE", "/MO", "5", "/TR", expect.stringMatching(/^"\\".*life-mentor-tick\.cmd\\""$/), "/F"] });
     expect(plan.uninstall[0]).toMatchObject({ argv: ["schtasks", "/Delete", "/TN", "LifeMentor\\Tick", "/F"], allowFailure: true });

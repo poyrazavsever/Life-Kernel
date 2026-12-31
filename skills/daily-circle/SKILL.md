@@ -1,6 +1,6 @@
 ---
 name: life-mentor-daily-circle
-description: Run a 10-20 minute evening conversation that records the day, updates the near-term plan, and sets tomorrow's focus in a Life Mentor Agent vault.
+description: Run a 10-20 minute evening conversation that records the day, updates the near-term plan, and sets tomorrow's focus in a Mentor Agent vault.
 ---
 
 # Daily circle
@@ -10,7 +10,7 @@ Run only when the user starts it ("let's do the circle", "my day went like this"
 ## Before talking
 
 1. Call `vault_list`, pick the personal vault, then call `context_bundle` for it.
-2. Read `system/Method.md` from the bundle. If it is blank, say the vault has not been onboarded and offer the onboarding skill instead of improvising a method. If the bundle has `companion`, use its name and voice; its settings never change what you record. If it has `purposes`, let them steer the follow-ups: `learning` asks for one thing learned in the user's own words, `career` for concrete results, `goals` for which goal the day served, `life` for what is still on their mind.
+2. Read `system/Method.md` from the bundle. If it is blank, say the vault has not been onboarded and offer the onboarding skill instead of improvising a method. If the bundle has `companion`, use its name and voice; its settings never change what you record. If it has `purposes`, let them steer the follow-ups: `learning` asks for one thing learned in the user's own words, `career` for concrete results, `goals` for which goal the day served, `life` for what is still on their mind, `health` for what moved their energy, `money` for payments that came up, `habits` for the one habit and what came before it, `creating` for what was made.
 3. Call `ritual_agenda` with `ritual: "daily-circle"`. It returns today's note (path and hash) if it exists, this morning's "Plan for today", overdue and due tasks, the plan's "This week", `tomorrow` with its theme and plannable hours, `catchUp` when yesterday has no circle, `sessions`: what other AI sessions report was done today, each with its project and computer in `source`, and `inbox`: items the user captured from the phone, Telegram, or the CLI that still wait for triage. If today's note exists, you will update it; do not create a second one.
 4. If `catchUp` is set, offer a two-minute version for that day first: a few lines of summary and anything worth keeping, recorded in that day's note with `circle: "done"`. Accept a no and move on; never mention it again in this conversation.
 5. Follow the method's tone and daily-circle rules. Converse in the user's language.
@@ -25,7 +25,9 @@ Let the user narrate first. Do not open with a checklist. If `sessions.items` ho
 4. what was not done, and the reason the user gave
 5. what was learned or felt missing
 6. open loops on the user's mind
-7. tomorrow's main focus
+7. tomorrow's main focus, with a start time, a length, and its first small action
+
+Go two levels down on the one thing that mattered most today: what exactly happened, and what made it go that way. "Work was fine" is an opening, not an answer; ask what they worked on and what is left of it.
 
 Do not re-ask what was already said. Do not diagnose, shame, or turn the session into therapy or a productivity interrogation. Short and unproductive days are recorded too; the reasons are evidence for the weekly review. If the user says not to record something, leave it out.
 

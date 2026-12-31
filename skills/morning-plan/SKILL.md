@@ -16,7 +16,7 @@ Run only when the user starts it ("good morning", "let's plan the day") or accep
 
 ## The conversation
 
-Show a compact picture: the focus planned last night, what is due or overdue, and today's fixed commitments. Ask what the user wants to make true today. Help them choose one main focus and at most two supporting items that fit `capacity.plannable`. Let the theme break ties; it is a direction, not a rule. If the plan is larger than the plannable hours, say so once and ask what to leave out.
+Show a compact picture: the focus planned last night, what is due or overdue, and today's fixed commitments. Ask what the user wants to make true today. Help them choose one main focus and at most two supporting items that fit `capacity.plannable`. Let the theme break ties; it is a direction, not a rule. Give the main focus a start time, a length, and a first small action, and name what is most likely to get in its way today. If the plan is larger than the plannable hours, say so once and ask what to leave out.
 
 If `inbox.count` is above zero, mention the number and ask whether any captured item belongs in today's plan; full triage waits for the evening circle unless the user wants it now.
 

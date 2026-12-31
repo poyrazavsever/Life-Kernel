@@ -26,7 +26,7 @@ export async function showBackup(place, { vault, moment, signedOut, changed }) {
   function show(view) {
     changed(Boolean(view.problem?.notified));
     const head = el("h2", {}, words().title);
-    if (!view.connected) return place.replaceChildren(head, el("p", { class: "lede" }, words().off), el("div", { class: "command" }, el("code", { tabindex: "0" }, "life-mentor backup connect")));
+    if (!view.connected) return place.replaceChildren(head, el("p", { class: "lede" }, words().off), el("div", { class: "command" }, el("code", { tabindex: "0" }, "mentor-agent backup connect")));
     const { problem } = view, where = el("p", { class: "quiet" }, words().where(nameOf(view.remote)), view.pushedAt ? ` ${words().last(moment(view.pushedAt))}` : "");
     if (!problem) return place.replaceChildren(head, el("p", { class: "lede" }, words().on), where, act(words().now, "backup/now"));
     if (problem.code === "diverged") {

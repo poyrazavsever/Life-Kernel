@@ -5,8 +5,9 @@ import { cp, mkdir, mkdtemp, readFile, realpath, rm, utimes, writeFile } from "n
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LifeMentor, loadConfig, OwnerLibrary, PendingWrites } from "@life-mentor/core";
+import { LifeMentor, loadConfig, Mentorships, OwnerLibrary } from "@life-mentor/core";
 import { COMPANION, CONTENT } from "../demo/content.mjs";
+import { MENTORSHIP } from "../demo/mentorship.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), ".."), out = join(repo, "demo", "dist");
 const work = await realpath(await mkdtemp(join(tmpdir(), "life-mentor-demo-")));
@@ -16,12 +17,12 @@ const day = (n) => { const date = new Date(started); date.setHours(12); date.set
 const sunday = day((7 - started.getDay()) % 7 || 7);
 
 async function record(lang) {
-  const root = join(work, lang), content = CONTENT[lang]({ day });
+  const root = join(work, lang), content = CONTENT[lang]({ day }), mentorship = MENTORSHIP[lang]({ day });
   execFileSync(process.execPath, [join(repo, "apps/cli/dist/index.js"), "init", join(root, "personal"), "--lang", lang, "--config", join(root, "life-mentor.config.json")], { cwd: work, stdio: "ignore", env: { ...process.env, INIT_CWD: work, LIFE_MENTOR_CONFIG: join(root, "life-mentor.config.json") } });
   const kernel = new LifeMentor(await loadConfig(join(root, "life-mentor.config.json"))), vault = join(root, "personal"), vaultId = kernel.config.vaults[0].id;
-  const library = new OwnerLibrary(kernel), pending = new PendingWrites(kernel);
+  const library = new OwnerLibrary(kernel);
 
-  for (const [index, { path, type, area, at, fields = {}, source = "user statement", body }] of content.notes.entries()) {
+  for (const [index, { path, type, area, at, fields = {}, source = "user statement", body }] of [...content.notes, ...mentorship.notes].entries()) {
     const front = { id: `demo-${index}`, type, status: "active", area, privacy: "personal", ai_access: "context", created: day(at), updated: day(at), source, source_date: day(at), ...fields };
     await mkdir(dirname(join(vault, path)), { recursive: true });
     await writeFile(join(vault, path), `---\n${Object.entries(front).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join("\n")}\n---\n\n${body}`, "utf8");
@@ -54,26 +55,20 @@ async function record(lang) {
     }
     const { changes } = await library.changes(vaultId), full = [];
     for (const change of changes) full.push({ ...await library.change(vaultId, change.requestId), at: times.get(change.requestId) ?? change.at, undoable: false });
-    return { books, areas, notes, changes: full };
+    return { books, areas, notes, changes: full, links: (await library.web(vaultId)).links };
   };
 
   for (const change of content.earlier) await write(change);
   const states = [await look()];
   for (const change of content.circle) await write(change);
-  const wish = await request(content.wish);
-  await pending.propose(wish, client);
+  await write(content.wish);
   states.push(await look());
-  const waiting = await pending.list(vaultId);
-  await pending.decide(vaultId, [wish.requestId], true);
-  const accepted = await look();
-  // Declining leaves the library as it was after the circle.
-  states.push(accepted, { ...states[1], notes: Object.fromEntries(Object.keys(accepted.notes).map((path) => [path, states[1].notes[path] ?? states[0].notes[path]])) });
-  return { today: day(0), sunday, companion: { ...COMPANION, purposes: ["career", "learning"] }, states, pending: waiting, talk: content.talk };
+  return { today: day(0), sunday, companion: { ...COMPANION, purposes: ["career", "learning"] }, states, talk: content.talk, mentorship: await new Mentorships(kernel).get(vaultId, mentorship.path), lesson: mentorship.lesson, quiz: mentorship.quiz };
 }
 
 // What a link to the demo shows in a chat or a post. These readers need the picture's full address.
-const SITE = "https://poyrazavsever.github.io/life-mentor-agent/";
-const CARD = [["property", "og:title", "Life Mentor Agent"], ["property", "og:description", "A pixel companion that remembers your life, in a library you own."], ["property", "og:type", "website"], ["property", "og:url", SITE], ["property", "og:image", `${SITE}social.png`], ["property", "og:image:width", "1280"], ["property", "og:image:height", "640"], ["name", "twitter:card", "summary_large_image"]]
+const SITE = "https://poyrazavsever.github.io/mentor-agent/";
+const CARD = [["property", "og:title", "Mentor Agent"], ["property", "og:description", "A pixel companion that remembers your life, in a library you own."], ["property", "og:type", "website"], ["property", "og:url", SITE], ["property", "og:image", `${SITE}social.png`], ["property", "og:image:width", "1280"], ["property", "og:image:height", "640"], ["name", "twitter:card", "summary_large_image"]]
   .map(([kind, name, content]) => `<meta ${kind}="${name}" content="${content}">`).join("\n");
 const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'";
 try {
@@ -94,7 +89,7 @@ try {
       .replace("<script type=\"module\"", "<link rel=\"stylesheet\" href=\"demo.css\">\n<script type=\"module\" src=\"demo.js\"></script>\n$&"), "utf8");
   }
   await cp(join(repo, "assets/brand/social.png"), join(out, "social.png"));
-  await writeFile(join(out, "index.html"), `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Life Mentor Agent</title>\n${CARD}\n<link rel="icon" href="room/favicon.ico">\n<meta http-equiv="refresh" content="0; url=room/">\n</head>\n<body><a href="room/">Open the demo</a></body>\n</html>\n`, "utf8");
+  await writeFile(join(out, "index.html"), `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Mentor Agent</title>\n${CARD}\n<link rel="icon" href="room/favicon.ico">\n<meta http-equiv="refresh" content="0; url=room/">\n</head>\n<body><a href="room/">Open the demo</a></body>\n</html>\n`, "utf8");
   await writeFile(join(out, ".nojekyll"), "", "utf8");
   console.log(`The demo is in ${out}. Look at it with: npx --yes http-server demo/dist, or any static file server.`);
 } finally { await rm(work, { recursive: true, force: true }); }

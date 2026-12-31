@@ -1,6 +1,6 @@
 ---
 name: life-mentor-quarterly-review
-description: Step back once a quarter to check direction, goal horizons, and the balance between areas in a Life Mentor Agent vault, and set the next quarter's direction.
+description: Step back once a quarter to check direction, goal horizons, and the balance between areas in a Mentor Agent vault, and set the next quarter's direction.
 ---
 
 # Quarterly review

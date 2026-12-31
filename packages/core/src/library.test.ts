@@ -47,6 +47,13 @@ describe("the owner's library", () => {
     expect(second.books.map(({ title }) => title)).toEqual(["Body and mind", "Diary needle", "New", "Run"]);
   });
 
+  it("knows which notes are linked, by path or by name, and notices a new link", async () => {
+    const { vault, library } = await setup(false);
+    expect((await library.web("me")).links).toEqual([["goals/diary.md", "goals/run.md"]]);
+    await writeFile(join(vault, "goals/money.md"), note("Money", "ai_access: restricted\n", "[[goals/Run.md|run]], [[run#Why]], [[money]], [[nowhere]]"), "utf8");
+    expect((await library.web("me")).links).toEqual([["goals/diary.md", "goals/run.md"], ["goals/money.md", "goals/run.md"]]);
+  });
+
   it("opens a note with its text, writer, and the notes that mention it, and nothing outside the shelves", async () => {
     const { kernel, library, why } = await setup();
     await why("library-0001", "Sleep better.");
@@ -76,7 +83,7 @@ describe("the owner's library", () => {
     await why("library-0012", "Second.");
     const before = await library.changes("me");
     expect(before.history).toBe(true);
-    expect(before.changes.map(({ requestId, kind, undoable }) => [requestId, kind, undoable])).toEqual([["library-0012", "update_section", true], ["library-0011", "update_section", false], ["library-0010", "create", false]]);
+    expect(before.changes.map(({ requestId, kind, undoable }) => [requestId, kind, undoable])).toEqual([["library-0012", "update_section", true], ["library-0011", "update_section", false], ["library-0010", "create", true]]);
     const lines = (await library.change("me", "library-0012")).diff!;
     expect(lines.filter(({ kind }) => kind !== "same")).toEqual(expect.arrayContaining([{ kind: "remove", text: "First." }, { kind: "add", text: "Second." }]));
     expect((await library.change("me", "library-0010")).diff!.every(({ kind }) => kind === "add")).toBe(true);

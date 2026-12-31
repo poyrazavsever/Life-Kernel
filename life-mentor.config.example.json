@@ -193,6 +193,10 @@
             "talkativeness",
             "accountability",
             "outlook",
+            "curiosity",
+            "initiative",
+            "structure",
+            "pace",
             "skin",
             "hair",
             "hair_color",
@@ -205,6 +209,36 @@
             "bottom_color",
             "accessory",
             "accessory_color"
+          ]
+        },
+        "mentorship": {
+          "folder": "mentorships",
+          "type": "mentorship",
+          "status": "active",
+          "area": "learning",
+          "policy": "auto",
+          "fields": [
+            "status",
+            "area",
+            "kind",
+            "teaching",
+            "outfit",
+            "due",
+            "next_action"
+          ]
+        },
+        "lesson": {
+          "folder": "lessons",
+          "type": "lesson",
+          "status": "active",
+          "area": "learning",
+          "policy": "auto",
+          "fields": [
+            "status",
+            "area",
+            "mentorship",
+            "topic",
+            "next_action"
           ]
         },
         "course": {

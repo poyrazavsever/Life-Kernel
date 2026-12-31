@@ -50,7 +50,7 @@ const app = createHttpApp(kernel, {
   captureToken: process.env.LIFE_MENTOR_CAPTURE_TOKEN || undefined
 });
 
-// In remote and Docker mode the server checks rituals itself; locally, `life-mentor schedule install` does.
+// In remote and Docker mode the server checks rituals itself; locally, `mentor-agent schedule install` does.
 if (process.env.LIFE_MENTOR_SCHEDULER === "on") {
   const minutes = Number(process.env.LIFE_MENTOR_TICK_MINUTES ?? "5");
   if (!(minutes >= 1 && minutes <= 60)) throw new Error("LIFE_MENTOR_TICK_MINUTES must be between 1 and 60.");
@@ -79,5 +79,5 @@ new Backups(kernel).start((message) => process.stderr.write(`Backup failed: ${me
 app.listen(port, host, (error?: Error) => {
   if (error) { process.stderr.write(`The server could not start: ${error.message}\n`); process.exit(1); }
   void mkdir(kernel.config.stateDir, { recursive: true }).then(() => replaceFile(join(kernel.config.stateDir, "server.json"), `${JSON.stringify({ pid: process.pid, port })}\n`)).catch(() => undefined);
-  process.stderr.write(`Life Mentor Agent listening on http://${host}:${port}${publicUrl ? ` (OAuth issuer ${publicUrl})` : ""}\n`);
+  process.stderr.write(`Mentor Agent listening on http://${host}:${port}${publicUrl ? ` (OAuth issuer ${publicUrl})` : ""}\n`);
 });

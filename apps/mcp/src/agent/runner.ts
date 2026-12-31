@@ -20,6 +20,8 @@ export interface RunInput {
   mcpToken: string;
   /** What the user sent along. */
   files?: RunFile[];
+  /** The model for this run, instead of the configured one. */
+  model?: string;
   /** Whether the provider's own web search is open to this run. */
   web?: boolean;
   /** An empty folder: nothing of the project or the vault is in the CLI's working directory. */
@@ -60,10 +62,14 @@ export function commandFor(config: AgentConfig, input: Pick<RunInput, "system" |
       "--system-prompt", input.system, ...(config.model ? ["--model", config.model] : []), ...(input.session ? ["--resume", input.session] : [])
     ] };
   }
-  const settings: Record<string, string | number> = {
+  const settings: Record<string, string | number | boolean> = {
     // The search index OpenAI keeps, not live pages: an address made up by a hostile text is never visited.
-    web_search: input.web ? "cached" : "disabled", approval_policy: "never", project_doc_max_bytes: 0, "agents.max_depth": 0, developer_instructions: input.system,
-    [`mcp_servers.${SERVER}.url`]: input.mcpUrl, [`mcp_servers.${SERVER}.bearer_token_env_var`]: TOKEN_VARIABLE, [`mcp_servers.${SERVER}.default_tools_approval_mode`]: "approve"
+    web_search: input.web ? "cached" : "disabled", approval_policy: "never", project_doc_max_bytes: 0, "agents.max_depth": 0,
+    // Without these Codex tells the model which skills the owner has installed and where, and the folder it runs in.
+    "skills.include_instructions": false, include_environment_context: false, developer_instructions: input.system,
+    [`mcp_servers.${SERVER}.url`]: input.mcpUrl, [`mcp_servers.${SERVER}.bearer_token_env_var`]: TOKEN_VARIABLE, [`mcp_servers.${SERVER}.default_tools_approval_mode`]: "approve",
+    // Building and testing homework takes longer than Codex waits by default.
+    [`mcp_servers.${SERVER}.tool_timeout_sec`]: 180
   };
   const pictures = (input.files ?? []).flatMap(({ path }) => ["--image", path]);
   return { command, args: [
@@ -121,7 +127,7 @@ export function createReader(runner: Runner, on: Pick<RunInput, "onText" | "onTo
         if (line.type === "system" && line.subtype === "init") {
           reader.session = string(line.session_id) || undefined;
           const extra = Array.isArray(line.tools) ? line.tools.filter((tool) => !String(tool).startsWith(`mcp__${SERVER}__`) && !(on.web && tool === CLAUDE_SEARCH)) : ["unknown"];
-          if (extra.length > 0) throw new RunError("agent_unsafe", `Claude Code offered tools beyond Life Mentor Agent: ${extra.slice(0, 5).join(", ")}.`);
+          if (extra.length > 0) throw new RunError("agent_unsafe", `Claude Code offered tools beyond Mentor Agent: ${extra.slice(0, 5).join(", ")}.`);
           const server = list(line.mcp_servers).find(({ name }) => name === SERVER);
           if (server?.status === "failed") throw new RunError("agent_failed", "Claude Code could not reach the library.");
         } else if (line.type === "stream_event" && !line.parent_tool_use_id) {
@@ -171,7 +177,7 @@ export function createRunner(config: AgentConfig, env: NodeJS.ProcessEnv = proce
     const signal = AbortSignal.any([input.signal, timeout]);
     try {
       signal.throwIfAborted();
-      return await gemini({ ...input, signal }, key!, config.model);
+      return await gemini({ ...input, signal }, key!, input.model ?? config.model);
     } catch (error) {
       const reason = error instanceof Error ? error.message : "";
       const code = input.signal.aborted ? "agent_stopped" : timeout.aborted ? "agent_timeout" : reason === "unsafe" ? "agent_unsafe" : classify(reason);
@@ -179,13 +185,14 @@ export function createRunner(config: AgentConfig, env: NodeJS.ProcessEnv = proce
     }
   };
   return async (given) => {
+    const chosen = given.model ? { ...config, model: given.model } : config;
     // Claude and Google read PDFs themselves; Codex takes only pictures.
     const { prompt, rest } = await withText(given.prompt, given.files, config.runner === "codex");
     const input = { ...given, prompt, files: rest };
     return new Promise((resolve, reject) => {
       if (input.signal.aborted) return void reject(new RunError("agent_stopped", "Stopped."));
       const python = config.command ?? env.LIFE_MENTOR_PYTHON;
-      const { command, args } = commandFor(google && python ? { ...config, command: python } : config, input);
+      const { command, args } = commandFor(google && python ? { ...chosen, command: python } : chosen, input);
       const child = spawn(command, args, { cwd: input.cwd, env: { ...agentEnv(config.runner, env), [TOKEN_VARIABLE]: input.mcpToken }, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
       const reader = createReader(config.runner, input);
       let stopped: RunError | undefined, errors = "";
@@ -209,7 +216,7 @@ export function createRunner(config: AgentConfig, env: NodeJS.ProcessEnv = proce
         try { reader.read(parsed); } catch (error) { stop(error instanceof RunError ? error : new RunError("agent_failed", String(error))); }
       });
       child.stdin.on("error", () => undefined);
-      child.stdin.end(stdinFor(config, input));
+      child.stdin.end(stdinFor(chosen, input));
       const finish = (settle: () => void) => {
         clearTimeout(timer);
         input.signal.removeEventListener("abort", abort);

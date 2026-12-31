@@ -28,8 +28,24 @@ export const ICONS = {
   search: sketch(16, 16, ({ disc, line }) => { line("#B9794A", 10, 10, 13, 13, 2); disc("#F4E3C5", 6, 6, 5); disc("#8FC4F2", 6, 6, 3.4); disc(WHITE, 5, 5, 1.2); }),
   /** A written scroll: what changed. */
   changes: sketch(16, 16, ({ box }) => { box("#F4E3C5", 3, 2, 10, 12); box("#D6BD94", 3, 12, 10, 2); box("#2E9E83", 5, 4, 6, 1); box("#2E9E83", 5, 6, 4, 1); box("#E8475B", 5, 8, 6, 1); box("#E8475B", 5, 10, 3, 1); }),
+  /** A door: the mentorship rooms. */
+  rooms: sketch(16, 16, ({ box }) => { box("#B9794A", 3, 1, 10, 14); box("#96582F", 5, 3, 6, 4); box("#96582F", 5, 9, 6, 4); box("#FFC73B", 10, 7, 2, 2); }),
+  /** Two cards, one over the other: questions to learn with. */
+  cards: sketch(16, 16, ({ box }) => { box("#FFC73B", 5, 1, 9, 11); box(INK, 2, 3, 11, 12); box(WHITE, 3, 4, 9, 10); box("#E8475B", 6, 6, 3, 1); box("#E8475B", 8, 7, 1, 2); box("#E8475B", 7, 9, 1, 1); box("#E8475B", 7, 11, 1, 1); }),
+  /** A sheet with ticks: an exam. */
+  exam: sketch(16, 16, ({ box, line }) => { box(WHITE, 2, 1, 12, 14); for (const y of [4, 8, 12]) box("#8C95AB", 8, y, 4, 1); for (const y of [3, 7, 11]) { line("#2E9E83", 4, y + 1, 5, y + 2, 1); line("#2E9E83", 5, y + 2, 6, y, 1); } }),
+  "room-software": sketch(16, 16, ({ box, line }) => { box("#525B8C", 1, 2, 14, 10); box("#1D2440", 2, 3, 12, 8); box("#8C95AB", 5, 13, 6, 1); line("#FFC73B", 4, 5, 6, 7, 1); line("#FFC73B", 6, 7, 4, 9, 1); box("#CFE3FB", 8, 9, 4, 1); }),
+  "room-study": sketch(16, 16, ({ box }) => { box("#3D6FD8", 1, 3, 14, 11); box(WHITE, 2, 3, 5, 9); box(WHITE, 8, 3, 6, 9); box(INK, 7, 3, 1, 10); for (const y of [5, 7, 9]) { box("#8C95AB", 3, y, 3, 1); box("#8C95AB", 9, y, 4, 1); } }),
+  "room-economy": sketch(16, 16, ({ box, line }) => { box("#2E9E83", 2, 9, 3, 5); box("#FFC73B", 6, 6, 3, 8); box("#E8475B", 10, 3, 3, 11); line("#3D6FD8", 2, 6, 8, 2, 1); }),
+  "room-life": sketch(16, 16, ({ box, disc }) => { disc("#2E9E83", 5, 5, 3.6); disc("#2E9E83", 10, 5, 3.6); disc("#207562", 7.5, 3.5, 3); box("#2E9E83", 7, 6, 2, 5); box("#B9794A", 4, 11, 8, 4); }),
+  "room-blank": sketch(16, 16, ({ box, line }) => { box("#F4E3C5", 2, 1, 12, 14); line("#E8475B", 5, 11, 11, 4, 2); box("#FFC73B", 4, 11, 2, 2); }),
   /** Two joined rings: other computers. */
   links: sketch(16, 16, ({ box }) => { box("#3D6FD8", 1, 5, 8, 6); box("#FFC73B", 7, 5, 8, 6); box(INK, 3, 7, 4, 2); box(INK, 9, 7, 4, 2); box("#3D6FD8", 7, 9, 2, 2); }),
+  /** Three joined points: the note map. */
+  map: sketch(16, 16, ({ box, line }) => { line("#8C95AB", 4, 5, 11, 4, 1); line("#8C95AB", 4, 5, 8, 12, 1); line("#8C95AB", 11, 4, 8, 12, 1); box("#E8475B", 2, 3, 5, 5); box("#FFC73B", 10, 1, 5, 5); box("#2E9E83", 6, 10, 5, 5); }),
+  minus: sketch(14, 14, ({ box }) => { box(INK, 2, 6, 10, 2); }, null),
+  /** Four corners: everything at once. */
+  whole: sketch(14, 14, ({ box }) => { for (const [x, y] of [[1, 1], [9, 1], [1, 11], [9, 11]]) box(INK, x, y, 4, 2); for (const [x, y] of [[1, 1], [11, 1], [1, 9], [11, 9]]) box(INK, x, y, 2, 4); }, null),
   settings: sketch(16, 16, ({ box, disc }) => { box("#8C95AB", 6, 1, 4, 14); box("#8C95AB", 1, 6, 14, 4); box("#8C95AB", 3, 3, 10, 10); disc("#C9D1E0", 7.5, 7.5, 4.2); disc(INK, 7.5, 7.5, 1.9); }),
   talk: sketch(16, 16, ({ box }) => { box(WHITE, 1, 2, 14, 9); box(WHITE, 4, 11, 3, 2); box(INK, 4, 6, 2, 2); box(INK, 7, 6, 2, 2); box(INK, 10, 6, 2, 2); }),
   mic: sketch(16, 16, ({ box }) => { box("#E8475B", 6, 1, 4, 8); box("#FF9AA0", 6, 2, 1, 4); box("#8C95AB", 3, 6, 1, 4); box("#8C95AB", 12, 6, 1, 4); box("#8C95AB", 4, 10, 8, 1); box("#8C95AB", 7, 11, 2, 2); box("#8C95AB", 5, 13, 6, 1); }),
@@ -39,6 +55,28 @@ export const ICONS = {
   web: sketch(16, 16, ({ disc, box }) => { disc("#8FC4F2", 7.5, 7.5, 6.2); box("#2E9E83", 3, 4, 5, 3); box("#2E9E83", 4, 7, 3, 2); box("#2E9E83", 9, 7, 4, 4); box("#2E9E83", 10, 3, 2, 2); }),
   /** A written page: a file that was sent. */
   file: sketch(16, 16, ({ box }) => { box(WHITE, 3, 1, 10, 14); box(SHADE, 10, 1, 3, 3); box("#3D6FD8", 5, 6, 6, 1); box("#3D6FD8", 5, 8, 6, 1); box("#3D6FD8", 5, 10, 4, 1); }),
+  folder: sketch(16, 14, ({ box }) => { box("#E0A21F", 1, 2, 6, 3); box("#FFC73B", 1, 4, 14, 8); box("#E0A21F", 1, 10, 14, 2); }),
+  /** A closed book: a note from the shelves. */
+  book: sketch(16, 16, ({ box }) => { box("#2E9E83", 3, 1, 10, 13); box("#207562", 3, 1, 2, 13); box(WHITE, 5, 11, 8, 2); box("#FFC73B", 7, 4, 4, 2); }),
+  /** A slash on a key: commands. */
+  slash: sketch(16, 16, ({ box, line }) => { box(WHITE, 1, 1, 14, 13); box(SHADE, 1, 12, 14, 2); line(INK, 9, 3, 6, 10, 1); line(INK, 10, 3, 7, 10, 1); }),
+  /** A pen over paper: something new. */
+  pen: sketch(16, 16, ({ box, line }) => { box(WHITE, 2, 3, 10, 12); box(SHADE, 4, 11, 6, 1); line("#E8475B", 6, 9, 12, 3, 2); box("#FFC73B", 5, 10, 2, 2); }),
+  /** Books on a board: back to the library. */
+  shelf: sketch(16, 16, ({ box }) => { box("#E8475B", 2, 3, 3, 9); box("#3D6FD8", 5, 5, 3, 7); box("#FFC73B", 8, 2, 3, 10); box("#2E9E83", 11, 4, 3, 8); box("#B9794A", 1, 12, 14, 2); }),
+  /** A page with a column at the left. */
+  side: sketch(16, 14, ({ box }) => { box(WHITE, 1, 1, 14, 12); box("#FFC73B", 1, 1, 4, 12); box(INK, 5, 1, 1, 12); }),
+  sun: sketch(16, 16, ({ disc, box }) => { disc("#FFC73B", 7.5, 7.5, 4); for (const [x, y] of [[7, 1], [7, 13], [1, 7], [13, 7]]) box("#F08A4B", x, y, 2, 2); }),
+  moon: sketch(16, 16, ({ disc, box }) => { disc("#CFE3FB", 7, 7.5, 6); disc(null, 10.5, 5.5, 5); box("#FFC73B", 11, 4, 2, 2); }),
+  week: sketch(16, 16, ({ box }) => { box(WHITE, 2, 3, 12, 11); box("#E8475B", 2, 3, 12, 3); box("#8C95AB", 4, 1, 2, 3); box("#8C95AB", 10, 1, 2, 3); box("#3D6FD8", 4, 8, 8, 3); }),
+  month: sketch(16, 16, ({ box }) => { box(WHITE, 2, 3, 12, 11); box("#3D6FD8", 2, 3, 12, 3); box("#8C95AB", 4, 1, 2, 3); box("#8C95AB", 10, 1, 2, 3); for (const y of [8, 11]) for (const x of [4, 7, 10]) box("#8C95AB", x, y, 2, 1); }),
+  flag: sketch(16, 16, ({ box }) => { box("#B9794A", 3, 1, 2, 14); box("#2E9E83", 5, 2, 8, 6); box("#207562", 5, 7, 8, 1); }),
+  /** A hand that waves: getting to know each other. */
+  wave: sketch(16, 16, ({ box }) => { box("#FFC79A", 4, 6, 8, 8); for (const [x, y] of [[4, 2], [6, 1], [8, 1], [10, 3]]) box("#FFC79A", x, y, 1, 6); box("#FFC79A", 1, 8, 3, 2); box("#E8A874", 5, 12, 6, 2); }),
+  /** Two sheets: copy. */
+  copy: sketch(16, 16, ({ box }) => { box(SHADE, 5, 1, 9, 10); box(INK, 2, 4, 10, 11); box(WHITE, 3, 5, 8, 9); }),
+  check: sketch(14, 12, ({ line }) => { line("#2E9E83", 2, 5, 5, 8, 2); line("#2E9E83", 5, 8, 11, 2, 2); }),
+  down: sketch(8, 4, ({ box }) => { box(INK, 0, 0, 8, 1); box(INK, 1, 1, 6, 1); box(INK, 2, 2, 4, 1); box(INK, 3, 3, 2, 1); }, null),
   menu: sketch(16, 12, ({ box }) => { box(INK, 1, 1, 14, 2); box(INK, 1, 5, 14, 2); box(INK, 1, 9, 14, 2); }, null),
   send: sketch(14, 14, ({ box }) => { box(WHITE, 6, 1, 2, 12); box(WHITE, 4, 3, 6, 2); box(WHITE, 2, 5, 3, 2); box(WHITE, 9, 5, 3, 2); }),
   stop: sketch(14, 14, ({ box }) => { box(WHITE, 3, 3, 8, 8); }),

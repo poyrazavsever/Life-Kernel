@@ -60,7 +60,7 @@ export async function pollTelegram(kernel: LifeMentor, options: { deps?: Channel
   if (!channel) return { enabled: false, handled: 0, ignored: 0 };
   const deps = options.deps ?? defaultDeps();
   const owner = deps.env[channel.chatEnv];
-  if (!owner) throw new Error(`Set ${channel.chatEnv} to your Telegram chat ID (see life-mentor telegram setup).`);
+  if (!owner) throw new Error(`Set ${channel.chatEnv} to your Telegram chat ID (see mentor-agent telegram setup).`);
   const locale = kernel.config.notifications!.locale;
   const replies = REPLIES[locale];
   const vaultId = notificationsVault(kernel);

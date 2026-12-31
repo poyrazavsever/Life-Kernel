@@ -8,10 +8,10 @@ const NOTE = {
   en: ["Demo: Deniz is invented, and the answers are prepared. Nothing you type is sent anywhere.", "Set up your own", "Start over"],
   tr: ["Demo: Deniz uydurma biri, cevaplar da hazır. Yazdıkların hiçbir yere gitmez.", "Kendininkini kur", "Baştan başlat"]
 };
-const REPO = "https://github.com/poyrazavsever/life-mentor-agent";
+const REPO = "https://github.com/poyrazavsever/mentor-agent";
 
 // What the visitor did, kept until the tab is closed: how far the story is, the companion, and the conversations.
-const KEY = "life-mentor-demo";
+const KEY = "life-mentor-demo-2";
 const saved = (() => { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch { return null; } })() ?? { step: 0, companion: null, talks: {} };
 const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* it lasts until the page is left */ } };
 
@@ -36,7 +36,7 @@ function room(demo, { version }) {
   return {
     vault: "personal", vaults: ["personal"], version: `demo-${saved.step}`, now, interview: false, backupStopped: false,
     rituals: saved.step === 0 ? [{ id: "daily-circle", state: "due", dueAt: now }] : [{ id: "weekly-review", state: "upcoming", dueAt: `${demo.sunday}T18:00:00` }],
-    agent: { name: "Codex", used: 0, limit: 80, busy: Boolean(answering), tidying: false, waiting: saved.step === 1 ? demo.pending.length : 0, tidy: null, home: true },
+    agent: { id: "codex", name: "Codex", models: [{ id: "gpt-6.3-astra", name: "GPT-6.3-Astra" }, { id: "gpt-6.2-sol", name: "GPT-6.2-Sol" }], model: saved.model ?? null, used: 0, limit: 80, busy: Boolean(answering), tidying: false, tidy: null, home: true },
     companion: { name: companion.name, look: companion.look }, ...(version === `demo-${saved.step}` ? {} : { books: state.books, areas: state.areas })
   };
 }
@@ -81,26 +81,50 @@ function follow(kind) {
   }), { headers: { "content-type": "text/event-stream" } });
 }
 
+/** The questions of the demo, answered in the browser. */
+const quizOf = (demo) => {
+  const { questions, ...rest } = demo.quiz, answers = saved.quiz?.answers ?? [], finished = Boolean(saved.quiz?.finished);
+  return { ...rest, id: "demo-quiz", kind: "cards", talk: "chat", room: demo.mentorship.path, finished, questions: questions.map(({ correct, accepted, explain, ...question }, index) => {
+    const answer = answers[index] ?? null, right = answer !== null && (correct ? answer.join() === correct.join() : accepted.some((one) => one.trim() === answer.trim()));
+    return { ...question, answer, ...(answer !== null || finished ? { right, correct: correct ?? [], accepted: accepted ?? [], explain } : {}) };
+  }) };
+};
+
+const mentorshipOf = (demo) => ({ ...demo.mentorship, ...saved.mentorship, ...(saved.quiz?.finished ? { practice: { due: [], later: demo.mentorship.practice.due.length + demo.mentorship.practice.later } } : {}) });
+
 const answers = {
+  "mentorships": (demo) => [mentorshipOf(demo)],
+  "mentorship/set": (demo, { teaching, outfit, status }) => { saved.mentorship = { ...saved.mentorship, ...(teaching ? { teaching } : {}), ...(outfit ? { outfit } : {}), ...(status ? { status } : {}) }; keep(); return mentorshipOf(demo); },
+  "quiz": quizOf,
+  "quiz/answer": (demo, { at: index, answer: given }) => { const all = [...(saved.quiz?.answers ?? [])]; all[index] = given; saved.quiz = { answers: Array.from({ length: demo.quiz.questions.length }, (_, one) => all[one] ?? null) }; keep(); return quizOf(demo); },
+  "quiz/finish": (demo) => { saved.quiz = { ...saved.quiz, finished: true }; keep(); return quizOf(demo); },
   "login": () => ({ ok: true }), "logout": () => ({ ok: true }),
   "library": room, "search": search,
   "note": (demo, { path }) => noteAt(demo, path) ?? { status: 404, error: "not_found" },
   "changes": (demo, { path }) => ({ history: true, changes: at(demo).changes.filter((change) => !path || change.path === path) }),
   "change": (demo, { requestId }) => at(demo).changes.find((change) => change.requestId === requestId),
-  "links": () => [], "backup": () => ({ vaultId: "personal", connected: false }),
-  "talk": (_demo, { kind }) => talkOf(kind),
-  "talks": () => Object.entries(saved.talks).filter(([, messages]) => messages.length).map(([kind, messages]) => ({ id: kind, kind, title: messages.find(({ from }) => from === "owner")?.text.slice(0, 80) ?? "", updatedAt: messages.at(-1).at })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-  "talk/say": (demo, { kind, text: body, fresh }) => {
+  "map": (demo) => ({ links: at(demo).links }),
+  "desks": () => [], "links": () => [], "backup": () => ({ vaultId: "personal", connected: false }),
+  "talk": (demo, { kind, room: inside }) => {
+    if (!inside) return talkOf(kind);
+    const { questions, finished, title, id } = quizOf(demo);
+    return { kind, id: "lesson", messages: demo.lesson.map((message) => message.quiz ? { ...message, at: demo.today, quiz: { id, title, kind: "cards", count: questions.length, answered: questions.filter(({ answer }) => answer !== null).length, finished, right: questions.filter(({ right }) => right).length, judged: questions.length } } : { ...message, at: demo.today }) };
+  },
+  "agent/model": (_demo, { model }) => { saved.model = model; keep(); return { model }; },
+  "talks": (demo, { query = "", room: inside }) => inside ? [{ id: "lesson", kind: "chat", title: demo.lesson[0].text, updatedAt: new Date().toISOString() }] : Object.entries(saved.talks).filter(([, messages]) => messages.length).map(([kind, messages]) => ({ id: kind, kind, title: messages.find(({ from }) => from === "owner")?.text.slice(0, 80) ?? "", updatedAt: messages.at(-1).at })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).flatMap((talk) => {
+    const said = query && saved.talks[talk.kind].find((message) => fold(message.text).includes(fold(query)));
+    return !query ? [talk] : said ? [{ ...talk, found: said.text.slice(0, 110) }] : [];
+  }),
+  "talk/say": (demo, { kind, text: body, notes = [], fresh, room: inside }) => {
+    if (inside) return { status: 409, error: "demo" };
     if (answering) return { status: 409, error: "busy" };
     if (fresh || !saved.talks[kind]) saved.talks[kind] = [];
-    if (body) saved.talks[kind].push({ from: "owner", text: body, at: new Date().toISOString() });
+    if (body || notes.length) saved.talks[kind].push({ from: "owner", text: body ?? "", ...(notes.length ? { notes: notes.map((path) => ({ path, title: noteAt(demo, path)?.title ?? path })) } : {}), at: new Date().toISOString() });
     answering = { kind, text: "", tool: "", send: () => {} };
     void answer(demo, kind);
     return talkOf(kind);
   },
   "talk/stop": () => { if (answering) answering.stopped = true; return { ok: true }; },
-  "pending": (demo) => saved.step === 1 ? demo.pending : [],
-  "pending/decide": (_demo, { requestIds, approve }) => { saved.step = approve ? 2 : 3; keep(); return { done: requestIds, failed: [], waiting: [] }; },
   "companion": (demo, body) => {
     if (body.look) { saved.companion = { name: body.name, settings: body.settings, look: body.look, purposes: body.purposes }; keep(); }
     return { vaultId: "personal", voice: [], companionSha256: "0".repeat(64), methodSha256: "0".repeat(64), ...nameOf(demo) };

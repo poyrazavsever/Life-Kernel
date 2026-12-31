@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { appendFile, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseEnv } from "node:util";
 import { z } from "zod";
@@ -16,7 +16,7 @@ import { AgentSchema } from "./agent.js";
 import { NotificationsSchema } from "./nudges.js";
 import { evaluateRituals, parseQuietHours, RITUAL_FIELDS, RITUAL_IDS, type Outcome, type QuietHours, type RitualId, type RitualStatus } from "./rituals.js";
 import { rankNotes, type Candidate } from "./ranking.js";
-import { COMPANION_NOTE, readCompanion, readPurposes, type Companion, type Purpose } from "./companion.js";
+import { COMPANION_NOTE, readCompanion, readPurposes, SLIDERS, type Companion, type Purpose } from "./companion.js";
 import { aiAccessFor, isInside, markdownFiles, noteTitle, resolveMarkdownPath, vaultNotes } from "./notes.js";
 import { replaceSection } from "./sections.js";
 import { fold } from "./text.js";
@@ -28,10 +28,11 @@ export { parseTasks, type Task, type TaskPriority, type TaskStatus } from "./tas
 export { readFrontmatter, setFrontmatter, type FieldValue } from "./frontmatter.js";
 export { startHistory } from "./history.js";
 export { BACKUP_SETTINGS, BackupError, backupKey, Backups, parseRemote, restoreBackup, type BackupProblem, type BackupView, type Remote, type RestoredSettings } from "./backup.js";
-export { AgentSchema, agentEnv, checkAgent, findAgent, RUNNER_NAMES, RUNNERS, setAgent, type AgentCheck, type AgentConfig, type Runner } from "./agent.js";
-export { diffLines, type DiffLine } from "./diff.js";
+export { AgentSchema, agentEnv, agentModels, checkAgent, findAgent, RUNNER_NAMES, RUNNERS, setAgent, type AgentCheck, type AgentConfig, type AgentModel, type Runner } from "./agent.js";
 export { replaceFile } from "./files.js";
-export { PendingWrites, type Decision, type PendingWrite } from "./pending.js";
+export { applyWaiting } from "./pending.js";
+export { fold } from "./text.js";
+export { noteTitle } from "./notes.js";
 export { OwnerLibrary, type Book, type Change, type ChangeDetail } from "./library.js";
 export { resolveMarkdownPath } from "./notes.js";
 export { readSection, replaceSection } from "./sections.js";
@@ -42,8 +43,9 @@ export { capture, inboxItems, type CaptureResult, type InboxNote } from "./captu
 export { actionLink, actionSecret, verifyAction, NUDGE_ACTIONS, type NudgeAction } from "./actions.js";
 export { COMPANION_NOTE, PURPOSES, readCompanion, readPurposes, SLIDERS, type Companion, type Purpose, type Slider } from "./companion.js";
 export { TURKISH_HEADINGS } from "./headings.js";
+export { KIND_LINES, MENTORSHIP_KINDS, MentorshipError, Mentorships, OUTFITS, PRACTICE_STEPS, practise, readMentorship, readPractice, readRoadmap, TEACHING_LINES, TEACHING_STYLES, type Lesson, type Mentorship, type MentorshipKind, type Outfit, type TeachingStyle } from "./mentorship.js";
 export { currentScopes, defaultConfigPath, defaultStateDir, VAULT_META_DIR, vaultLocale, vaultMetaDir } from "./legacy.js";
-export { LINK_TOOLS, type LinkTool, type SessionReport } from "./link-client.js";
+export { HOMEWORK_LIMITS, homeworkCommand, LINK_TOOLS, plainName, withoutSecrets, type HomeworkResult, type HomeworkTask, type LinkTool, type SessionReport } from "./link-client.js";
 export { LinkError, SessionLinks, type LinkView, type ReportResult } from "./links.js";
 export { pollTelegram, telegramChats } from "./telegram.js";
 export { formatRituals, formatToday, todaySummary, type TodaySummary } from "./today.js";
@@ -177,13 +179,15 @@ const ROLLUP_MAX_CHARS = 600;
 const ROLLUP_LINK = /\[\[[^\]]+\]\]|https?:\/\/\S+|\b[a-z0-9][a-z0-9-_]*:[^\s]+\.md\b/;
 
 /** Starter vault layout this release writes and migrates to. */
-export const LAYOUT_VERSION = 4;
+export const LAYOUT_VERSION = 5;
 /** Notes and templates that layout 4 added; a migration copies the ones a vault lacks. */
 export const LAYOUT_4_NOTES = [
   "_templates/Course.md", "_templates/Book.md", "_templates/Idea.md", "_templates/Finance.md",
   "companion/Companion.md", "schedule/Week Themes.md", "state/Open Questions.md",
   "courses/Courses.md", "books/Books.md", "ideas/Ideas.md", "finances/Finances.md"
 ];
+/** What layout 5 added: mentorship rooms and their lessons. */
+export const LAYOUT_5_NOTES = ["_templates/Mentorship.md", "_templates/Lesson.md", "mentorships/Mentorships.md", "lessons/Lessons.md"];
 const DAILY_TEMPLATE_FIELDS: Record<string, FieldValue> = { energy: "", focus_hours: "", morning_plan: "", circle: "", circle_at: "" };
 
 
@@ -333,6 +337,8 @@ export async function loadConfig(configPath: string): Promise<LifeMentorConfig> 
     stateDir: resolve(base, parsed.stateDir ?? defaultStateDir(base)),
     vaults: parsed.vaults.map((vault) => ({
       ...vault,
+      // A config from before a slider was added still lets the studio write it. These are only numbers from 1 to 5.
+      routes: Object.fromEntries(Object.entries(vault.routes).map(([name, route]) => [name, route.type === "companion" && route.fields ? { ...route, fields: [...new Set([...route.fields, ...SLIDERS])] } : route])),
       path: resolve(base, vault.path)
     }))
   };
@@ -483,12 +489,7 @@ export class LifeMentor {
 
     const outcome = (value: unknown): Outcome => value === "done" || value === "skipped" ? value : null;
     const dailyCache = new Map<string, Record<string, unknown> | null>();
-    const dailyRoute = dailyRouteOf(vault)?.[1];
-    let firstActiveDate: string | null = null;
-    if (dailyRoute) {
-      const names = await readdir(resolve(vault.path, dailyRoute.folder)).catch((error: NodeJS.ErrnoException) => { if (error.code === "ENOENT") return [] as string[]; throw error; });
-      firstActiveDate = names.filter((name) => /^\d{4}-\d{2}-\d{2}\.md$/.test(name)).map((name) => name.slice(0, 10)).sort()[0] ?? null;
-    }
+    const firstActiveDate = await this.firstDailyDate(vault);
     report.rituals = await evaluateRituals(method, {
       now, timeZone, today, firstActiveDate,
       dailyOutcome: async (date, field) => {
@@ -534,7 +535,15 @@ export class LifeMentor {
     if (!(RITUAL_IDS as readonly string[]).includes(ritual)) throw new Error(`Unknown ritual: ${ritual}. Known: ${RITUAL_IDS.join(", ")}.`);
     const date = options.date ?? this.today();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("date must be YYYY-MM-DD.");
-    return buildAgenda(this, vault.id, ritual, date, this.today());
+    return buildAgenda(this, vault.id, ritual, date, this.today(), await this.firstDailyDate(vault));
+  }
+
+  /** The date of the earliest daily note. Nothing before it can have been missed. */
+  private async firstDailyDate(vault: VaultConfig): Promise<string | null> {
+    const route = dailyRouteOf(vault)?.[1];
+    if (!route) return null;
+    const names = await readdir(resolve(vault.path, route.folder)).catch((error: NodeJS.ErrnoException) => { if (error.code === "ENOENT") return [] as string[]; throw error; });
+    return names.filter((name) => /^\d{4}-\d{2}-\d{2}\.md$/.test(name)).map((name) => name.slice(0, 10)).sort()[0] ?? null;
   }
 
   /** List notes by frontmatter. Notes without the filtered value are left out. */
@@ -787,12 +796,6 @@ export class LifeMentor {
     return { content, sha256: sha256(content) };
   }
 
-  /** The whole note before and after a write, checked but not applied, for showing the owner what would change. */
-  async draftWrite(request: unknown): Promise<{ path: string; before: string; after: string }> {
-    const { path, before, after } = await this.proposed(request);
-    return { path, before, after };
-  }
-
   async previewWrite(request: unknown): Promise<PreviewResult> {
     return (await this.proposed(request)).preview;
   }
@@ -868,8 +871,9 @@ export class LifeMentor {
 
   /**
    * Restore a note to its content before one applied write, using the vault's git history. Without `apply` it
-   * only reports. It refuses when the note changed after that write (undo would discard later edits) and
-   * for creates (that would delete a note). An owner action for the CLI, audited and committed like a write.
+   * only reports. It refuses when the note changed after that write (undo would discard later edits), and
+   * not at all for an agent: this is the owner's, from the CLI or the web app, audited and committed like a write.
+   * Undoing a create takes the note away again; its text stays in the history.
    */
   async undo(requestId: string, options: { apply?: boolean } = {}) {
     const receipt = await readReceipt(join(this.config.stateDir, "requests", `${WriteRequestSchema.shape.requestId.parse(requestId)}.json`));
@@ -877,18 +881,20 @@ export class LifeMentor {
     const { vaultId, path, operation, afterSha256, beforeSha256 } = receipt.result;
     const vault = this.vault(vaultId);
     if (vault.history !== "git") throw new Error(`Vault ${vault.id} does not keep history; set "history": "git" and keep the vault in a git repository.`);
-    if (operation === "create") throw new Error("Undoing a create would delete a note, which Life Mentor Agent never does. Change its status instead.");
     const absolute = resolveMarkdownPath(vault.path, path);
     const current = sha256(await readFile(absolute, "utf8"));
     if (current !== afterSha256) throw new Error(`${path} changed after ${requestId}; undoing it would discard those later edits.`);
-    const before = await contentBefore(vault.path, path, requestId);
-    if (sha256(before.content) !== beforeSha256) throw new Error(`The history of ${path} does not match the write being undone; nothing changed.`);
+    const created = operation === "create", commit = created ? await requestCommit(vault.path, path, requestId) : undefined;
+    // A created note is only taken away when the history can give it back.
+    if (created && !commit) throw new Error(`No commit records ${requestId}; history may have been off when it was written.`);
+    const before = created ? { commit: commit!, content: "" } : await contentBefore(vault.path, path, requestId);
+    if (!created && sha256(before.content) !== beforeSha256) throw new Error(`The history of ${path} does not match the write being undone; nothing changed.`);
     const report = { requestId, vaultId: vault.id, path, operation, commit: before.commit, restoresSha256: beforeSha256 };
     if (!options.apply) return { ...report, applied: false };
     if (vault.mode !== "read-write") throw new Error(`Vault ${vault.id} is read-only.`);
     return this.withVaultLock(vault.id, async () => {
       if (sha256(await readFile(absolute, "utf8")) !== afterSha256) throw new Error(`${path} changed while undoing; nothing changed.`);
-      await replaceFile(absolute, before.content);
+      if (created) await rm(absolute); else await replaceFile(absolute, before.content);
       const history = await commitPaths(vault.path, [path], `life-mentor: undo ${requestId} on ${path}`, { request: `undo-${requestId}`, undoes: requestId });
       await appendFile(join(this.config.stateDir, "audit.jsonl"), `${JSON.stringify({ event: "write_undone", vaultId: vault.id, path, requestId, beforeSha256: afterSha256, afterSha256: beforeSha256, at: this.now().toISOString() })}\n`, "utf8");
       return { ...report, applied: true, history };
@@ -914,7 +920,7 @@ export class LifeMentor {
   }
 
   /**
-   * Bring a vault made by `life-mentor init` up to the current layout. Without `apply` it only reports
+   * Bring a vault made by `mentor-agent init` up to the current layout. Without `apply` it only reports
    * the changes. This is an owner action for the CLI, not an agent tool: it edits templates and the
    * vault marker, which no route covers.
    */
@@ -927,7 +933,7 @@ export class LifeMentor {
       let marker: { layoutVersion?: number; kind?: string };
       try { marker = JSON.parse(await readFile(markerPath, "utf8")) as { layoutVersion?: number; kind?: string }; } catch (error: unknown) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-        throw new Error(`Vault ${vault.id} has no .life-mentor/vault.json, so it was not created by life-mentor init.`, { cause: error });
+        throw new Error(`Vault ${vault.id} has no .life-mentor/vault.json, so it was not created by mentor-agent init.`, { cause: error });
       }
       const from = marker.layoutVersion ?? 1;
       // Startup and work vaults share the layout number, but not the personal shelves.
@@ -963,9 +969,9 @@ export class LifeMentor {
           }
         }
       }
-      if (from < 4 && personal) {
+      if (from < 5 && personal) {
         if (from === 3) await extend(vault.methodNote ?? "system/Method.md", ["purposes"]);
-        for (const path of options.starterDir ? LAYOUT_4_NOTES : []) {
+        for (const path of options.starterDir ? [...(from < 4 ? LAYOUT_4_NOTES : []), ...LAYOUT_5_NOTES] : []) {
           const content = await optional(join(options.starterDir!, path));
           const absolute = resolveMarkdownPath(vault.path, path);
           if (content === null || changes.some((change) => change.path === path) || await optional(absolute) !== null) continue;

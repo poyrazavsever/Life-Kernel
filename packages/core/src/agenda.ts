@@ -107,9 +107,9 @@ async function openQuestions(kernel: Kernel, vaultId: string): Promise<SourcedTe
   return (found?.text ?? "").split("\n").filter((line) => /^\s*[-*]\s+\S/.test(line)).map((line) => ({ source: found!.source, text: line.replace(/^\s*[-*]\s+/, "").trim() }));
 }
 
-/** Courses and books in progress. */
+/** Mentorships, courses, and books in progress. */
 async function learning(kernel: Kernel, vaultId: string) {
-  const notes = (await Promise.all(["course", "book"].map((type) => kernel.listNotes(vaultId, { type, status: "active", limit: 50 })))).flat();
+  const notes = (await Promise.all(["mentorship", "course", "book"].map((type) => kernel.listNotes(vaultId, { type, status: "active", limit: 50 })))).flat();
   return notes.map(({ path, title, frontmatter }) => ({ path, title, type: String(frontmatter.type), next_action: label(frontmatter.next_action) ?? null, due: label(frontmatter.due) ?? null, updated: label(frontmatter.updated) ?? null }));
 }
 
@@ -182,7 +182,7 @@ async function reviewNote(kernel: Kernel, vaultId: string, kind: Period, date: s
  * What a ritual should cover, assembled without a model: plans, due and overdue tasks, the period's
  * daily fields, stalled projects, and goals, each with the note it came from.
  */
-export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: RitualId, date: string, today: string = date) {
+export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: RitualId, date: string, today: string = date, firstDay: string | null = null) {
   const openTasks = async (dueBy: string) => (await kernel.openTasks({ vaultId, dueBy, includeUndated: false })).map(({ sha256: _hash, vaultId: _vault, ...task }) => task);
 
   if (ritual === "morning-plan" || ritual === "daily-circle") {
@@ -210,8 +210,8 @@ export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: Ritua
     }
     return {
       ...common,
-      // A missing circle yesterday is offered as a short catch-up, never as a reproach.
-      catchUp: previous.circle ? null : { date: yesterday, noteExists: previous.source !== null },
+      // A missing circle yesterday is offered as a short catch-up, never as a reproach, and not before the first day in this vault.
+      catchUp: previous.circle || firstDay === null || yesterday < firstDay ? null : { date: yesterday, noteExists: previous.source !== null },
       planForToday: today ? (readSection(today.content, "Plan for today") || null) : null,
       sessions: await sessions(kernel, vaultId, date, date),
       thisWeek: await section(kernel, vaultId, PLAN, "This week"),

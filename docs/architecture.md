@@ -1,13 +1,13 @@
 # Architecture
 
-Life Mentor Agent separates behavior from access.
+Mentor Agent separates behavior from access.
 
 ```text
 AI client + skill
        |
        | MCP stdio / MCP HTTP / REST
        v
-Life Mentor Agent server
+Mentor Agent server
   policy -> search/read -> preview/apply -> audit
        |
        v

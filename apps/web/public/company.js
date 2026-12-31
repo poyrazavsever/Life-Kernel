@@ -37,6 +37,8 @@ export function createCompany({ catalog, look, phase, title }) {
     node,
     /** idle, think, read, or talk. While it is still walking in, it does this once it has arrived. */
     act(move) { wanted = move; if (settled) settle(); },
+    /** Stand here already, without walking in. */
+    settle() { node.classList.add("here"); shown = ""; settle(); },
     rename(next) { sign.textContent = next; },
     /** Come in from the room; with `wave`, say hello first. */
     enter(wave = false) {

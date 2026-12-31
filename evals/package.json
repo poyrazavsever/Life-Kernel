@@ -3,7 +3,7 @@
   "version": "0.2.0-beta.0",
   "private": true,
   "type": "module",
-  "description": "Measures how well a real model follows the Life Mentor Agent skills. Not published.",
+  "description": "Measures how well a real model follows the Mentor Agent skills. Not published.",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

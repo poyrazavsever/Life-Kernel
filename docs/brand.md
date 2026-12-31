@@ -1,13 +1,14 @@
-# Life Mentor Agent brand
+# Mentor Agent brand
 
 A small pixel companion in front of a wall of books: someone who knows your library and helps you use it. The look is warm, bright, and a little playful, while the words stay plain.
 
-<p align="center"><img src="../assets/brand/icon.svg" width="192" alt="Life Mentor Agent icon"></p>
+<p align="center"><img src="../assets/brand/icon.svg" width="192" alt="Mentor Agent icon"></p>
 
 ## Name
 
-- **Life Mentor Agent** in text. Do not shorten it to initials.
-- `life-mentor` in commands, file names, and variables (`LIFE_MENTOR_`).
+- **Mentor Agent** in text. Do not shorten it to initials.
+- `mentor-agent` for the command.
+- `life-mentor` stays in file names, services, and variables (`LIFE_MENTOR_`), so nothing on an existing install has to move.
 
 ## Icon and character
 

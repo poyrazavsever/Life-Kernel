@@ -1,6 +1,6 @@
 ---
 name: life-mentor-second-brain
-description: Retrieve and update durable personal or project context in a Life Mentor Agent vault with source-backed, privacy-aware reads and routed writes.
+description: Retrieve and update durable personal or project context in a Mentor Agent vault with source-backed, privacy-aware reads and routed writes.
 ---
 
 # Context retrieval and updates

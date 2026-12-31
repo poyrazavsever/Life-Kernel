@@ -169,6 +169,8 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
   }
   function placeWords() {
     const middle = actor.x + wide() / 2, width = words_.offsetWidth;
+    // The words belong to whoever says them, so they leave the page together.
+    words_.classList.toggle("away", middle < node.scrollLeft - 10 || middle > node.scrollLeft + node.clientWidth + 10);
     const left = clamp(middle - width / 2, node.scrollLeft + 8, Math.max(node.scrollLeft + 8, node.scrollLeft + node.clientWidth - width - 8));
     words_.style.setProperty("transform", `translateX(${Math.round(left)}px)`);
     const canvas = words_.querySelector("canvas"), across = Math.round(width / 4), high = Math.round(words_.offsetHeight / 4), at = Math.round(clamp((middle - left) / 4, 12, across - 12));

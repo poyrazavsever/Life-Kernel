@@ -60,7 +60,7 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
   // The web studio, behind the owner's own sign-in: the owner secret, or on a local install the API token.
   mountWeb(app, kernel, { secret: oauth?.ownerSecret ?? token!, attempts, ...(options.agent ? { agent: options.agent } : {}), ...(options.chooseAgent ? { chooseAgent: options.chooseAgent } : {}), ...(oauth ? { publicUrl: oauth.publicUrl } : {}) });
 
-  mountLinks(app, kernel, attempts);
+  mountLinks(app, kernel, attempts, options.agent?.desks);
 
   // Calendar apps cannot send headers, so the feed takes its own token in the URL. It grants nothing
   // but ritual names and times, and it is separate from every token that can read or write notes.
@@ -81,7 +81,7 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
       issuerUrl: oauth.publicUrl,
       resourceServerUrl: provider.resourceUrl,
       scopesSupported: ALL_SCOPES,
-      resourceName: "Life Mentor Agent"
+      resourceName: "Mentor Agent"
     }));
     app.post("/oauth/consent", express.urlencoded({ extended: false, limit: "4kb" }), (req, res, next) => { provider.consentHandler(req, res).catch(next); });
   }
@@ -94,7 +94,7 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
       if (captureToken !== undefined && safeEqual(candidate, captureToken)) {
         return { token: candidate, clientId: "capture-token", scopes: [SCOPE_CAPTURE], expiresAt: Math.floor(Date.now() / 1000) + 3600 };
       }
-      // Named agent tokens from `life-mentor token create`, each with its own scopes and vault grants.
+      // Named agent tokens from `mentor-agent token create`, each with its own scopes and vault grants.
       const agent = await findAgentToken(kernel.config.stateDir, candidate);
       if (agent) return { token: candidate, clientId: `token:${agent.name}`, scopes: agent.scopes, expiresAt: Math.floor(Date.now() / 1000) + 3600 };
       if (provider) return provider.verifyAccessToken(candidate);
@@ -164,7 +164,7 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
   // A session belongs to the client that initialized it; idle ones are closed and the table is bounded.
   const sessions = new SessionRegistry(options.sessions);
   app.all("/mcp", ...read, async (req: Request, res: Response) => {
-    // Life Mentor Agent never sends a message the client did not ask for, so there is nothing for a standalone event
+    // Mentor Agent never sends a message the client did not ask for, so there is nothing for a standalone event
     // stream (GET) to carry. The protocol lets a server say so with 405, and it has to: the SDK only sends the
     // stream's headers with its first event, so a proxy in front sees no response and cuts the request after
     // 100 seconds with a 524. Replies to POST requests still stream normally.

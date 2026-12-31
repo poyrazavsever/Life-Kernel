@@ -84,7 +84,7 @@ describe("OAuth for remote connectors", () => {
     const s = await start();
     try {
       const flow = await s.connect({ write: true });
-      expect(flow.page).toContain("Connect Claude to Life Mentor Agent?");
+      expect(flow.page).toContain("Connect Claude to Mentor Agent?");
       expect(flow.page).toContain("claude.ai");
       expect(flow.consent.status).toBe(302);
       const location = new URL(flow.consent.headers.get("location")!);

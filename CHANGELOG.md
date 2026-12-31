@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+> **Life Mentor Agent is now Mentor Agent.** The command is `mentor-agent`; `life-mentor` keeps working for one release, and nothing on your disk is renamed. The repository moved to `poyrazavsever/mentor-agent`; GitHub forwards the old address. See [upgrading](docs/upgrading.md).
+
+- **Mentorship rooms.** Open a room for a subject under **Mentorships**: software, school or an exam, economy, a part of life, or something else. A short interview becomes a roadmap on the wall. Lessons explain, work through an example with you, and set a task for you alone; questions and short exams have a screen of their own (choices, gaps, "what does this print?", your own words). Topics you got wrong come back on later days. Your companion is the same everywhere, and wears and teaches what you pick for the room. See [mentorship rooms](docs/mentorships.md). Needs vault layout 5, see [upgrading](docs/upgrading.md).
+- **Homework on your own computer.** Run `node ~/.life-mentor/link.mjs homework` in the folder of a task, and your mentor can read it, build it, and run its tests. It never changes a file, runs only commands on a list on your computer, and shows there everything it does.
+- **Connect a computer once.** Sessions of every project on it now arrive, except in folders you leave out with `link.mjs exclude`. Computers connected earlier keep their chosen projects until you run `link.mjs all`. See [connections](docs/connections.md).
+- **A clean first evening.** The daily circle no longer offers to catch up on the day before you started.
+- **The companion writes without asking.** In the library it no longer needs a yes for goals, decisions, or your profile. **Changes** shows everything it wrote and can undo it, now including new books. What was waiting in an older version is written at the first start.
+- **A mentor that asks more.** A new `mentoring` skill has your companion ask in rounds about what really happens in your days, write every lasting fact into the right note as you talk, and make plans with times, lengths, and first steps. The first interview goes deeper too.
+- Four new purposes (health, money, habits, making things) with their own questions, and four new personality settings (curiosity, initiative, structure, pace).
+- **A map of your notes.** The **Map** button shows your books and the links between them. Move around it, follow a chain from one book to the next, or start from an open book with **Show on the map**. A list beside it holds the same for the keyboard and screen readers.
+- **A new conversation page.** The list at the side has drawings, a search through everything that was said, and can be made narrow. Under **+** are files, whole folders, notes, and commands; `/` opens commands and `@` points to a note. The composer shows which program answers and lets you pick its model. An answer can be copied.
+- The companion's look, name, personality, and purposes are saved by themselves as you choose them.
+- The speech cloud leaves the screen together with the companion, the meeting sign is larger, and the shirt and tie are redrawn.
+
 - **A full page for conversations**: *Let's meet* and every conversation now fill the screen, with meetings and earlier conversations at the side, which can be opened and continued for 30 days.
 - **Send files**: add, paste, or drop pictures, PDFs, and text files in a conversation, with Claude Code, Codex, Gemini, or Antigravity. They stay with the conversation and out of the vault.
 - **Search the web**: the companion can search the web through your provider and names its sources. The globe under the text field turns it off, and `"web": false` under `agent` closes it for good. Background runs never search. See the [security model](docs/security-model.md).

@@ -94,7 +94,7 @@ try {
   if (broken.length) throw new Error(`broken wikilinks: ${broken.join("; ")}`);
 
   // Every purpose in both languages gives a valid vault with working links.
-  for (const lang of ["en", "tr"]) for (const purpose of ["life", "goals", "career", "learning"]) {
+  for (const lang of ["en", "tr"]) for (const purpose of ["life", "goals", "career", "learning", "creating"]) {
     const name = `${lang}-${purpose}`;
     const made = runIn(name, "init", `${name}/vault`, "--lang", lang, "--purpose", purpose);
     const check = runIn(name, "validate");
@@ -104,15 +104,15 @@ try {
     if (!(await readFile(join(work, name, "vault/system/Method.md"), "utf8")).includes(purpose)) throw new Error(`the ${name} vault does not record its purpose`);
   }
 
-  // A vault and config from before layout 4 gain the new shelves and routes and lose nothing.
+  // A vault and config from before layouts 4 and 5 gain the new shelves and routes and lose nothing.
   const old = join(work, "en-life");
   const configFile = join(old, "life-mentor.config.json");
   const config = JSON.parse(await readFile(configFile, "utf8"));
-  const newRoutes = ["companion", "course", "book", "idea", "finance"];
+  const newRoutes = ["companion", "course", "book", "idea", "finance", "mentorship", "lesson"];
   for (const route of newRoutes) delete config.vaults[0].routes[route];
   config.vaults[0].routes.goal.fields = ["status"];
   await writeFile(configFile, JSON.stringify(config));
-  for (const path of ["companion", "courses", "books", "ideas", "finances", "schedule/Week Themes.md", "state/Open Questions.md"]) await rm(join(old, "vault", path), { recursive: true });
+  for (const path of ["companion", "courses", "books", "ideas", "finances", "mentorships", "lessons", "schedule/Week Themes.md", "state/Open Questions.md"]) await rm(join(old, "vault", path), { recursive: true });
   await writeFile(join(old, "vault/.life-mentor/vault.json"), '{ "specVersion": 1, "layoutVersion": 3, "kind": "personal" }');
   const before = new Map(await Promise.all((await markdown(join(old, "vault"))).map(async (path) => [path, await readFile(join(old, "vault", path), "utf8")])));
   const planned = runIn("en-life", "migrate", "personal");

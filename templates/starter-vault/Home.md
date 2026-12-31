@@ -28,6 +28,7 @@ Start here. Each link is the single canonical place for its topic.
 
 ## Shelves
 
+- [[mentorships/Mentorships]] and [[lessons/Lessons]]: what you learn with your mentor
 - [[courses/Courses]]: what you are studying
 - [[books/Books]]: what you read and what it changed
 - [[ideas/Ideas]]: ideas that are not commitments yet

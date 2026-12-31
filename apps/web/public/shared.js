@@ -34,6 +34,8 @@ export function icon(name) {
   canvas.style.width = `${canvas.width * 2}px`;
   return canvas;
 }
+/** The sign of the program that answers. */
+export const brandMark = (id, size = 26) => id === "gemini" || id === "antigravity" ? el("strong", { "aria-hidden": "true" }, id === "gemini" ? "✦" : "△") : el("img", { src: id === "claude" ? "brand-claude.svg" : "brand-openai.svg", alt: "", width: size, height: size });
 export const iconButton = (name, label, onclick, focus) => button(icon(name), onclick, { class: "button square", "aria-label": label, title: label, "data-focus": focus });
 
 export async function call(method, path, body) {
@@ -65,7 +67,7 @@ export function play(canvas, catalog, look, move) {
 /** The sign-in screen. `signedIn` runs after the owner secret was accepted and may throw to show an error. */
 export function door({ app, catalog, look, message = "", signedIn }) {
   document.documentElement.lang = current;
-  document.title = `${text().signInTitle} · Life Mentor Agent`;
+  document.title = `${text().signInTitle} · Mentor Agent`;
   const error = el("p", { class: "error", role: "alert" }, message);
   const input = el("input", { type: "password", name: "secret", required: true, autocomplete: "current-password" });
   const submit = el("button", { type: "submit", class: "button primary" }, el("span", {}, text().signIn));

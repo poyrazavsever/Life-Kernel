@@ -3,7 +3,7 @@
 
 ChatGPT ve Claude.ai bir MCP sunucusuna HTTPS üzerinden bağlanır ve OAuth ile giriş yapar. Claude Desktop, Claude Code ve Codex için buna gerek yok; [yerel stdio](clients.md) kullan.
 
-Life Mentor Agent küçük, tek kullanıcılı bir OAuth 2.1 yetkilendirme sunucusu içerir. Dinamik istemci kaydını, PKCE'yi (S256), kısa ömürlü erişim token'larını, dönen yenileme token'larını ve sahip parolası (owner secret) isteyen bir onay sayfasını destekler. Çok kullanıcılı bir sistem değildir.
+Mentor Agent küçük, tek kullanıcılı bir OAuth 2.1 yetkilendirme sunucusu içerir. Dinamik istemci kaydını, PKCE'yi (S256), kısa ömürlü erişim token'larını, dönen yenileme token'larını ve sahip parolası (owner secret) isteyen bir onay sayfasını destekler. Çok kullanıcılı bir sistem değildir.
 
 > [!NOTE]
 > OAuth akışı, istemci rolünü oynayan otomatik testlerle sınanır; bunların arasında HTTP üzerinden bağlanan gerçek bir MCP istemcisi de vardır. Claude.ai ile canlı kullanıldı; ChatGPT henüz doğrulanmadı. Bu ürünler bağlayıcı ekranlarını ve koşullarını değiştiriyor. Bağlantı başarısız olursa önce denetim günlüğüne ve sunucu çıktısına bak, sonra istemcinin verdiği hatayla bir issue aç.
@@ -61,7 +61,7 @@ Uzak modu denemek için sunucuya ihtiyacın yok. [Cloudflare Tunnel](https://dev
    ```
 4. Sunucuyu `LIFE_MENTOR_PUBLIC_URL=https://life-mentor.example.com` ve `LIFE_MENTOR_OWNER_SECRET` ayarlı olarak başlat (`npm run dev:http`), sonra tüneli `cloudflared tunnel run life-mentor` ile çalıştır.
 
-Bu alan adının önüne Cloudflare Access koyma: ChatGPT ve Claude.ai orada giriş yapamaz; kapıyı zaten Life Mentor Agent'ın kendi OAuth girişi tutar. Önce önemsediğin notlarda değil, bir test vault'unda dene.
+Bu alan adının önüne Cloudflare Access koyma: ChatGPT ve Claude.ai orada giriş yapamaz; kapıyı zaten Mentor Agent'ın kendi OAuth girişi tutar. Önce önemsediğin notlarda değil, bir test vault'unda dene.
 
 ## Bağlanmadan önce kontrol et
 
@@ -83,19 +83,19 @@ HTTPS üzerinden gerçek bir MCP istemcisi bağlar; talimatları, araçları, pr
 
 MCP URL'si `https://memory.example.com/mcp` olur.
 
-- **Claude.ai:** bu URL ile özel bir bağlayıcı (custom connector) ekle. Claude kendini kaydeder ve Life Mentor Agent onay sayfasını açar.
+- **Claude.ai:** bu URL ile özel bir bağlayıcı (custom connector) ekle. Claude kendini kaydeder ve Mentor Agent onay sayfasını açar.
 - **ChatGPT:** geliştirici modunu aç, bu URL ile bir bağlayıcı oluştur ve OAuth'u seç. ChatGPT kendini kaydeder ve onay sayfasını açar.
 
 Onay sayfasında kimin bağlandığını ve tarayıcının nereye döneceğini kontrol et, sahip parolanı yaz ve yazmaya izin verip vermeyeceğini seç. Salt okunur bir bağlantı için yazma kutusunu işaretleme. İstemci bundan sonra sunucuya kendi token'ları olan ayrı bir istemci olarak görünür.
 
-Bağlandıktan sonra "Set up my Life Mentor Agent vault." de. Agent, tanışma yeteneğini (onboarding skill) `skill_get` ile yükler.
+Bağlandıktan sonra "Set up my Mentor Agent vault." de. Agent, tanışma yeteneğini (onboarding skill) `skill_get` ile yükler.
 
 ## İşletim
 
 - **Tek bir istemciyi iptal et:** bağlayıcıyı istemcide kaldır. Birçok istemci o anda token'larını iptal eder. Etmezse erişim token'ı bir saat içinde biter, ama yenileme token'ı 30 gün kullanılmayana kadar geçerli kalır; emin olmak için hepsini iptal et.
 - **Her şeyi iptal et:** durum klasöründen `oauth.json` dosyasını sil ve yeniden başlat; ardından `LIFE_MENTOR_OWNER_SECRET` değerini değiştir.
 - **Denetim:** `audit.jsonl` istemci kaydını, onayları, retleri, başarısız girişleri ve uygulanan her yazmayı kaydeder (yol, hash'ler ve boyut; not metni asla). İçinde hiçbir zaman parola ya da token bulunmaz.
-- **Bağımsız olay akışı yok.** `GET /mcp` 405 döner; protokol, istenmeden mesaj göndermeyen bir sunucu için buna izin verir. Life Mentor Agent bunu hiç yapmaz ve açık tutulan bir GET'i vekil 100 saniye sonra keserdi (Cloudflare'in 524'ü). `POST` isteklerine verilen cevaplar yine akış olarak gelir.
+- **Bağımsız olay akışı yok.** `GET /mcp` 405 döner; protokol, istenmeden mesaj göndermeyen bir sunucu için buna izin verir. Mentor Agent bunu hiç yapmaz ve açık tutulan bir GET'i vekil 100 saniye sonra keserdi (Cloudflare'in 524'ü). `POST` isteklerine verilen cevaplar yine akış olarak gelir.
 - **Başarısız girişler:** aynı adresten beş yanlış sahip parolası, onay sayfasını 15 dakika kilitler.
 - **Yedekle:** vault'u [özel bir depoya](backup.tr.md), token'ları ve denetim günlüğünü saklamak istiyorsan durum klasörünü de yedekle.
 - **Hatırlatmalar:** ritüel hatırlatmalarını sunucudan göndermek için `LIFE_MENTOR_SCHEDULER=on` ve bir ntfy konusu ya da webhook ayarla; takvim akışı için `LIFE_MENTOR_CALENDAR_TOKEN` ayarla. Bkz. [ritüel hatırlatmaları](notifications.tr.md).
@@ -108,4 +108,4 @@ Bağlandıktan sonra "Set up my Life Mentor Agent vault." de. Agent, tanışma y
 - MCP oturumları 30 dakika boşta kalınca kapanır ve en fazla 100 tanesi açık kalır (en uzun süredir kullanılmayan önce kapanır). Oturumu biten istemci 404 alır ve sen bir şey yapmadan yenisini başlatır.
 - Token'lar `https://<your host>/mcp` adresine bağlıdır. Yenileme token'ları yalnızca hash olarak saklanır; erişim token'ları bellekte yaşar, bu yüzden yeniden başlatma istemcileri yenilemeye zorlar.
 - Bağlayıcı istemciler vault'unun `ai_access` kurallarına uyar. `none` işaretli notlar hiçbir zaman döndürülmez; `restricted` notlar açık bir istek gerektirir.
-- ChatGPT veya Claude ile konuştuğun içerik o sağlayıcıya gider. Life Mentor Agent bunu engellemez; agent'ın hangi notları çekebileceğini denetler.
+- ChatGPT veya Claude ile konuştuğun içerik o sağlayıcıya gider. Mentor Agent bunu engellemez; agent'ın hangi notları çekebileceğini denetler.

@@ -1,6 +1,6 @@
 # Security policy
 
-Life Mentor Agent can expose private notes and, through write routes, change them. Treat every credential below and every mounted vault as sensitive.
+Mentor Agent can expose private notes and, through write routes, change them. Treat every credential below and every mounted vault as sensitive.
 
 ## Supported mode
 
@@ -12,7 +12,7 @@ The beta supports one trusted user. Local stdio is the safest way to connect: no
 | --- | --- | --- |
 | `LIFE_MENTOR_API_TOKEN` | Read and write on every vault | Your `.env`, never in Git |
 | `LIFE_MENTOR_OWNER_SECRET` | Approving an OAuth sign-in for ChatGPT or Claude.ai | Your `.env` |
-| Agent tokens (`life-mentor token create`) | The scopes and vaults you choose; only the hash is stored | The state directory |
+| Agent tokens (`mentor-agent token create`) | The scopes and vaults you choose; only the hash is stored | The state directory |
 | `LIFE_MENTOR_CAPTURE_TOKEN` | Adding items to the inbox, nothing else | Your `.env` |
 | `LIFE_MENTOR_CALENDAR_TOKEN` | Ritual names and times; it travels in a URL, so rotate it if the URL leaks | Your `.env` |
 | `LIFE_MENTOR_ACTION_SECRET` | Signing snooze and skip links | Your `.env`, or a random file in the state directory |

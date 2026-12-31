@@ -9,10 +9,10 @@ Notların, özel bir Git reposunda bir kopya tutabilir. Makine kaybolursa yenisi
 [GitHub CLI](https://cli.github.com) ile giriş yaptıysan (`gh auth login`) tek komut yeter. `life-mentor-<vault>` adında özel bir repo açar ve bağlar:
 
 ```bash
-life-mentor backup connect
+mentor-agent backup connect
 ```
 
-Başka bir ad için `life-mentor backup connect hesap/repo` yaz. GitHub CLI yoksa **boş ve özel** bir repoyu kendin aç, aynı komutu çalıştır. Komut bir anahtar gösterir; onu reponun **Settings, Deploy keys** sayfasına **Allow write access** işaretli olarak ekle ve komutu yeniden çalıştır.
+Başka bir ad için `mentor-agent backup connect hesap/repo` yaz. GitHub CLI yoksa **boş ve özel** bir repoyu kendin aç, aynı komutu çalıştır. Komut bir anahtar gösterir; onu reponun **Settings, Deploy keys** sayfasına **Allow write access** işaretli olarak ekle ve komutu yeniden çalıştır.
 
 Başka bir Git sunucusunun SSH adresi de aynı şekilde çalışır. Harici disk ya da NAS gibi bir klasörün tam yolu için anahtar gerekmez.
 
@@ -32,27 +32,27 @@ Bu, iki makine aynı repoyu kullanınca ya da notları GitHub'da düzenleyince o
 - iki taraf farklı yerleri değiştirdiyse **Birleştir** ikisini bir araya getirir;
 - ikisi de aynı satırları değiştirdiyse orada hangi tarafın kalacağını sen seçersin. Diğeri geçmişte durur. Bir tarafın sildiği, diğerinin değiştirdiği not kalır.
 
-Terminalde: `life-mentor backup resolve --keep here` (ya da `--keep backup`).
+Terminalde: `mentor-agent backup resolve --keep here` (ya da `--keep backup`).
 
 Tek bir repoyu aynı anda iki makinede çalışmak için kullanma; ikinci bilgisayarı birincinin sunucusuna bağla.
 
 ## Yeni bir makineyi kopyadan kur
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh -s -- --restore hesap/repo
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/mentor-agent/main/install.sh | sh -s -- --restore hesap/repo
 ```
 
 GitHub CLI ile giriş yaptıysan hepsi bu. Yapmadıysan repoya ekleyeceğin bir anahtar gösterir, sonra komutu yeniden çalıştırırsın. Ardından yeni makinede Claude Code'a ya da Codex'e giriş yap, uygulamalarını ve bilgisayarlarını yeniden bağla. Eski makinenin anahtarını GitHub'dan sil.
 
-Zaten kurulu bir yerde: `life-mentor backup restore hesap/repo <boş klasör>`.
+Zaten kurulu bir yerde: `mentor-agent backup restore hesap/repo <boş klasör>`.
 
 ## Komutlar
 
 | Komut | Ne yapar |
 | --- | --- |
-| `life-mentor backup status` | Repoyu, son kopyayı ve varsa sorunu gösterir |
-| `life-mentor backup now` | Hemen kopyalar |
-| `life-mentor backup resolve --keep <here\|backup>` | İki tarafı birleştirir |
-| `life-mentor backup disconnect` | Durdurur ve bu makinedeki anahtarı siler. Repo kalır |
+| `mentor-agent backup status` | Repoyu, son kopyayı ve varsa sorunu gösterir |
+| `mentor-agent backup now` | Hemen kopyalar |
+| `mentor-agent backup resolve --keep <here\|backup>` | İki tarafı birleştirir |
+| `mentor-agent backup disconnect` | Durdurur ve bu makinedeki anahtarı siler. Repo kalır |
 
 Her komut `--vault <id>` alır; her vault'un kendi reposu olur.

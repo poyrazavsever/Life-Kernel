@@ -12,6 +12,10 @@ humor: ""
 talkativeness: ""
 accountability: ""
 outlook: ""
+curiosity: ""
+initiative: ""
+structure: ""
+pace: ""
 skin: ""
 hair: ""
 hair_color: ""
@@ -42,6 +46,10 @@ Each setting is a number from 1 to 5; blank means 3, the middle.
 | `talkativeness` | a sentence or two | explains at length |
 | `accountability` | leaves follow-up to you | asks about your commitments |
 | `outlook` | practical | reflective |
+| `curiosity` | asks only what is needed | keeps asking |
+| `initiative` | waits to be asked | brings things up |
+| `structure` | free conversation | clear steps |
+| `pace` | slow and patient | fast and demanding |
 
 ## Look
 

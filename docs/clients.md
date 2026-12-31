@@ -1,6 +1,6 @@
 # Connecting agent clients
 
-Life Mentor Agent speaks MCP, so every client below talks to the same server and receives the same behavior: the server sends instructions at startup and serves each skill through the `skill_get` tool and MCP prompts. You do not install skill files in any client.
+Mentor Agent speaks MCP, so every client below talks to the same server and receives the same behavior: the server sends instructions at startup and serves each skill through the `skill_get` tool and MCP prompts. You do not install skill files in any client.
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@ npm run cli -- init ./vaults/personal   # also writes life-mentor.config.json if
 npm run cli -- doctor
 ```
 
-`life-mentor connect <client>` prints the setup with absolute paths filled in for this checkout:
+`mentor-agent connect <client>` prints the setup with absolute paths filled in for this checkout:
 
 ```bash
 npm run cli -- connect claude-desktop
@@ -33,7 +33,7 @@ Append the printed block to `~/.codex/config.toml` and restart Codex.
 
 ## Cursor, VS Code, Windsurf, and Gemini CLI
 
-`life-mentor connect cursor`, `vscode`, `windsurf`, or `gemini-cli` prints a JSON block and the file it belongs in. Merge it into that file's existing servers object and restart the editor or CLI. VS Code reads `servers` with `"type": "stdio"`; the others read `mcpServers`.
+`mentor-agent connect cursor`, `vscode`, `windsurf`, or `gemini-cli` prints a JSON block and the file it belongs in. Merge it into that file's existing servers object and restart the editor or CLI. VS Code reads `servers` with `"type": "stdio"`; the others read `mcpServers`.
 
 ## Google agents
 
@@ -41,8 +41,8 @@ Append the printed block to `~/.codex/config.toml` and restart Codex.
 
 | Command | Configuration |
 | --- | --- |
-| `life-mentor connect antigravity --vaults personal:read` (alias `agy`) | [Antigravity](https://antigravity.google/docs/mcp/?tab=cli) uses `~/.gemini/config/mcp_config.json`. Check the path in MCP Servers in your app version. |
-| `life-mentor connect gemini --vaults personal:read` (alias `gemini-cli`) | [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) uses `~/.gemini/settings.json`. |
+| `mentor-agent connect antigravity --vaults personal:read` (alias `agy`) | [Antigravity](https://antigravity.google/docs/mcp/?tab=cli) uses `~/.gemini/config/mcp_config.json`. Check the path in MCP Servers in your app version. |
+| `mentor-agent connect gemini --vaults personal:read` (alias `gemini-cli`) | [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) uses `~/.gemini/settings.json`. |
 
 **Inside the library**, set `LIFE_MENTOR_GEMINI_API_KEY` in the server environment. A local server also accepts `GEMINI_API_KEY`. Neither option uses your editor login. Google receives conversation history and retrieved context, including scheduled tidy runs. API charges may apply. Remove `agent.tidyTime` to disable scheduled runs.
 
@@ -60,7 +60,7 @@ On Windows use the absolute path to `.tmp\google\Scripts\python.exe`. Set the in
 
 ## First conversation
 
-Say: "Set up my Life Mentor Agent vault." The agent calls `skill_get` for `onboarding` and interviews you in your own language, including when you want each ritual. Each morning say: "Let's plan the day." Each evening say: "Let's do the circle." Once a week, after the circle, say: "Let's do the weekly review." Monthly and quarterly reviews work the same way. When a ritual is due, any connected agent mentions it once at the start of a conversation. To be reminded outside a conversation, set up [ritual reminders](notifications.md).
+Say: "Set up my Mentor Agent vault." The agent calls `skill_get` for `onboarding` and interviews you in your own language, including when you want each ritual. Each morning say: "Let's plan the day." Each evening say: "Let's do the circle." Once a week, after the circle, say: "Let's do the weekly review." Monthly and quarterly reviews work the same way. When a ritual is due, any connected agent mentions it once at the start of a conversation. To be reminded outside a conversation, set up [ritual reminders](notifications.md).
 
 If a client does not pick the behavior up on its own, add one line to its instruction file (`CLAUDE.md` for Claude Code, `AGENTS.md` for Codex, or your Claude Desktop project instructions): "For planning, daily circles, and reviews, use the life-mentor MCP server and call `skill_get` first."
 

@@ -28,6 +28,7 @@ Buradan başla. Her bağlantı, konusunun tek asıl yeridir.
 
 ## Raflar
 
+- [[mentorships/Mentorships]] ve [[lessons/Lessons]]: mentorunla çalıştıkların
 - [[courses/Courses]]: çalıştığın dersler ve kurslar
 - [[books/Books]]: okudukların ve sende neyi değiştirdikleri
 - [[ideas/Ideas]]: henüz söz olmayan fikirler

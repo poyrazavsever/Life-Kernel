@@ -1,7 +1,7 @@
 # Ritüel hatırlatmaları
 *[English](notifications.md)*
 
-Life Mentor Agent bir ritüelin zamanı gelince sana hatırlatabilir: sabah planı, günlük değerlendirme ve haftalık, aylık ve üç aylık değerlendirmeler. Hatırlatma, AI istemcini ritüelin başlangıç cümlesiyle açan bir bağlantı içeren kısa bir mesajdır. Her ritüel zamanı için bir hatırlatma ve en fazla bir nazik takip mesajı gelir. Sessiz saatlerde, bir ritüel ertelenmişken ya da hatırlatmalar duraklatılmışken hiçbir şey gönderilmez.
+Mentor Agent bir ritüelin zamanı gelince sana hatırlatabilir: sabah planı, günlük değerlendirme ve haftalık, aylık ve üç aylık değerlendirmeler. Hatırlatma, AI istemcini ritüelin başlangıç cümlesiyle açan bir bağlantı içeren kısa bir mesajdır. Her ritüel zamanı için bir hatırlatma ve en fazla bir nazik takip mesajı gelir. Sessiz saatlerde, bir ritüel ertelenmişken ya da hatırlatmalar duraklatılmışken hiçbir şey gönderilmez.
 
 Hatırlatmalar için iki şey gerekir: vault'unda ritim ve mesajın teslim edileceği bir yer. Henüz `life-mentor.config.json` dosyan yoksa önce `npm run cli -- init ./vaults/personal` çalıştır; bu komut vault'u ve ayar dosyasını oluşturur.
 
@@ -55,7 +55,7 @@ Kanallar `life-mentor.config.json` içinde `notifications` altında listelenir. 
    LIFE_MENTOR_NTFY_TOPIC=lk-your-random-topic
    ```
 
-   Her Life Mentor Agent komutu ve sunucusu bu dosyayı okur; terminalinde ayarlanan değişkenleri görmeyen zamanlanmış kontrol de buna dahildir. Ortamda zaten ayarlı bir değişken dosyadakine üstün gelir. Kendi ntfy sunucunu kullanmak için `LIFE_MENTOR_NTFY_URL` (https) değişkenini, sunucu erişim token'ı istiyorsa `LIFE_MENTOR_NTFY_TOKEN` değişkenini de ayarla.
+   Her Mentor Agent komutu ve sunucusu bu dosyayı okur; terminalinde ayarlanan değişkenleri görmeyen zamanlanmış kontrol de buna dahildir. Ortamda zaten ayarlı bir değişken dosyadakine üstün gelir. Kendi ntfy sunucunu kullanmak için `LIFE_MENTOR_NTFY_URL` (https) değişkenini, sunucu erişim token'ı istiyorsa `LIFE_MENTOR_NTFY_TOKEN` değişkenini de ayarla.
 5. `life-mentor.config.json` içinde `notifications` altında `"enabled": true` yaz.
 6. Bir deneme mesajı gönder:
 
@@ -94,7 +94,7 @@ Uzak modda `notifications` altında `"actionBaseUrl": "https://<your host>"` aya
 
 ## 3. Kontrolü birkaç dakikada bir çalıştır
 
-`life-mentor tick` ritüelleri bir kez kontrol eder ve zamanı gelenleri gönderir. İstediğin sıklıkta çalıştırman güvenlidir: gönderdiklerini durum klasöründeki `nudges.json` dosyasında hatırlar. Göndermeden önizlemek için:
+`mentor-agent tick` ritüelleri bir kez kontrol eder ve zamanı gelenleri gönderir. İstediğin sıklıkta çalıştırman güvenlidir: gönderdiklerini durum klasöründeki `nudges.json` dosyasında hatırlar. Göndermeden önizlemek için:
 
 ```bash
 npm run cli -- tick --dry-run
@@ -140,13 +140,13 @@ Ritmin Google Calendar, Apple Takvim veya Outlook'ta yinelenen etkinlikler olara
 
 ## Hazırlanmış brifingler (isteğe bağlı, varsayılan olarak kapalı)
 
-Sen açmadıkça Life Mentor Agent'ın kendisi hiçbir zaman bir AI modeli çağırmaz. Brifingler açıkken, listelenen bir ritüelin hatırlatmasını Claude o ritüelin gündeminden yazar: ne planlandığı, neyin zamanının geldiği ve karar verilecek bir soru üzerine birkaç sade satır.
+Sen açmadıkça Mentor Agent'ın kendisi hiçbir zaman bir AI modeli çağırmaz. Brifingler açıkken, listelenen bir ritüelin hatırlatmasını Claude o ritüelin gündeminden yazar: ne planlandığı, neyin zamanının geldiği ve karar verilecek bir soru üzerine birkaç sade satır.
 
 ```json
 "briefs": { "enabled": true, "rituals": ["morning-plan"], "model": "claude-opus-5-5", "effort": "low", "apiKeyEnv": "ANTHROPIC_API_KEY" }
 ```
 
-Brifing birkaç satırdır; bu yüzden daha küçük bir model yeter ve daha ucuza gelir. Örneğin `"model": "claude-haiku-4-5-20251001"` yaz: Life Mentor Agent o zaman Haiku 4.5'in reddettiği `effort` ayarını göndermez. Varsayılan `claude-opus-5-5` modelidir; ikisinin de fiyatı Claude fiyatlandırma sayfasındadır.
+Brifing birkaç satırdır; bu yüzden daha küçük bir model yeter ve daha ucuza gelir. Örneğin `"model": "claude-haiku-4-5-20251001"` yaz: Mentor Agent o zaman Haiku 4.5'in reddettiği `effort` ayarını göndermez. Varsayılan `claude-opus-5-5` modelidir; ikisinin de fiyatı Claude fiyatlandırma sayfasındadır.
 
 Claude API anahtarını `.env` dosyasına `ANTHROPIC_API_KEY` olarak koy ya da bir `ant auth login` profiline güven. Brifingler yalnızca `content: "agenda"` olan kanallarda görünür; diğer kanallar sabit metni korur. Birini önizlemek için `npm run cli -- brief morning-plan` çalıştır.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Smoke test for a deployed Life Mentor Agent, with credentials. `life-mentor check-remote` covers what a client does
+// Smoke test for a deployed Mentor Agent, with credentials. `mentor-agent check-remote` covers what a client does
 // before anyone signs in; this covers what happens after, through whatever sits in front of the server
 // (a reverse proxy or Cloudflare): a real MCP client over HTTPS, a long-lived stream, and the token-gated paths.
 //

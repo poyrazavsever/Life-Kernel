@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
+import { homedir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { z } from "zod";
 import { replaceFile } from "./files.js";
@@ -26,6 +27,31 @@ export const AgentSchema = z.strictObject({
   web: z.boolean().optional()
 });
 export type AgentConfig = z.infer<typeof AgentSchema>;
+
+export interface AgentModel { id: string; name: string }
+/** Claude Code's own short names; each one stands for the latest model of its family. */
+const CLAUDE_MODELS: AgentModel[] = [{ id: "fable", name: "Fable" }, { id: "opus", name: "Opus" }, { id: "sonnet", name: "Sonnet" }, { id: "haiku", name: "Haiku" }];
+let codexModels: { path: string; at: number; models: AgentModel[] } | undefined;
+
+/**
+ * The models the owner can pick in a conversation. Codex keeps the list its account may use in its own folder, so that
+ * list is read; without it only the configured model is offered. The CLI's own default is always possible and not listed.
+ */
+export async function agentModels(config: AgentConfig, env: NodeJS.ProcessEnv = process.env): Promise<AgentModel[]> {
+  let models: AgentModel[] = config.runner === "claude" ? CLAUDE_MODELS : [];
+  if (config.runner === "codex") {
+    const path = join(env.CODEX_HOME ?? join(env.HOME ?? homedir(), ".codex"), "models_cache.json");
+    try {
+      const at = (await stat(path)).mtimeMs;
+      if (codexModels?.path !== path || codexModels.at !== at) {
+        const listed = z.object({ models: z.array(z.object({ slug: AgentSchema.shape.model.unwrap(), display_name: z.string().max(60).optional(), visibility: z.string().optional() })) }).parse(JSON.parse(await readFile(path, "utf8")));
+        codexModels = { path, at, models: listed.models.filter(({ visibility }) => visibility === "list").map(({ slug, display_name }) => ({ id: slug, name: display_name || slug })) };
+      }
+      models = codexModels.models;
+    } catch { /* another version of Codex, or none has run yet */ }
+  }
+  return config.model && !models.some(({ id }) => id === config.model) ? [{ id: config.model, name: config.model }, ...models] : models;
+}
 
 const PASSED = ["PATH", "HOME", "USER", "LOGNAME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "SYSTEMROOT", "SystemRoot", "COMSPEC", "PATHEXT", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL", "TZ", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CODEX_HOME", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE"];
 

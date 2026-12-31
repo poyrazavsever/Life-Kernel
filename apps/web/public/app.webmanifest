@@ -1,6 +1,6 @@
 {
-  "name": "Life Mentor Agent",
-  "short_name": "Life Mentor",
+  "name": "Mentor Agent",
+  "short_name": "Mentor Agent",
   "id": "../room/",
   "start_url": "../room/",
   "scope": "../",

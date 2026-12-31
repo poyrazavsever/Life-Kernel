@@ -1,6 +1,6 @@
 ---
 name: life-mentor-tidy
-description: Tidy a Life Mentor Agent vault between conversations, sorting the inbox, repairing links, refreshing the near-term plan, and preparing the next meeting.
+description: Tidy a Mentor Agent vault between conversations, sorting the inbox, repairing links, refreshing the near-term plan, and preparing the next meeting.
 ---
 
 # Tidy

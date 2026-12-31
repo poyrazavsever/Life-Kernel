@@ -7,7 +7,7 @@ Build the repository and configure your MCP client to execute:
 ```json
 {
   "command": "node",
-  "args": ["/absolute/path/to/life-mentor-agent/apps/mcp/dist/stdio.js"],
+  "args": ["/absolute/path/to/mentor-agent/apps/mcp/dist/stdio.js"],
   "env": { "LIFE_MENTOR_CONFIG": "/absolute/path/to/life-mentor.config.json" }
 }
 ```
@@ -35,7 +35,7 @@ Authenticated endpoints:
 - `POST /v1/backlinks`
 - `POST /v1/validate`
 
-Search, read, listing, and tasks omit `restricted` notes unless the caller sets `includeRestricted: true`; `ai_access: none` is never returned. An `ai_access` value Life Mentor Agent does not recognize counts as `restricted`. Search, listing, and tasks skip the vault's `ignore` folders (default `_templates`). The write body follows the same request schema used by MCP. Reusing a `requestId` with identical content returns the prior result; reusing it with different content fails. Appends require the SHA-256 observed when the note was read.
+Search, read, listing, and tasks omit `restricted` notes unless the caller sets `includeRestricted: true`; `ai_access: none` is never returned. An `ai_access` value Mentor Agent does not recognize counts as `restricted`. Search, listing, and tasks skip the vault's `ignore` folders (default `_templates`). The write body follows the same request schema used by MCP. Reusing a `requestId` with identical content returns the prior result; reusing it with different content fails. Appends require the SHA-256 observed when the note was read.
 
 ## Write operations
 
@@ -54,7 +54,7 @@ A route whose `type` is `daily` always creates `<folder>/<sourceDate>.md`, so a 
 
 ## Vault grants
 
-A connection may be limited to some vaults: `LIFE_MENTOR_VAULTS` for a local stdio client, a named token from `life-mentor token create --vaults`, or the OAuth consent page. Ungranted vaults are absent from every tool and endpoint (`Unknown vault`), and vaults granted for reading report `mode: read-only` in `vault_list`. A route with `rollup: true` in `vault_list` takes only short, linked outcomes.
+A connection may be limited to some vaults: `LIFE_MENTOR_VAULTS` for a local stdio client, a named token from `mentor-agent token create --vaults`, or the OAuth consent page. Ungranted vaults are absent from every tool and endpoint (`Unknown vault`), and vaults granted for reading report `mode: read-only` in `vault_list`. A route with `rollup: true` in `vault_list` takes only short, linked outcomes.
 
 ## Periodic notes
 
@@ -87,7 +87,7 @@ A route with `period` (`day`, `week`, `month`, or `quarter`) keeps one note per 
 
 ## Insights
 
-`insights_period` (MCP), `POST /v1/insights`, or `life-mentor insights [week|month|quarter] [date]` returns deterministic numbers for the period containing a date, counting only days up to today: energy (average, lowest days, weekday pattern, first versus second half), focus hours against stated capacity in `schedule/Capacity.md`, morning plan and circle consistency with missing dates, completed and overdue tasks, and open tasks named in the day's plan on three or more days. `observations` states the supported findings in plain sentences with their numbers and dates; nothing is stated on fewer than three samples. Review agendas include the insights for their period.
+`insights_period` (MCP), `POST /v1/insights`, or `mentor-agent insights [week|month|quarter] [date]` returns deterministic numbers for the period containing a date, counting only days up to today: energy (average, lowest days, weekday pattern, first versus second half), focus hours against stated capacity in `schedule/Capacity.md`, morning plan and circle consistency with missing dates, completed and overdue tasks, and open tasks named in the day's plan on three or more days. `observations` states the supported findings in plain sentences with their numbers and dates; nothing is stated on fewer than three samples. Review agendas include the insights for their period.
 
 ## Session context
 

@@ -5,13 +5,16 @@ import { showBackup } from "./backup.js";
 import { createBook } from "./book.js";
 import { createCompany } from "./company.js";
 import { createLinks } from "./links.js";
+import { createMap } from "./map.js";
 import { parseMarkdown, plain } from "./markdown.js";
 import { showMeet } from "./meet.js";
 import { COVERS, PATTERNS, spine as drawSpine, WINDOW, windowView } from "./scenery.js";
 import { chatPage } from "./chat-page.js";
 import { button, call, door as signInDoor, el, explain, icon, language, setLanguage, text } from "./shared.js";
+import { lessonLink, roomLink, showHall, showRoom, takeAct } from "./mentorship.js";
+import { openQuiz } from "./quiz.js";
 import { bookMoves, pageTurn, setSound, soundOn } from "./sound.js";
-import { openStudio, unsaved } from "./studio.js";
+import { keep, openStudio } from "./studio.js";
 import { createTalk, TALKS } from "./talk.js";
 import { createWorld } from "./world.js";
 
@@ -55,6 +58,7 @@ function writerName(by) {
 const noteLink = (path) => `#/note/${encodeURIComponent(path)}`;
 const talkLink = (kind) => `#/talk/${kind}`;
 const meetLink = (kind) => `#/meet/${kind}`;
+const mapLink = (key) => key ? `#/map/${encodeURIComponent(key)}` : "#/map";
 const volumeLink = (key) => `#/volume/${encodeURIComponent(key)}`;
 const changesLink = (path) => path ? `#/changes/${encodeURIComponent(path)}` : "#/changes";
 function address() {
@@ -105,22 +109,17 @@ function drawSign() {
 
 function showMeeting(meeting) { location.hash = (canTalk() ? talkLink : meetLink)(meeting.id); }
 
-// ---- the way into a conversation, and what waits for a yes ----
+// ---- the way into a conversation ----
 
 /** The companion lives in one vault, so it only talks there. */
 const canTalk = () => Boolean(state.agent?.home);
-const waitingCount = () => canTalk() ? state.agent.waiting : 0;
 const openTalk = () => showMeeting({ id: state.interview ? "onboarding" : "chat" });
-/** The bar over the world: what waits, who lives here, and the meeting whose time it is. */
+/** The bar over the world: who lives here, and the meeting whose time it is. */
 function drawBar() {
   const place = document.querySelector(".invite");
   if (!place) return;
-  const talk = text().talk, count = waitingCount(), meeting = nextMeeting(state.rituals, state.now.slice(0, 10));
+  const talk = text().talk, meeting = nextMeeting(state.rituals, state.now.slice(0, 10));
   const due = meeting && meeting.state !== "upcoming" && !state.interview ? meeting : null;
-  const badge = document.querySelector('.hud [data-focus="changes"] .badge');
-  badge.hidden = count === 0;
-  badge.textContent = String(count);
-  badge.setAttribute("aria-label", talk.waiting(count));
   document.querySelector('.hud [data-focus="links"] .badge').hidden = !state.backupStopped;
   const face = document.querySelector(".portrait canvas"), look = JSON.stringify(state.companion);
   if (face.dataset.shown !== look) {
@@ -135,67 +134,27 @@ function drawBar() {
     ...(due ? [el("button", { type: "button", class: "button due", onclick: () => showMeeting(due) }, el("span", {}, words().meetings[due.id][0]))] : []));
 }
 
-function pendingItem(write, decide) {
-  const talk = text().talk;
-  // A new book is shown as a page; a change to an existing one as its lines.
-  const page = write.kind === "create" ? write.diff.filter(({ kind }) => kind === "add").map((line) => line.text).join("\n").replace(/^---\n[\s\S]*?\n---\n+/, "") : "";
-  const names = { add: words().added, remove: words().removed };
-  const detail = el("div", { class: "detail", hidden: true },
-    write.stale ? el("p", { class: "error" }, talk.stale) : page ? el("div", { class: "draft page" }, render(parseMarkdown(page))) : el("ol", { class: "diff" }, write.diff.map((line) => el("li", { class: line.kind }, names[line.kind] ? el("span", { class: "visually-hidden" }, `${names[line.kind]}: `) : null, line.text || " "))),
-    el("div", { class: "row" }, write.stale ? null : button(talk.accept, () => decide([write.requestId], true), { class: "button primary" }), button(talk.decline, () => decide([write.requestId], false))));
-  const toggle = el("button", { type: "button", class: "entry", "aria-expanded": "false", onclick: () => { detail.hidden = !detail.hidden; toggle.setAttribute("aria-expanded", String(!detail.hidden)); } },
-    el("time", { datetime: write.at }, new Date(write.at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })),
-    el("span", {}, el("strong", {}, titleOf(write), write.locked ? el("small", { class: "lock" }, words().lockedShort) : null), el("small", {}, `${words().kinds[write.kind]}, ${kindName(write.type)}, ${write.by}`)));
-  return el("li", {}, toggle, detail);
-}
-
-let pendingShown = -1;
-async function showPending(message = "", given) {
-  const place = document.querySelector(".pending");
+/** What the companion did in the background, and the way to have it tidy now. */
+function showTidy(problem = "") {
+  const place = document.querySelector(".tidying");
   if (!place) return;
-  pendingShown = waitingCount();
   if (!canTalk()) return place.replaceChildren();
-  let list = given;
-  const talk = text().talk, { tidy } = state.agent;
-  try { list ??= await call("POST", "pending"); } catch (error) {
-    if (error.code === "signed_out") return door(explain(error));
-    return place.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error)));
-  }
-  const decide = async (requestIds, approve) => {
-    for (const node of place.querySelectorAll("button")) node.disabled = true;
-    try {
-      const { failed, waiting } = await call("POST", "pending/decide", { requestIds, approve });
-      state.agent.waiting = waiting.length;
-      await showPending(failed.length ? talk.someFailed(failed.length) : approve ? talk.accepted(requestIds.length) : talk.declined, waiting);
-      drawBar();
-      void refresh();
-      if (state.base.startsWith("#/changes")) void showChanges(address().view === "changes" ? address().key : "");
-    } catch (error) {
-      if (error.code === "signed_out") return door(explain(error));
-      await showPending(explain(error));
-    }
-  };
-  const ready = list.filter(({ stale }) => !stale);
-  place.replaceChildren(
-    ...(list.length ? [el("h2", {}, talk.pendingTitle), el("p", { class: "lede" }, talk.pendingHelp),
-      ready.length > 1 ? el("p", {}, button(talk.acceptAll(ready.length), () => decide(ready.map(({ requestId }) => requestId), true), { class: "button primary" })) : null,
-      el("ol", { class: "entries" }, list.map((write) => pendingItem(write, decide)))] : []).filter(Boolean),
-    ...(message ? [el("p", { role: "status", class: "decided" }, message)] : []),
-    el("div", { class: "tidy" }, el("p", {}, state.agent.tidying ? talk.tidying : tidy ? tidy.error ? talk.tidyFailed(moment(tidy.at)) : talk.tidied(moment(tidy.at), plain(tidy.text)) : talk.tidyHelp),
-      state.agent.tidying || state.interview ? null : button(talk.tidyNow, async () => {
-        try { await call("POST", "tidy", { lang: language() }); state.agent.tidying = true; await showPending(); } catch (error) {
-          if (error.code === "signed_out") return door(explain(error));
-          await showPending(explain(error));
-        }
-      })));
+  const talk = text().talk, { tidy, tidying } = state.agent;
+  place.replaceChildren(el("div", { class: "tidy" }, el("p", {}, tidying ? talk.tidying : tidy ? tidy.error ? talk.tidyFailed(moment(tidy.at)) : talk.tidied(moment(tidy.at), plain(tidy.text)) : talk.tidyHelp),
+    tidying || state.interview ? null : button(talk.tidyNow, async () => {
+      try { await call("POST", "tidy", { lang: language() }); state.agent.tidying = true; showTidy(); } catch (error) {
+        if (error.code === "signed_out") return door(explain(error));
+        showTidy(explain(error));
+      }
+    })), ...(problem ? [el("p", { class: "error", role: "alert" }, problem)] : []));
 }
 
 const phase = () => light(Number(state.now.slice(11, 13)));
 /** The meetings that can be opened beside a conversation; the interview only until it is done. */
 const meetings = () => [...(state.interview ? [["onboarding", text().talk.onboarding]] : []), ...TALKS.filter((kind) => words().meetings[kind]).map((kind) => [kind, words().meetings[kind][0]])];
 const conversation = createTalk({
-  render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: phase() }), phase, meetings, agent: () => state.agent, locale, leave: () => leave("sheet"), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
-  waiting: waitingCount, signedOut: (error) => door(explain(error))
+  render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: phase() }), phase, meetings, agent: () => state.agent, books: () => state.books.filter(({ locked }) => !locked).sort((a, b) => b.touched - a.touched).map((book) => ({ path: book.path, title: titleOf(book), kind: kindName(book.type) })), locale, leave: () => leave("sheet"), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
+  signedOut: (error) => door(explain(error))
 });
 
 const connections = createLinks({ vault: () => state.vault, moment, signedOut: (error) => door(explain(error)) });
@@ -210,14 +169,14 @@ function drawArrivals() {
   }));
 }
 /** The companion is in one place at a time: in the room, or facing you in a conversation. */
-const seat = () => world?.absent(/^#\/(talk|meet)/.test(state.base) && !world.actor.busy);
+const seat = () => world?.absent(/^#\/(talk|meet|in|lesson)/.test(state.base) && !world.actor.busy);
 const night = () => light(Number(state.now.slice(11, 13))) === "night";
 
 /** Carry what came to its shelf, one book at a time, or all together when there are many. */
 async function deliver() {
   const here = world;
   // While you talk the conversation covers the room, so the books wait until you are back.
-  if (!here || here.actor.busy || !queue.length || state.base.startsWith("#/talk")) return;
+  if (!here || here.actor.busy || !queue.length || /^#\/(talk|lesson)/.test(state.base)) return;
   here.actor.busy = true;
   seat();
   while (queue.length && here === world) {
@@ -278,10 +237,9 @@ function shut(layer) {
 }
 /** Closing a window leads to the address of what is under it. */
 function leave(layer) {
-  if (layer === "volume-window") { bookMoves(); location.hash = state.base; if (!["note", "volume"].includes(address().view)) shut(layer); } else {
-    const edited = state.base === "#/character" && unsaved();
+  if (layer === "volume-window") { bookMoves(); location.hash = state.base; if (!["note", "volume"].includes(address().view)) shut(layer); } else if (layer === "quiz-window") location.hash = state.base; else {
+    if (state.base === "#/character") void keep();
     location.hash = "#/";
-    if (edited) speakOnce(words().unsavedLook);
   }
 }
 let quieting;
@@ -345,6 +303,7 @@ async function showNote(path) {
         fact(facts.lastWrite, note.lastWrite ? `${writerName(note.lastWrite.by)}, ${moment(note.lastWrite.at)}` : words().noWriter),
         fact(facts.path, note.path)),
       note.lastWrite ? el("p", {}, el("a", { href: changesLink(path) }, words().history)) : null,
+      el("p", {}, el("a", { href: mapLink(path) }, text().map.show)),
       note.links.length ? [el("h2", {}, words().linked), bookList(note.links)] : null)
   ]);
 }
@@ -407,7 +366,7 @@ function changeItem(change) {
   function fill(full, message) {
     const undo = el("div", { class: "undo" });
     const offer = () => undo.replaceChildren(button(words().undo, () => {
-      undo.replaceChildren(el("p", {}, el("strong", {}, words().confirmUndo), " ", words().confirmHelp), el("div", { class: "row" },
+      undo.replaceChildren(el("p", {}, el("strong", {}, words().confirmUndo), " ", change.kind === "create" ? words().confirmCreate : words().confirmHelp), el("div", { class: "row" },
         button(words().undo, async () => {
           undo.replaceChildren(el("p", { role: "status" }, words().undoing));
           try { fill(await call("POST", "undo", { vault: state.vault, requestId: change.requestId }), words().didUndo); refresh(); } catch (error) {
@@ -419,7 +378,6 @@ function changeItem(change) {
     }));
     if (full.undoable) offer();
     else if (message) undo.replaceChildren(el("p", { role: "status" }, message));
-    else if (full.kind === "create") undo.replaceChildren(el("p", {}, words().noUndoCreate));
     const names = { add: words().added, remove: words().removed };
     detail.replaceChildren(
       full.diff ? el("ol", { class: "diff" }, full.diff.map((line) => el("li", { class: line.kind }, names[line.kind] ? el("span", { class: "visually-hidden" }, `${names[line.kind]}: `) : null, line.text || " "))) : el("p", {}, words().noDiff),
@@ -461,10 +419,33 @@ async function showChanges(path) {
 
 // ---- the windows of the bar ----
 
+const mentoring = () => ({
+  vault: state.vault, canTalk, catalog: state.catalog, look: () => state.companion?.look, phase: phase(), noteLink, name: () => state.companion?.name || words().studio,
+  lost: (error) => { if (error.code !== "signed_out") return false; door(explain(error)); return true; }
+});
+function showQuiz(id) {
+  const place = openWindow("quiz-window", "asking", text().quiz.progress, []);
+  void openQuiz(place, id, { render, lost: mentoring().lost, close: () => leave("quiz-window"), done: () => { void refresh(); void conversation.reload(); } });
+}
+
 const sheets = {
+  rooms() { void showHall(openWindow("sheet", "hall-window", text().rooms.title, []), mentoring()); },
+  in(key) { void showRoom(openWindow("sheet", "chat-window", text().rooms.title, []), key, mentoring()); },
+  async lesson(key, which) {
+    const act = takeAct(), place = el("div", { class: "chat-place" });
+    openWindow("sheet", "chat-window", text().rooms.title, [place]);
+    let mentorship;
+    try { mentorship = (await call("POST", "mentorships", { vault: state.vault })).find(({ path }) => path === key); } catch (error) {
+      if (error.code === "signed_out") return door(explain(error));
+      return place.replaceChildren(el("p", { class: "quiz-wait error", role: "alert" }, explain(error)));
+    }
+    if (!place.isConnected) return;
+    if (!mentorship) { location.replace("#/rooms"); return; }
+    void conversation.open(place, "chat", which, mentorship, act);
+  },
   changes(key) {
-    openWindow("sheet", "side", words().changes, [el("section", { class: "changes" }, el("div", { class: "pending" }), el("div", { class: "history" }))]);
-    void showPending();
+    openWindow("sheet", "side", words().changes, [el("section", { class: "changes" }, el("div", { class: "history" }), el("div", { class: "tidying" }))]);
+    showTidy();
     void showChanges(key);
   },
   links() {
@@ -479,6 +460,23 @@ const sheets = {
     input.focus();
     input.select();
     if (state.query) search(state.query);
+  },
+  async map(key) {
+    const place = openWindow("sheet", "map-window", text().map.tab, [el("p", { class: "map-empty", role: "status" }, words().searching)]);
+    let links;
+    try { ({ links } = await call("POST", "map", { vault: state.vault })); } catch (error) {
+      if (error.code === "signed_out") return door(explain(error));
+      return place.replaceChildren(el("p", { class: "map-empty", role: "alert" }, explain(error)));
+    }
+    if (!place.isConnected) return;
+    const map = createMap({
+      books: state.books, links, start: key || undefined, kind: (item) => `${kindName(item.type)}, ${areaName(item.area)}`,
+      name: (item) => item.kind === "volume" ? `${kindName(item.type)}, ${monthName(item.month)}` : titleOf(item.book), open: (item) => item.kind === "volume" ? volumeLink(item.key) : noteLink(item.key),
+      // The address follows the book in the middle without opening the window again.
+      chosen: (at) => { state.base = mapLink(at); history.replaceState(null, "", state.base); }
+    });
+    place.replaceChildren(map.node);
+    map.focus();
   },
   settings() {
     const choices = (label, options) => el("div", { class: "choices", role: "group", "aria-label": label }, options.map(([name, on, pick]) => el("button", { type: "button", class: "choice", "aria-pressed": String(on), onclick: pick }, name)));
@@ -499,7 +497,7 @@ const sheets = {
     const place = openWindow("sheet", "studio-window", text().title, []);
     void openStudio(place, {
       catalog: state.catalog, signedOut: (error) => door(explain(error)), close: () => leave("sheet"),
-      saved: (companion) => { state.companion = companion; drawBar(); world?.act("idle"); }
+      shown: (companion) => { state.companion = companion; drawBar(); world?.act("idle"); }, saved: (companion) => { state.companion = companion; drawBar(); }
     });
   },
   talk(kind, which) {
@@ -527,22 +525,25 @@ const sheets = {
 
 function route() {
   if (!state.ready) return;
-  const { view, key, which } = address(), over = view === "note" || view === "volume";
+  const { view, key, which } = address(), over = ["note", "volume", "quiz"].includes(view);
   if (!over) {
     const kind = key || "chat", talks = (view === "talk" || view === "meet") && TALKS.includes(kind);
     // A conversation needs somebody to have it with; without one, the same address offers to find one.
     if (talks && (view === "talk") !== canTalk()) { location.replace((canTalk() ? talkLink : meetLink)(kind)); return; }
-    const base = talks ? `#/${view}/${kind}${view === "talk" && which ? `/${which}` : ""}` : view === "changes" ? changesLink(key) : Object.hasOwn(sheets, view) && !["talk", "meet"].includes(view) ? `#/${view}` : "#/";
+    if (view === "lesson" && !canTalk()) { location.replace(roomLink(key)); return; }
+    const base = view === "in" && key ? roomLink(key) : view === "lesson" && key ? lessonLink(key, which) : talks ? `#/${view}/${kind}${view === "talk" && which ? `/${which}` : ""}` : view === "changes" ? changesLink(key) : view === "map" ? mapLink(key) : Object.hasOwn(sheets, view) && !["talk", "meet", "in", "lesson"].includes(view) ? `#/${view}` : "#/";
     const open = app.querySelector("dialog.sheet");
     if (base !== state.base || (base !== "#/") !== Boolean(open)) {
       state.base = base;
-      if (!base.startsWith("#/talk")) conversation.close();
+      if (!/^#\/(talk|lesson)/.test(base)) conversation.close();
       seat();
       if (base === "#/") shut("sheet"); else sheets[base.split("/")[1]](talks ? kind : key, which);
       void deliver();
     }
   }
   for (const control of document.querySelectorAll(".hud button[data-focus]")) control.toggleAttribute("aria-current", state.base.startsWith(`#/${control.dataset.focus}`));
+  if (view === "quiz") { shut("volume-window"); return showQuiz(key); }
+  shut("quiz-window");
   if (view === "note") return void showNote(key);
   if (view === "volume") return showVolume(key);
   opening += 1;
@@ -551,13 +552,13 @@ function route() {
 
 function draw() {
   document.documentElement.lang = language();
-  document.title = `${words().title} · Life Mentor Agent`;
+  document.title = `${words().title} · Mentor Agent`;
   conversation.close();
   const before = world?.node.scrollLeft ?? 0;
   world?.close();
   const tool = (name, label) => {
     const link = el("button", { type: "button", class: "button tool", "aria-label": label, title: label, "data-focus": name, onclick: () => { location.hash = `#/${name}`; } }, el("span", {}, icon(name), el("span", { class: "tool-name" }, label)));
-    return el("span", { class: "tool-place", "data-focus": name }, link, name === "changes" || name === "links" ? el("span", { class: "badge", hidden: true }, "!") : null);
+    return el("span", { class: "tool-place", "data-focus": name }, link, name === "links" ? el("span", { class: "badge", hidden: true }, "!") : null);
   };
   world = createWorld({
     catalog: state.catalog, look: () => state.companion?.look, words, areaName, label: words().title, book: (item, size) => spine(item, size), onCompanion: openTalk,
@@ -568,7 +569,7 @@ function draw() {
     el("header", { class: "hud" },
       el("button", { type: "button", class: "portrait", "data-focus": "character", "aria-label": text().title, title: text().title, onclick: () => { location.hash = "#/character"; } }, el("canvas", { "aria-hidden": "true" }), el("strong", {})),
       el("div", { class: "invite" }), el("p", { class: "offline", role: "status" }),
-      el("nav", { class: "tools", "aria-label": words().title }, tool("search", words().find), tool("changes", words().changes), tool("links", text().links.tab), tool("settings", words().settings))),
+      el("nav", { class: "tools", "aria-label": words().title }, tool("rooms", text().rooms.tab), tool("search", words().find), tool("map", text().map.tab), tool("changes", words().changes), tool("links", text().links.tab), tool("settings", words().settings))),
     world.map));
   drawShelves();
   drawArrivals();
@@ -600,7 +601,7 @@ async function enter() {
   queue.length = 0;
   draw();
   watch();
-  if (state.base === "#/" && !["note", "volume"].includes(address().view)) {
+  if (state.base === "#/" && !["note", "volume", "quiz"].includes(address().view)) {
     if (state.companion && !state.companion.name) speakOnce(words().dress, " ", el("a", { href: "#/character" }, words().dressLink)); else speakOnce(words().hello);
   }
 }
@@ -621,8 +622,7 @@ async function refresh(sure = false) {
     drawWindow();
     drawSign();
     drawBar();
-    conversation.waiting();
-    if (state.base.startsWith("#/changes") && (pendingShown !== waitingCount() || (tidying && !state.agent?.tidying))) void showPending();
+    if (state.base.startsWith("#/changes") && tidying && !state.agent?.tidying) { showTidy(); void showChanges(address().view === "changes" ? address().key : ""); }
     if (JSON.stringify(state.companion) !== look && !world.actor.busy) world.act("idle");
     if (!changed) return;
     // A book that left goes from the shelves at once; one that came waits for the companion to carry it.

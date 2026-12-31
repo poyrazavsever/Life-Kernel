@@ -2,7 +2,7 @@
 
 *[Türkçe](notifications.tr.md)*
 
-Life Mentor Agent can remind you when a ritual is due: the morning plan, the daily circle, and the weekly, monthly, and quarterly reviews. A reminder is one short message with a link that opens your AI client with the ritual's starting phrase. Each occurrence gets one reminder and at most one gentle follow-up. Nothing is sent during quiet hours, while a ritual is snoozed, or while reminders are paused.
+Mentor Agent can remind you when a ritual is due: the morning plan, the daily circle, and the weekly, monthly, and quarterly reviews. A reminder is one short message with a link that opens your AI client with the ritual's starting phrase. Each occurrence gets one reminder and at most one gentle follow-up. Nothing is sent during quiet hours, while a ritual is snoozed, or while reminders are paused.
 
 Reminders need two things: the rhythm in your vault, and somewhere to deliver the message. If you have no `life-mentor.config.json` yet, run `npm run cli -- init ./vaults/personal` first; it creates the vault and the config.
 
@@ -56,7 +56,7 @@ Channels are listed under `notifications` in `life-mentor.config.json`. Secrets 
    LIFE_MENTOR_NTFY_TOPIC=lk-your-random-topic
    ```
 
-   Every Life Mentor Agent command and server reads this file, including the scheduled check, which does not see variables set in your terminal. A variable already set in the environment wins over the file. To use your own ntfy server, also set `LIFE_MENTOR_NTFY_URL` (https), and `LIFE_MENTOR_NTFY_TOKEN` if it requires an access token.
+   Every Mentor Agent command and server reads this file, including the scheduled check, which does not see variables set in your terminal. A variable already set in the environment wins over the file. To use your own ntfy server, also set `LIFE_MENTOR_NTFY_URL` (https), and `LIFE_MENTOR_NTFY_TOKEN` if it requires an access token.
 5. In `life-mentor.config.json`, set `"enabled": true` under `notifications`.
 6. Send a test:
 
@@ -95,7 +95,7 @@ In remote mode, set `"actionBaseUrl": "https://<your host>"` under `notification
 
 ## 3. Run the check every few minutes
 
-`life-mentor tick` checks the rituals once and sends what is due. It is safe to run as often as you like: it remembers what it sent in `nudges.json` in the state directory. Preview without sending:
+`mentor-agent tick` checks the rituals once and sends what is due. It is safe to run as often as you like: it remembers what it sent in `nudges.json` in the state directory. Preview without sending:
 
 ```bash
 npm run cli -- tick --dry-run
@@ -141,13 +141,13 @@ Your rhythm can also appear as recurring events in Google Calendar, Apple Calend
 
 ## Prepared briefs (optional, off by default)
 
-Life Mentor Agent itself never calls an AI model unless you turn this on. With briefs enabled, a reminder for a listed ritual is written by Claude from that ritual's agenda: a few plain lines about what was planned, what is due, and one question to decide.
+Mentor Agent itself never calls an AI model unless you turn this on. With briefs enabled, a reminder for a listed ritual is written by Claude from that ritual's agenda: a few plain lines about what was planned, what is due, and one question to decide.
 
 ```json
 "briefs": { "enabled": true, "rituals": ["morning-plan"], "model": "claude-opus-5-5", "effort": "low", "apiKeyEnv": "ANTHROPIC_API_KEY" }
 ```
 
-A brief is a few lines, so a smaller model is enough and costs less. For example, set `"model": "claude-haiku-4-5-20251001"`: Life Mentor Agent then leaves out the `effort` setting, which Haiku 4.5 rejects. The default is `claude-opus-5-5`, and the prices of both are on the Claude pricing page.
+A brief is a few lines, so a smaller model is enough and costs less. For example, set `"model": "claude-haiku-4-5-20251001"`: Mentor Agent then leaves out the `effort` setting, which Haiku 4.5 rejects. The default is `claude-opus-5-5`, and the prices of both are on the Claude pricing page.
 
 Put your Claude API key in `.env` as `ANTHROPIC_API_KEY`, or rely on an `ant auth login` profile. Briefs appear only on channels with `content: "agenda"`; other channels keep the fixed text. Preview one with `npm run cli -- brief morning-plan`.
 

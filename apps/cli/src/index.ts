@@ -60,7 +60,7 @@ async function main() {
     return;
   }
   if (command === "connect") {
-    if (!isClient(args[0])) throw new Error(`Usage: life-mentor connect <${CLIENTS.join("|")}>`);
+    if (!isClient(args[0])) throw new Error(`Usage: mentor-agent connect <${CLIENTS.join("|")}>`);
     const stdioPath = resolve(here, "../../mcp/dist/stdio.js");
     const vaults = flag("--vaults");
     if (vaults) parseVaultGrants(vaults, (await loadConfig(configPath)).vaults.map((vault) => vault.id));
@@ -71,7 +71,7 @@ ${content}
     return;
   }
   if (command === "check-remote") {
-    if (!args[0]) throw new Error("Usage: life-mentor check-remote <https://your-host>");
+    if (!args[0]) throw new Error("Usage: mentor-agent check-remote <https://your-host>");
     const results = await checkRemote(args[0]);
     for (const result of results) process.stdout.write(`${result.pass ? "PASS" : "FAIL"}  ${result.description}${result.detail && !result.pass ? `
       ${result.detail}` : ""}
@@ -80,13 +80,13 @@ ${content}
     return;
   }
   if (command === "agent" && args[0] === "set") {
-    if (args[1] !== "off" && !(RUNNERS as readonly string[]).includes(args[1] ?? "")) throw new Error(`Usage: life-mentor agent set <${RUNNERS.join("|")}|off>`);
+    if (args[1] !== "off" && !(RUNNERS as readonly string[]).includes(args[1] ?? "")) throw new Error(`Usage: mentor-agent agent set <${RUNNERS.join("|")}|off>`);
     const runner = args[1] as Runner | "off";
     const agent = await setAgent(configPath, runner);
-    if (runner === "off") return output({ agent, next: "Restart the server: life-mentor service restart" });
+    if (runner === "off") return output({ agent, next: "Restart the server: mentor-agent service restart" });
     if (runner === "gemini" || runner === "antigravity") return output({ agent, next: googleSetup(runner) });
     const login = runner === "claude" ? "claude auth login" : "codex login";
-    return output({ agent, next: `Sign in with "${login}" as the user that runs the server, then run "life-mentor service install", which also restarts it. A server you start by hand only needs a restart.` });
+    return output({ agent, next: `Sign in with "${login}" as the user that runs the server, then run "mentor-agent service install", which also restarts it. A server you start by hand only needs a restart.` });
   }
   if (command === "setup") return setup();
   if (command === "update") {
@@ -102,7 +102,7 @@ ${content}
     return output(result);
   }
   if (command === "backup" && args[0] === "restore") {
-    if (!positional()[1]) throw new Error("Usage: life-mentor backup restore <owner/name or address> [folder]");
+    if (!positional()[1]) throw new Error("Usage: mentor-agent backup restore <owner/name or address> [folder]");
     return output(await restore(positional()[1]!, positional()[2]));
   }
   await loadEnvBeside(configPath);
@@ -112,11 +112,11 @@ ${content}
   if (command === "agent" && args[0] === "install") return output(await installAgent(args[1] ?? kernel.config.agent?.runner ?? "", kernel.config.stateDir));
   if (command === "service") {
     const action = args[0], plan = await service();
-    if (action !== "install" && action !== "uninstall" && action !== "restart" && action !== "status") throw new Error("Usage: life-mentor service <install|uninstall|restart|status> [--dry-run]");
+    if (action !== "install" && action !== "uninstall" && action !== "restart" && action !== "status") throw new Error("Usage: mentor-agent service <install|uninstall|restart|status> [--dry-run]");
     const { stateDir } = kernel.config, address = await localAddress(), dry = args.includes("--dry-run");
     if (action === "status") return output({ installed: serviceInstalled(plan), ...await askHealth(address), address, log: serverLog(stateDir) });
     if (action === "restart") {
-      if (!serviceInstalled(plan)) throw new Error("The service is not installed. Run life-mentor service install.");
+      if (!serviceInstalled(plan)) throw new Error("The service is not installed. Run mentor-agent service install.");
       const since = Date.now();
       await restartService(plan, stateDir);
       const ok = await waitForHealth(address, since);
@@ -126,6 +126,8 @@ ${content}
     if (!dry) await mkdir(stateDir, { recursive: true });
     if (!dry && plan.platform === "win32" && serviceInstalled(plan)) await stopWindows(stateDir);
     const done = await manageSchedule(action, plan, dry);
+    // An install from before the rename gets the new command here too, for example during an update.
+    if (action === "install" && !dry) await writeCommand(stableNode(process.execPath, process.env.PATH ?? ""), cliPath, resolve(configPath));
     // The running server sends the reminders, so a separate check would only do the same work twice.
     const ticks = schedule(stateDir, 5);
     const replaced = action === "install" && !dry && ticks.files.every((file) => existsSync(file.path));
@@ -146,8 +148,8 @@ ${content}
     return output({ ok: problems.length === 0, problems, server: { address, ...server, startsByItself: serviceInstalled(await service()) }, agent, backup: backups, updates: updates?.behind ?? null });
   }
   if (command === "agent") {
-    if (args[0] !== "status") throw new Error("Usage: life-mentor agent <status|set <claude|codex|gemini|antigravity|off>>");
-    if (!kernel.config.agent) return output({ agent: null, next: "life-mentor agent set <claude|codex|gemini|antigravity>" });
+    if (args[0] !== "status") throw new Error("Usage: mentor-agent agent <status|set <claude|codex|gemini|antigravity|off>>");
+    if (!kernel.config.agent) return output({ agent: null, next: "mentor-agent agent set <claude|codex|gemini|antigravity>" });
     const check = await checkAgent(kernel.config.agent);
     return output({ agent: RUNNER_NAMES[check.runner], ...check, dailyTurns: kernel.config.agent.dailyTurns, tidyTime: kernel.config.agent.tidyTime ?? null });
   }
@@ -158,7 +160,7 @@ ${content}
   const withVault = () => splitVaultArg(args, kernel.config.vaults.map((vault) => vault.id), notificationsVault(kernel));
   if (command === "read") {
     const { vaultId, rest } = withVault();
-    if (!rest[0]) throw new Error("Usage: life-mentor read [vaultId] <path>");
+    if (!rest[0]) throw new Error("Usage: mentor-agent read [vaultId] <path>");
     return output(await kernel.readNote(vaultId, rest[0]));
   }
   if (command === "list") {
@@ -172,13 +174,13 @@ ${content}
     return output(await kernel.ritualAgenda(vaultId, ritualArg(rest[0]), rest[1] ? { date: rest[1] } : {}));
   }
   if (command === "migrate") {
-    if (!args[0]) throw new Error("Usage: life-mentor migrate <vaultId> [--apply]");
+    if (!args[0]) throw new Error("Usage: mentor-agent migrate <vaultId> [--apply]");
     const vault = kernel.config.vaults.find((candidate) => candidate.id === args[0]);
     const starterDir = resolve(here, "../../../templates", starterFolder(vault ? await vaultLocale(vault.path) ?? "en" : "en"));
     const apply = args.includes("--apply");
     const report = await kernel.migrate(args[0], { starterDir });
     // The new notes need routes. They are added once, with the layout, so a route the owner removed later stays removed.
-    const config = vault?.kind === "personal" && report.from < report.to ? await extendRoutes(args[0], apply) : { routes: [], fields: [] };
+    const config = vault?.kind === "personal" && report.from < report.to ? await extendRoutes(args[0], report.from, apply) : { routes: [], fields: [] };
     return output({ ...(apply ? await kernel.migrate(args[0], { apply, starterDir }) : report), config });
   }
   if (command === "tick") {
@@ -198,7 +200,7 @@ ${content}
   }
   if (command === "insights") {
     const kind = positional()[0] ?? "week";
-    if (kind !== "week" && kind !== "month" && kind !== "quarter") throw new Error("Usage: life-mentor insights [week|month|quarter] [YYYY-MM-DD] [--vault id]");
+    if (kind !== "week" && kind !== "month" && kind !== "quarter") throw new Error("Usage: mentor-agent insights [week|month|quarter] [YYYY-MM-DD] [--vault id]");
     const insights = await kernel.insights(flag("--vault") ?? notificationsVault(kernel), { period: kind, ...(positional()[1] ? { date: positional()[1]! } : {}) });
     if (args.includes("--json")) return output(insights);
     process.stdout.write(`${insights.period.key} (${insights.period.start} to ${insights.period.through})\n${insights.observations.map((line) => `- ${line}`).join("\n") || "- Not enough recorded days for observations yet."}\n`);
@@ -216,7 +218,7 @@ ${content}
     return;
   }
   if (command === "undo") {
-    if (!args[0] || args[0].startsWith("--")) throw new Error("Usage: life-mentor undo <requestId> [--apply]");
+    if (!args[0] || args[0].startsWith("--")) throw new Error("Usage: mentor-agent undo <requestId> [--apply]");
     return output(await kernel.undo(args[0], { apply: args.includes("--apply") }));
   }
   if (command === "token") {
@@ -230,7 +232,7 @@ ${content}
       const created = await createAgentToken(stateDir, positional()[1] ?? "", scopes);
       return output({ ...created, note: "Copy the token now; only its hash is stored. Send it as Authorization: Bearer <token>." });
     }
-    throw new Error("Usage: life-mentor token <create <name> [--vaults startup:write,personal:read] [--read-only]|list|revoke <name>>");
+    throw new Error("Usage: mentor-agent token <create <name> [--vaults startup:write,personal:read] [--read-only]|list|revoke <name>>");
   }
   if (command === "link") {
     const links = new SessionLinks(kernel);
@@ -243,18 +245,18 @@ ${content}
     if (args[0] === "remove") {
       const device = (await links.list()).find(({ name }) => name === args[1]);
       const project = args[2] === undefined ? undefined : device?.projects.find(({ name }) => name === args[2]);
-      if (!device || (args[2] !== undefined && !project)) throw new Error("No such computer or project. See life-mentor link list.");
+      if (!device || (args[2] !== undefined && !project)) throw new Error("No such computer or project. See mentor-agent link list.");
       return output({ removed: await links.remove({ deviceId: device.id, ...(project ? { projectId: project.id } : {}) }) });
     }
-    throw new Error("Usage: life-mentor link <code [--vault id]|list|remove <device> [project]>");
+    throw new Error("Usage: mentor-agent link <code [--vault id]|list|remove <device> [project]>");
   }
   if (command === "telegram") {
     if (args[0] === "setup") return output({ chats: await telegramChats(kernel), next: "Put your chat's id in LIFE_MENTOR_TELEGRAM_CHAT_ID in the .env beside the config." });
     if (args[0] === "poll") return output(await pollTelegram(kernel));
-    throw new Error("Usage: life-mentor telegram <setup|poll>");
+    throw new Error("Usage: mentor-agent telegram <setup|poll>");
   }
   if (command === "notify") {
-    if (args[0] !== "test") throw new Error("Usage: life-mentor notify test [channel index]");
+    if (args[0] !== "test") throw new Error("Usage: mentor-agent notify test [channel index]");
     return output(await sendTestNotification(kernel, args[1] === undefined ? {} : { index: Number(args[1]) }));
   }
   if (command === "snooze") return output(await snoozeRitual(kernel, ritualArg(args[0]), minutes(args[1] ?? "60m")));
@@ -264,7 +266,7 @@ ${content}
   if (command === "ics") { process.stdout.write(await kernel.ritualCalendar(args[0] ?? notificationsVault(kernel))); return; }
   if (command === "schedule") {
     const action = args[0];
-    if (action !== "install" && action !== "uninstall" && action !== "status") throw new Error("Usage: life-mentor schedule <install|uninstall|status> [--every 5] [--dry-run]");
+    if (action !== "install" && action !== "uninstall" && action !== "status") throw new Error("Usage: mentor-agent schedule <install|uninstall|status> [--every 5] [--dry-run]");
     if (action === "install" && serviceInstalled(await service())) throw new Error("The server already runs as a service and sends the reminders itself.");
     const every = args.indexOf("--every");
     const plan = schedule(kernel.config.stateDir, every >= 0 ? Number(args[every + 1]) : 5);
@@ -274,7 +276,7 @@ ${content}
     const request = JSON.parse(await readFile(resolve(invocationRoot, args[0] ?? ""), "utf8"));
     return output(command === "preview" ? await kernel.previewWrite(request) : await kernel.applyWrite(request, { client: { name: "life-mentor-cli" } }));
   }
-  process.stderr.write("Usage: life-mentor <init|connect|check-remote|doctor|validate|vaults|search|read|list|tasks|rituals|agenda|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|setup|service|status|update|backup|capture|today|telegram|token|link|undo|insights|brief|agent> [...args] [--config path]\n");
+  process.stderr.write("Usage: mentor-agent <init|connect|check-remote|doctor|validate|vaults|search|read|list|tasks|rituals|agenda|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|setup|service|status|update|backup|capture|today|telegram|token|link|undo|insights|brief|agent> [...args] [--config path]\n");
   process.exitCode = 1;
 }
 
@@ -314,23 +316,23 @@ async function backup(kernel: LifeMentor) {
   if (action === "disconnect") return { disconnected: await backups.disconnect(vaultId), next: "The repository and its key on GitHub are still there. Remove them on GitHub if you no longer need them." };
   if (action === "resolve") {
     const keep = flag("--keep");
-    if (keep !== "here" && keep !== "backup") throw new Error("Usage: life-mentor backup resolve --keep <here|backup>. It brings both sides together; where both changed the same lines, this side is kept. The other stays in the history.");
+    if (keep !== "here" && keep !== "backup") throw new Error("Usage: mentor-agent backup resolve --keep <here|backup>. It brings both sides together; where both changed the same lines, this side is kept. The other stays in the history.");
     return backups.resolve(vaultId, keep);
   }
-  if (action !== "connect") throw new Error("Usage: life-mentor backup <connect [owner/name]|status|now|resolve --keep <here|backup>|restore <owner/name> [folder]|disconnect> [--vault id]");
+  if (action !== "connect") throw new Error("Usage: mentor-agent backup <connect [owner/name]|status|now|resolve --keep <here|backup>|restore <owner/name> [folder]|disconnect> [--vault id]");
   return connectBackup(kernel, vaultId, address);
 }
 
 async function connectBackup(kernel: LifeMentor, vaultId: string, given?: string) {
   const backups = new Backups(kernel), ready = await ghReady();
-  if (!given && !ready) throw new Error("Sign in to GitHub first (gh auth login, from https://cli.github.com), or make an empty private repository and run: life-mentor backup connect <owner/name>");
+  if (!given && !ready) throw new Error("Sign in to GitHub first (gh auth login, from https://cli.github.com), or make an empty private repository and run: mentor-agent backup connect <owner/name>");
   const address = given ?? await defaultRepo(vaultId), { github } = parseRemote(address);
   if (github && ready) await ensureRepo(github, true);
   const publicKey = await backupKey(kernel.config.stateDir, vaultId, address);
   if (github && ready && publicKey) await addDeployKey(github, publicKey);
   try { return { repository: github ?? address, ...await backups.connect(vaultId, address) }; } catch (error) {
     if (!publicKey || !(error instanceof BackupError) || error.code !== "denied") throw error;
-    return keyHelp(address, publicKey, `life-mentor backup connect ${address}`);
+    return keyHelp(address, publicKey, `mentor-agent backup connect ${address}`);
   }
 }
 
@@ -346,7 +348,7 @@ async function restore(address: string, folder?: string) {
   let restored: Awaited<ReturnType<typeof restoreBackup>>;
   try { restored = await restoreBackup({ address, target, stateDir }); } catch (error) {
     if (!publicKey || !(error instanceof BackupError) || error.code !== "denied") throw error;
-    return keyHelp(address, publicKey, `life-mentor backup restore ${address}${folder ? ` ${folder}` : ""}`);
+    return keyHelp(address, publicKey, `mentor-agent backup restore ${address}${folder ? ` ${folder}` : ""}`);
   }
   const { settings, commit } = restored;
   const id = settings?.vault.id ?? "personal";
@@ -381,7 +383,7 @@ const AGENT_PACKAGES = { claude: "@anthropic-ai/claude-code", codex: "@openai/co
 /** Install the owner's choice from npm into the state directory. For the Docker image, which ships neither program. */
 async function installAgent(runner: string, stateDir: string) {
   if (runner === "gemini" || runner === "antigravity") return { next: googleSetup(runner) };
-  if (runner !== "claude" && runner !== "codex") throw new Error("Usage: life-mentor agent install <claude|codex>");
+  if (runner !== "claude" && runner !== "codex") throw new Error("Usage: mentor-agent agent install <claude|codex>");
   const prefix = join(stateDir, "tools");
   await mkdir(prefix, { recursive: true });
   if (process.env.HOME) await mkdir(process.env.HOME, { recursive: true });
@@ -392,7 +394,7 @@ async function installAgent(runner: string, stateDir: string) {
   const version = await exec(command, ["--version"], stateDir);
   if (!version.ok) throw new Error(`${name} was installed but does not start: ${version.out.split("\n").at(-1)}`);
   const shell = withFolder(startPath, agentFolder(stateDir)) === startPath ? runner : `"${command}"`;
-  const restart = serviceInstalled(await service()) ? " Then run: life-mentor service install" : "";
+  const restart = serviceInstalled(await service()) ? " Then run: mentor-agent service install" : "";
   return { installed: name, version: version.out, command, next: `Sign in with: ${shell} ${runner === "claude" ? "auth login" : "login --device-auth"}${restart}` };
 }
 
@@ -453,10 +455,10 @@ async function setup() {
     const kernel = new LifeMentor(await loadConfig(path)), vaultId = notificationsVault(kernel);
     let backedUp = (await new Backups(kernel).status(vaultId)).connected;
     if (!backedUp && (args.includes("--backup") || (interactive && await ghReady() && /^[yeYE]/.test(await questions.ask(words.backup, lang === "tr" ? "h" : "n"))))) {
-      try { const made = await connectBackup(kernel, vaultId); backedUp = made.connected && !("problem" in made && made.problem); say(backedUp ? words.backupOn : words.backupOff("life-mentor backup connect")); } catch (error) { say(words.backupOff((error as Error).message)); }
+      try { const made = await connectBackup(kernel, vaultId); backedUp = made.connected && !("problem" in made && made.problem); say(backedUp ? words.backupOn : words.backupOff("mentor-agent backup connect")); } catch (error) { say(words.backupOff((error as Error).message)); }
     }
 
-    const shown = process.env.LIFE_MENTOR_PUBLIC_URL ?? address.replace("127.0.0.1", "localhost"), name = process.platform === "win32" ? "npm run cli --" : "life-mentor";
+    const shown = process.env.LIFE_MENTOR_PUBLIC_URL ?? address.replace("127.0.0.1", "localhost"), name = process.platform === "win32" ? "npm run cli --" : "mentor-agent";
     say(`\n${words.open}: ${shown}/studio`);
     // Shown once, in the owner's own terminal. A log of an unattended install only learns where it is.
     say(`${words.password}: ${secrets.made && process.stdout.isTTY ? secrets.secret : words.kept(envFile)}`);
@@ -464,7 +466,7 @@ async function setup() {
     if (chosen) {
       const found = await checkAgent(chosen), signIn = chosen.runner === "claude" ? "claude auth login" : "codex login";
       if (chosen.runner === "gemini" || chosen.runner === "antigravity") { if (!found.signedIn) say(googleSetup(chosen.runner)); }
-      else if (!found.installed) say(process.platform === "win32" ? words.install(RUNNER_NAMES[chosen.runner], signIn) : words.installAgent(RUNNER_NAMES[chosen.runner], `life-mentor agent install ${chosen.runner}`)); else if (!found.signedIn) say(words.signIn(signIn));
+      else if (!found.installed) say(process.platform === "win32" ? words.install(RUNNER_NAMES[chosen.runner], signIn) : words.installAgent(RUNNER_NAMES[chosen.runner], `mentor-agent agent install ${chosen.runner}`)); else if (!found.signedIn) say(words.signIn(signIn));
     }
     say(`\n${words.later}\n  ${name} status          ${words.status}\n  ${name} update          ${words.update}${backedUp ? "" : `\n  ${name} backup connect  ${words.backupLater}`}`);
     if (missing) say(`\n${words.path(missing)}`);
@@ -514,12 +516,12 @@ async function registerVault(vault: string, template: Template, id: string, lang
 
 const starterFolder = (lang: string) => lang === "tr" ? "starter-vault-tr" : "starter-vault";
 
-/** Add the routes and writable fields that layout 4 needs to a personal vault in the config. */
-async function extendRoutes(id: string, apply: boolean) {
+/** Add the routes and writable fields that newer layouts need to a personal vault in the config. */
+async function extendRoutes(id: string, from: number, apply: boolean) {
   const path = resolve(configPath);
   const config = JSON.parse(await readFile(path, "utf8")) as ConfigFile;
   const example = JSON.parse(await readFile(resolve(here, "../../../life-mentor.config.example.json"), "utf8")) as ConfigFile;
-  const added = addLayoutRoutes(config.vaults.find((vault) => vault.id === id)!, example.vaults[0]!.routes);
+  const added = addLayoutRoutes(config.vaults.find((vault) => vault.id === id)!, example.vaults[0]!.routes, from);
   if (apply && added.routes.length + added.fields.length > 0) {
     await writeFile(path, `${JSON.stringify(config, null, 2)}\n`, "utf8").catch((error: NodeJS.ErrnoException) => {
       if (error.code !== "EROFS" && error.code !== "EACCES" && error.code !== "EPERM") throw error;

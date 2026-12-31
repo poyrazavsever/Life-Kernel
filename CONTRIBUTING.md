@@ -1,12 +1,12 @@
-# Contributing to Life Mentor Agent
+# Contributing to Mentor Agent
 
 [First pull request](#your-first-pull-request) · [Commit messages](#commit-messages) · [Starter projects](#good-first-contributions) · [Help](.github/SUPPORT.md) · [Community guidelines](.github/CODE_OF_CONDUCT.md)
 
 You can contribute in English or Turkish. Türkçe soru, hata bildirimi ve katkı kabul ediyoruz.
 
-- [Report a bug](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=bug.yml) with a small example using invented notes.
-- [Suggest a feature](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=feature.yml) before starting a large change or a vault migration.
-- Browse [good first issues](https://github.com/poyrazavsever/life-mentor-agent/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [help wanted](https://github.com/poyrazavsever/life-mentor-agent/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). If the lists are empty, try a garment or translation below.
+- [Report a bug](https://github.com/poyrazavsever/mentor-agent/issues/new?template=bug.yml) with a small example using invented notes.
+- [Suggest a feature](https://github.com/poyrazavsever/mentor-agent/issues/new?template=feature.yml) before starting a large change or a vault migration.
+- Browse [good first issues](https://github.com/poyrazavsever/mentor-agent/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [help wanted](https://github.com/poyrazavsever/mentor-agent/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). If the lists are empty, try a garment or translation below.
 - Report security issues [privately](SECURITY.md).
 
 ## Your first pull request

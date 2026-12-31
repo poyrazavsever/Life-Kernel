@@ -1,7 +1,7 @@
 // How notes become shelves. No DOM in here.
 
 /** Book colours by kind of note; anything else gets one of these by its name. */
-const KIND = { goal: "red", project: "blue", daily: "yellow", decision: "purple", course: "green", book: "orange", idea: "pink", session: "grey", profile: "brown", state: "cream", plan: "green", schedule: "green", area: "red", companion: "yellow", method: "brown", moc: "ink", finance: "green", outcome: "blue" };
+const KIND = { mentorship: "red", lesson: "green", goal: "red", project: "blue", daily: "yellow", decision: "purple", course: "green", book: "orange", idea: "pink", session: "grey", profile: "brown", state: "cream", plan: "green", schedule: "green", area: "red", companion: "yellow", method: "brown", moc: "ink", finance: "green", outcome: "blue" };
 const SPARE = ["blue", "green", "orange", "purple", "brown"];
 const CLOSED = new Set(["archived", "done", "dropped", "superseded", "cancelled", "processed"]);
 const ORDER = ["life", "projects", "work", "learning", "health", "finance"];
@@ -101,7 +101,7 @@ export function events(buffer) {
   return { rest, events: parts.flatMap((part) => part.split("\n").filter((line) => line.startsWith("data: ")).map((line) => JSON.parse(line.slice(6)))) };
 }
 /** What the companion is doing, for the line under its answer. */
-export const doing = (tool) => tool === "web_search" ? "browsing" : /search|list|status|open|backlinks/.test(tool) ? "searching" : tool.startsWith("write_") ? "writing" : tool ? "reading" : "thinking";
+export const doing = (tool) => tool === "web_search" ? "browsing" : /search|list|status|open|backlinks/.test(tool) ? "searching" : tool === "quiz_give" ? "asking" : tool === "homework_run" ? "testing" : tool.startsWith("homework_") ? "checking" : tool.startsWith("write_") ? "writing" : tool ? "reading" : "thinking";
 
 // A link is one word, whatever it is called, so it is never written half.
 const WORD = /\s*(?:!?\[\[[^\]\n]*\]\]|!?\[[^\]\n]*\]\([^)\n]*\)|\S)(?:\[\[[^\]\n]*\]\]|\[[^\]\n]*\]\([^)\n]*\)|[^\s[])*/g;
@@ -140,3 +140,12 @@ export function byAge(talks, now = new Date()) {
 }
 /** 340 KB, 1.2 MB. */
 export const sizeText = (bytes, locale) => bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toLocaleString(locale, { maximumFractionDigits: 1 })} MB`;
+
+/** Whether letters that are typed lead to a name: case and accents do not matter, and a word may begin in the middle. */
+export const fold = (value) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ı/g, "i");
+export const matches = (name, typed) => { const wanted = fold(typed.trim()), given = fold(name); return !wanted || given.startsWith(wanted) || given.includes(` ${wanted}`) || (wanted.length > 2 && given.includes(wanted)); };
+/** What is being typed for a list: a command at the start of the message, or a note after an @. */
+export function asked(value, caret) {
+  const before = value.slice(0, caret), command = /^\/(\S*)$/.exec(before), note = /(?:^|\s)@([^@\n]{0,40})$/.exec(before);
+  return command ? { list: "commands", typed: command[1], from: 0 } : note ? { list: "notes", typed: note[1], from: before.length - note[1].length - 1 } : null;
+}
