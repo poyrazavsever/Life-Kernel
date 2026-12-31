@@ -152,7 +152,7 @@ describe("restoreBackup", () => {
     await mkdir(other);
     await git(other, ["init", "--quiet", "-b", "main"]);
     await git(other, [...IDENTITY, "commit", "--quiet", "--allow-empty", "-m", "other"]);
-    await expect(restoreBackup({ address: other, target, stateDir: join(root, "new") })).rejects.toThrow(/not a Life Mentor Agent vault/);
+    await expect(restoreBackup({ address: other, target, stateDir: join(root, "new") })).rejects.toThrow(/not a Mentor Agent vault/);
     await expect(readFile(target)).rejects.toMatchObject({ code: "ENOENT" });
   });
 });

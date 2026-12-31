@@ -2,7 +2,7 @@
 
 *[English](quickstart.md)*
 
-Life Mentor Agent, konuştuğun AI'a okuyup güncelleyebildiği bir hafıza verir: sana ait, Markdown notlardan oluşan bir klasör. Bir kez kurarsın. Sonra her akşam yaklaşık on beş dakika günün nasıl geçtiğini anlatırsın; o günü kaydeder, yarını planlar ve verdiğin kararların izini tutar.
+Mentor Agent, konuştuğun AI'a okuyup güncelleyebildiği bir hafıza verir: sana ait, Markdown notlardan oluşan bir klasör. Bir kez kurarsın. Sonra her akşam yaklaşık on beş dakika günün nasıl geçtiğini anlatırsın; o günü kaydeder, yarını planlar ve verdiğin kararların izini tutar.
 
 AI'ı nasıl kullandığına göre yolunu seç:
 
@@ -31,17 +31,17 @@ irm https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/insta
 
 Birkaç soru sorar; emin olmadığında Enter'a bas. Ev klasöründeki `life-mentor` klasörüne kurar ve sunucuyu başlatır. Sunucu, sen oturum açınca (Linux'ta makine açılınca) ve çökerse kendiliğinden yeniden başlar. Sonunda bir adres ve bir parola gösterir. Adresi aç, yoldaşını giydir (seçimlerin kendiliğinden kaydedilir), sonra **Kütüphaneye geç**'e bas. Kurulumu yeniden çalıştırmanın zararı olmaz.
 
-Sonrası için üç komut. Windows'ta `life-mentor` yerine, `life-mentor` klasöründe `npm run cli --` yaz.
+Sonrası için üç komut. Windows'ta `mentor-agent` yerine, `life-mentor` klasöründe `npm run cli --` yaz.
 
 ```bash
-life-mentor status     # her şey yolunda mı?
-life-mentor update     # en yeni sürümü al; burada çalışmazsa eskisi geri gelir
-life-mentor backup connect
+mentor-agent status     # her şey yolunda mı?
+mentor-agent update     # en yeni sürümü al; burada çalışmazsa eskisi geri gelir
+mentor-agent backup connect
 ```
 
-`life-mentor` bulunamazsa kurulumun sonunda yazan satırı çalıştır ve yeni bir terminal aç.
+`mentor-agent` bulunamazsa kurulumun sonunda yazan satırı çalıştır ve yeni bir terminal aç.
 
-Son komut, notlarının bir kopyasını özel bir GitHub reposunda tutar; bkz. [yedek](backup.tr.md). Node.js'in ya da klasörün yerini değiştirdiysen `life-mentor service install` komutunu yeniden çalıştır. `life-mentor service uninstall` sunucuyu tamamen durdurur.
+Son komut, notlarının bir kopyasını özel bir GitHub reposunda tutar; bkz. [yedek](backup.tr.md). Node.js'in ya da klasörün yerini değiştirdiysen `mentor-agent service install` komutunu yeniden çalıştır. `mentor-agent service uninstall` sunucuyu tamamen durdurur.
 
 <details>
 <summary>Elle kurulum, kendiliğinden başlayan sunucu olmadan</summary>
@@ -64,14 +64,14 @@ Notların `~/life-mentor/vaults/personal` içinde. [Obsidian](https://obsidian.m
 Yoldaşınla kütüphanede hemen konuşabilirsin: [ilk konuşman](#ilk-konuşman) bölümüne geç. Aynı hafızayı başka bir AI uygulamasında da kullanmak için onu bağla. Bu komut, yapıştıracağın ayarı senin bilgisayarının yollarıyla yazar:
 
 ```bash
-life-mentor connect claude-desktop    # ya da claude-code, codex, cursor, vscode, windsurf, gemini-cli
+mentor-agent connect claude-desktop    # ya da claude-code, codex, cursor, vscode, windsurf, gemini-cli
 ```
 
 Yazan yönergeyi uygula (Claude Desktop: bloğu ayar dosyasına ekle ve uygulamayı yeniden başlat; Claude Code: yazan `claude mcp add` komutunu çalıştır). Sonra [ilk konuşmana](#ilk-konuşman) geç.
 
 ## B. Uzaktan erişim
 
-Claude.ai ve ChatGPT buluttan, HTTPS ile bağlanır. Bu yüzden Life Mentor Agent'a herkese açık bir adresten ulaşılabilmeli ve OAuth ile giriş yapabilmelisin. Bir alan adı gerekir. Kendi bilgisayarından yayınlamanın en kolay yolu [Cloudflare Tunnel](remote.tr.md); küçük bir sunucu da olur. İkisinde de AI'ın kullandığı sürece o makine açık olmalı.
+Claude.ai ve ChatGPT buluttan, HTTPS ile bağlanır. Bu yüzden Mentor Agent'a herkese açık bir adresten ulaşılabilmeli ve OAuth ile giriş yapabilmelisin. Bir alan adı gerekir. Kendi bilgisayarından yayınlamanın en kolay yolu [Cloudflare Tunnel](remote.tr.md); küçük bir sunucu da olur. İkisinde de AI'ın kullandığı sürece o makine açık olmalı.
 
 Docker, Node.js 22 ya da üstü ve Git gerekir.
 
@@ -108,7 +108,7 @@ Docker, Node.js 22 ya da üstü ve Git gerekir.
 
    `0.2.0-beta.0` sonrasında yeni bir sürüm çıkınca `docker compose pull` ve ardından `docker compose up -d` derlemeyi atlar. Linux'ta, yazdığı notları düzenleyebilmek için `.env` dosyasına kullanıcı ve grup numaranı da ekle (`LIFE_MENTOR_UID`, `LIFE_MENTOR_GID`; `id -u` ve `id -g` gösterir).
 
-5. **3. adımdaki adreste yayınla.** [Cloudflare Tunnel](remote.tr.md) ya da HTTPS'i karşılayıp `127.0.0.1:8787` adresine ileten bir ters vekil kullan. Önüne Cloudflare Access koyma; kapı, Life Mentor Agent'ın kendi girişidir.
+5. **3. adımdaki adreste yayınla.** [Cloudflare Tunnel](remote.tr.md) ya da HTTPS'i karşılayıp `127.0.0.1:8787` adresine ileten bir ters vekil kullan. Önüne Cloudflare Access koyma; kapı, Mentor Agent'ın kendi girişidir.
 
 6. **Bir şey bağlamadan önce denetle:**
 
@@ -124,7 +124,7 @@ Docker, Node.js 22 ya da üstü ve Git gerekir.
 
    İki üründe de menü adları zaman zaman değişir; "custom connector" ya da "developer mode" ara.
 
-   Tarayıcında Life Mentor Agent'ın izin sayfası açılır. Uygulamanın adına bak, neler yapabileceğini seç (vault'unu güncel tutabilsin diye not yazma izni açık kalsın, hangi vault'ları göreceğini de seç), **sahip parolanı** yaz ve onayla.
+   Tarayıcında Mentor Agent'ın izin sayfası açılır. Uygulamanın adına bak, neler yapabileceğini seç (vault'unu güncel tutabilsin diye not yazma izni açık kalsın, hangi vault'ları göreceğini de seç), **sahip parolanı** yaz ve onayla.
 
 Artık [ilk konuşmana](#ilk-konuşman) hazırsın.
 
@@ -152,9 +152,9 @@ Yoldaşın seninle kütüphanede konuşabilir: tanışma, günlük ve haftalık 
 2. Kurulumda zaten seçtiysen yalnızca son satır gerekir. O satır, programı bulabilsin diye sunucuyu da yeniden başlatır:
 
    ```bash
-   life-mentor agent set claude    # ya da codex; "off" kaldırır
-   life-mentor agent status
-   life-mentor service install
+   mentor-agent agent set claude    # ya da codex; "off" kaldırır
+   mentor-agent agent status
+   mentor-agent service install
    ```
 
    Yeni bir vault için tek adımda: `npm run cli -- init ./vaults/personal --lang tr --agent claude`.
@@ -184,7 +184,7 @@ Sohbet tüm sayfayı kaplar. Toplantılar ve önceki konuşmalar yanda durur, **
 
 Yazı alanının yanındaki mikrofona bas ve konuş. Söylediklerin, arada duraklasan da, konuştukça alana yazılır. **Gönder** ya da Enter ile gönder; önce düzeltmek istersen mikrofona yeniden basıp dinlemeyi bitir. Yoldaşın yazarak cevap verir. Yazmaya başlayınca, sayfadan ayrılınca ya da bir süre konuşmayınca dinleme kendiliğinden de durur.
 
-- **Senin sesin:** Konuşmayı yazıya tarayıcı çevirir. Chrome ve Edge bunun için sesi kendi şirketlerinin sunucularına gönderir. Life Mentor Agent'a yalnızca yazı gelir, elle yazdığın bir mesaj gibi. Firefox dinleyemediği için orada mikrofon görünmez.
+- **Senin sesin:** Konuşmayı yazıya tarayıcı çevirir. Chrome ve Edge bunun için sesi kendi şirketlerinin sunucularına gönderir. Mentor Agent'a yalnızca yazı gelir, elle yazdığın bir mesaj gibi. Firefox dinleyemediği için orada mikrofon görünmez.
 - **Telefonda ya da başka bir bilgisayarda:** Tarayıcılar mikrofona yalnızca https üzerinden izin verir; [uzak adresini](remote.tr.md) kullan. Sunucunun çalıştığı bilgisayarda `http://localhost:8787` yeterlidir.
 
 ## Diğer işlerini getir
@@ -195,7 +195,7 @@ Kütüphanede **Bağlantılar** altında **Bilgisayar bağla**'ya bas ve göster
 
 Kütüphanede **Tanışalım**'a bas. Başka bir AI uygulamasında şunu söyle:
 
-> Life Mentor Agent vault'umu kur.
+> Mentor Agent vault'umu kur.
 
 AI, tanışma yöntemini açar ve seninle görüşür. On beş ila otuz dakika sürer:
 
@@ -214,7 +214,7 @@ Kütüphanede ise onay beklemez: konuştukça kitaplar raflara gelir. Yanlış y
 - **Haftada bir:** "Haftalık değerlendirmeyi yapalım" de. Haftayı gerçekte gösterdiğin kapasiteyle karşılaştırır ve gelecek haftanın sözlerini belirler.
 - **Her zaman:** "X'e ne zaman ve neden karar verdim?" ya da "Pebble projesi ne durumda?" diye sor. Cevaplar geldikleri notu gösterir.
 
-Life Mentor Agent, kütüphanede de kendiliğinden konuşma başlatmaz: toplantı sen Başla'ya basınca başlar. Seçtiğin saatte dürtülmek istersen [hatırlatmaları](notifications.tr.md) aç.
+Mentor Agent, kütüphanede de kendiliğinden konuşma başlatmaz: toplantı sen Başla'ya basınca başlar. Seçtiğin saatte dürtülmek istersen [hatırlatmaları](notifications.tr.md) aç.
 
 ## Bir şey çalışmazsa
 

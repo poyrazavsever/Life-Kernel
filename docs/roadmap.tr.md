@@ -23,7 +23,7 @@ Kendi sunucunda veya bilgisayarında yaşayan bir AI yoldaş. Onu sen tasarlars�
 | Hatırlatma | Kullanıcının seçtiği saatlerde. |
 | Yedek | Her değişiklik commit'lenir. İsteğe bağlı özel GitHub reposu bağlanırsa push da edilir. |
 | Dil | Türkçe ve İngilizce. |
-| Marka | İsim dahil sıfırdan: Life Mentor Agent. Kurallar [marka rehberinde](brand.md). |
+| Marka | İsim dahil sıfırdan: Mentor Agent. Kurallar [marka rehberinde](brand.md). |
 | Çizimler | Higgsfield ile üretilip temizlenir. Referans görseller yalnızca hava için kullanılır, kopyalanmaz. |
 
 ## Kullanıcı akışı
@@ -53,7 +53,7 @@ flowchart LR
 ```
 
 - **Çalıştırıcı sunucuya özel değildir.** Claude Code veya Codex kurulu bir bilgisayarda da aynı oda sohbeti çalışır.
-- **Agent'ın kabuk ve dosya erişimi yoktur.** Yalnızca Life Mentor Agent MCP araçlarını kullanır; not içindeki kötü niyetli bir metin komut çalıştıramaz.
+- **Agent'ın kabuk ve dosya erişimi yoktur.** Yalnızca Mentor Agent MCP araçlarını kullanır; not içindeki kötü niyetli bir metin komut çalıştıramaz.
 - **Commit ve push'u agent değil sunucu yapar.** Sonuç aynıdır, ama agent'a Git ve GitHub yetkisi vermek gerekmez.
 - **GitHub erişimi dar tutulur.** `gh` ile bir kez giriş yapılır, özel repo oluşturulur ve sunucuya yalnızca o repoya yazabilen bir anahtar bırakılır.
 - **Karakter vault'ta bir nottur.** Her cihaz ve her AI aynı yoldaşı görür.
@@ -126,8 +126,8 @@ Her faz sonunda denenebilir bir sürüm çıkar. Uçtan uca test Faz 7'dedir.
 **Lansman listesi (sırayla):**
 1. Bu dalı `main` ile birleştir; kurulum komutu kodu oradan alıyor.
 2. GitHub'da Settings, Pages, Source: GitHub Actions seç; sonra Actions altında Demo'yu çalıştır. README'deki demo bağlantısı o zaman açılır.
-3. Kurulum komutunu temiz bir macOS, Windows ve Linux makinesinde çalıştır, makineyi yeniden başlat, `life-mentor status` ile bak.
-4. `life-mentor backup connect` ile gerçek bir özel GitHub reposu bağla ve ikinci bir klasöre geri yükle.
+3. Kurulum komutunu temiz bir macOS, Windows ve Linux makinesinde çalıştır, makineyi yeniden başlat, `mentor-agent status` ile bak.
+4. `mentor-agent backup connect` ile gerçek bir özel GitHub reposu bağla ve ikinci bir klasöre geri yükle.
 5. Projeyi bilmeyen birine yalnızca README'yi ver; ilk daily'sine kadar izle, takıldığı yerleri düzelt.
 6. Sürümü yayınla; Docker imajı da o zaman oluşur.
 7. Filmi paylaş.

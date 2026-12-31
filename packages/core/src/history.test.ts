@@ -37,7 +37,7 @@ describe("git history", () => {
     const applied = await update(kernel, "history-0001", "Ship the landing page.");
     expect(applied.history).toMatchObject({ committed: true, commit: expect.stringMatching(/^[a-f0-9]{40}$/) });
     const message = await git(vault, ["log", "-1", "--format=%an%n%B"]);
-    expect(message).toContain("Life Mentor Agent\nlife-mentor: update_section projects/launch.md");
+    expect(message).toContain("Mentor Agent\nlife-mentor: update_section projects/launch.md");
     expect(message).toContain("request: history-0001");
     expect(message).toContain("client: coder");
     expect(message).not.toContain("landing page");

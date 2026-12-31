@@ -75,7 +75,7 @@ ${Object.entries(env).map(([key, value]) => `    <key>${key}</key>\n    <string>
   return {
     platform,
     files: [{ path: join(paths.home, ".config", "systemd", "user", UNIT), content: `[Unit]
-Description=Life Mentor Agent
+Description=Mentor Agent
 StartLimitIntervalSec=0
 
 [Service]
@@ -96,7 +96,7 @@ WantedBy=default.target
   };
 }
 
-/** Where `life-mentor agent install` puts the programs it installs. npm has no bin folder of its own on Windows. */
+/** Where `mentor-agent agent install` puts the programs it installs. npm has no bin folder of its own on Windows. */
 export const agentFolder = (stateDir: string, platform: NodeJS.Platform = process.platform) => platform === "win32" ? join(stateDir, "tools") : join(stateDir, "tools", "bin");
 
 /** The PATH with a folder at its end, so a program the owner installed themselves still comes first. */

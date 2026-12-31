@@ -42,7 +42,7 @@ function dayPart(rule: DayRule): string {
 export function ritualCalendar(method: Record<string, unknown>, options: { timeZone: string; vaultId: string; today: string; now: Date; locale?: "en" | "tr" }): string {
   const titles = TITLES[options.locale ?? "en"];
   const stamp = options.now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Life Mentor Agent//Rituals//EN", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${escapeText(`Life Mentor Agent (${options.vaultId})`)}`, `X-WR-TIMEZONE:${options.timeZone}`];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mentor Agent//Rituals//EN", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${escapeText(`Mentor Agent (${options.vaultId})`)}`, `X-WR-TIMEZONE:${options.timeZone}`];
   for (const ritual of RITUALS) {
     let time: string | null;
     let rrule: string;

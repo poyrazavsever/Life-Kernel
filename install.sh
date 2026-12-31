@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs Life Mentor Agent on macOS or Linux, for the user who runs it (no root needed):
+# Installs Mentor Agent on macOS or Linux, for the user who runs it (no root needed):
 #   curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh
 # Options go to the setup, for example:  ... | sh -s -- --lang tr --restore owner/life-mentor-personal
 # Running it again is safe: it keeps your notes, settings, and password.

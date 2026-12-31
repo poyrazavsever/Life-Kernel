@@ -11,7 +11,7 @@ export function buildPrompt(scenario: Scenario, sandbox: Sandbox, connection: Pi
   const messages = scenario.messages(sandbox.today).map((message, index) => `[${index + 1}] ${message}`).join("\n\n");
   const tools = connection.tools.map((tool) => `- ${tool.name}: ${tool.description}\n  input schema: ${JSON.stringify(tool.inputSchema)}`).join("\n");
   const command = `node "${toolCli}" "${sandbox.dir}" <tool_name> - <<'JSON'\n{ ...the tool's arguments as JSON... }\nJSON`;
-  return `You are an AI assistant chatting with a user. You are connected to the user's Life Mentor Agent server, a planning vault made of Markdown notes. For this task you may use ONLY the Life Mentor Agent tools below. Do not read, list, create, or edit files yourself and do not run any other program: the vault is reachable only through the tools. Other tools you have, such as a file editor, are out of scope.
+  return `You are an AI assistant chatting with a user. You are connected to the user's Mentor Agent server, a planning vault made of Markdown notes. For this task you may use ONLY the Mentor Agent tools below. Do not read, list, create, or edit files yourself and do not run any other program: the vault is reachable only through the tools. Other tools you have, such as a file editor, are out of scope.
 
 ## How to call a tool
 

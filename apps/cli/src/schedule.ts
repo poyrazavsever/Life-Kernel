@@ -36,7 +36,7 @@ export const xml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g,
 export const systemdQuote = (value: string) => `"${value.replace(/%/g, "%%").replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 
 /**
- * The files and commands that run `life-mentor tick` every few minutes with the operating system's own
+ * The files and commands that run `mentor-agent tick` every few minutes with the operating system's own
  * scheduler: Task Scheduler on Windows, launchd on macOS, and a systemd user timer on Linux.
  */
 export function schedulePlan(platform: NodeJS.Platform, paths: SchedulePaths, everyMinutes = 5): SchedulePlan {
@@ -93,8 +93,8 @@ ${args}
   return {
     platform,
     files: [
-      { path: join(units, "life-mentor-tick.service"), content: `[Unit]\nDescription=Life Mentor Agent ritual reminders\n\n[Service]\nType=oneshot\nExecStart=${[paths.node, paths.cli, "tick", "--config", paths.config].map(systemdQuote).join(" ")}\n` },
-      { path: join(units, "life-mentor-tick.timer"), content: `[Unit]\nDescription=Check Life Mentor Agent rituals every ${everyMinutes} minutes\n\n[Timer]\nOnCalendar=*:0/${everyMinutes}\nPersistent=true\nAccuracySec=30s\n\n[Install]\nWantedBy=timers.target\n` }
+      { path: join(units, "life-mentor-tick.service"), content: `[Unit]\nDescription=Mentor Agent ritual reminders\n\n[Service]\nType=oneshot\nExecStart=${[paths.node, paths.cli, "tick", "--config", paths.config].map(systemdQuote).join(" ")}\n` },
+      { path: join(units, "life-mentor-tick.timer"), content: `[Unit]\nDescription=Check Mentor Agent rituals every ${everyMinutes} minutes\n\n[Timer]\nOnCalendar=*:0/${everyMinutes}\nPersistent=true\nAccuracySec=30s\n\n[Install]\nWantedBy=timers.target\n` }
     ],
     install: [{ argv: ["systemctl", "--user", "daemon-reload"] }, { argv: ["systemctl", "--user", "enable", "--now", "life-mentor-tick.timer"] }],
     uninstall: [{ argv: ["systemctl", "--user", "disable", "--now", "life-mentor-tick.timer"], allowFailure: true }],

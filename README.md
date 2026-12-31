@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-stacked-on-dark.svg">
-    <img src="assets/brand/logo-stacked.svg" width="360" alt="Life Mentor Agent">
+    <img src="assets/brand/logo-stacked.svg" width="360" alt="Mentor Agent">
   </picture>
 </h1>
 
@@ -22,7 +22,7 @@
 
 <p align="center"><img src="assets/screenshots/library-en.png" width="860" alt="The library: a pixel companion standing in a room with a window, a sign for the daily circle, and a wooden bookcase full of books for each area of life"></p>
 
-Every AI chat starts from zero. Life Mentor Agent gives yours a memory: a library of plain Markdown notes on your own computer or server, looked after by a companion you design.
+Every AI chat starts from zero. Mentor Agent gives yours a memory: a library of plain Markdown notes on your own computer or server, looked after by a companion you design.
 
 - **Dress it and set its character.** Hair, hats, clothes, and how warm, direct, or funny it is.
 - **Get to know each other.** It asks about your days, goals, and projects, and the shelves fill while you talk.
@@ -34,16 +34,16 @@ Every AI chat starts from zero. Life Mentor Agent gives yours a memory: a librar
 Choose Claude Code or Codex with your subscription, or [Gemini or Antigravity SDK](docs/clients.md#google-agents) with a Google API key. The notes stay yours: open them in Obsidian or any editor, and leave whenever you like.
 
 > [!IMPORTANT]
-> Life Mentor Agent is an early beta for one person per install. Running it on your own computer is the recommended way. Reaching it from the internet, which ChatGPT and Claude.ai need, should be deployed privately behind TLS; it signs in with OAuth or a bearer token. The OAuth flow is covered by automated tests and has been used live with Claude.ai; ChatGPT has not been verified yet.
+> Mentor Agent is an early beta for one person per install. Running it on your own computer is the recommended way. Reaching it from the internet, which ChatGPT and Claude.ai need, should be deployed privately behind TLS; it signs in with OAuth or a bearer token. The OAuth flow is covered by automated tests and has been used live with Claude.ai; ChatGPT has not been verified yet.
 
 > [!NOTE]
-> Life Mentor Agent was called Life Kernel until December 2026. Existing installs keep working; see [upgrading](docs/upgrading.md).
+> Mentor Agent was called Life Mentor Agent until January 2027, and Life Kernel before that. Existing installs keep working; see [upgrading](docs/upgrading.md).
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[AI agent] -->|MCP or REST| K[Life Mentor Agent]
+    A[AI agent] -->|MCP or REST| K[Mentor Agent]
     K --> P[Access policy]
     P --> S[Search and read]
     P --> W[Preview and routed write]
@@ -71,7 +71,7 @@ Requirements: Node.js 22+ and Git. On macOS or Linux (for Windows, see the guide
 curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh
 ```
 
-It asks a few questions, starts the server now and whenever the machine starts, and shows the address of your library. `life-mentor status` checks it, `life-mentor update` updates it, and `life-mentor backup connect` keeps a copy in a private GitHub repository. To do the steps by hand instead:
+It asks a few questions, starts the server now and whenever the machine starts, and shows the address of your library. `mentor-agent status` checks it, `mentor-agent update` updates it, and `mentor-agent backup connect` keeps a copy in a private GitHub repository. To do the steps by hand instead:
 
 ```bash
 git clone https://github.com/poyrazavsever/life-mentor-agent.git
@@ -90,7 +90,7 @@ Start a local MCP server:
 LIFE_MENTOR_CONFIG=./life-mentor.config.json npm run dev:stdio
 ```
 
-Connect Claude Desktop, Claude Code, or Codex with `life-mentor connect <client>` (see [clients](docs/clients.md)).
+Connect Claude Desktop, Claude Code, or Codex with `mentor-agent connect <client>` (see [clients](docs/clients.md)).
 
 Start the authenticated HTTP server:
 
@@ -116,7 +116,7 @@ The HTTP server exposes `/mcp` and a small REST surface under `/v1`. Continue wi
 - apply the exact request idempotently;
 - validate required frontmatter and inspect recent audit events.
 
-Life Mentor Agent never exposes shell access, delete, rename, or writes outside a configured route. When a vault keeps git history, the owner can undo a write from the CLI with `life-mentor undo`.
+Mentor Agent never exposes shell access, delete, rename, or writes outside a configured route. When a vault keeps git history, the owner can undo a write from the CLI with `mentor-agent undo`.
 
 ## Repository map
 
@@ -136,9 +136,9 @@ assets/brand             canonical visual identity assets
 
 ## What leaves your machine
 
-Life Mentor Agent itself sends nothing anywhere unless you turn a feature on:
+Mentor Agent itself sends nothing anywhere unless you turn a feature on:
 
-- **Your AI client.** Whatever you discuss with Claude, ChatGPT, or Codex, and every note the agent fetches to answer you, goes to that provider. Life Mentor Agent does not prevent this; it controls which notes an agent can fetch (`ai_access: none` notes are never returned, `restricted` ones only on explicit request) and which vaults a connection can see.
+- **Your AI client.** Whatever you discuss with Claude, ChatGPT, or Codex, and every note the agent fetches to answer you, goes to that provider. Mentor Agent does not prevent this; it controls which notes an agent can fetch (`ai_access: none` notes are never returned, `restricted` ones only on explicit request) and which vaults a connection can see.
 - **Reminders.** With the default `minimal` content, a reminder carries only a ritual's name. The `agenda` content adds counts and one line from your plan, which goes to the channel's provider (ntfy.sh, Telegram, or your mail server). Use a self-hosted ntfy server if that matters.
 - **Backup** (off by default). The notes and their history go to the private repository you connect, unencrypted; secrets do not. See [backup](docs/backup.md).
 - **Prepared briefs** (off by default). The ritual's agenda goes to the Claude API under your own key.
@@ -153,7 +153,7 @@ See [Ritual reminders](docs/notifications.md#what-is-sent-where) and the [securi
 - [Connecting clients](docs/clients.md)
 - [Agent integration](docs/agent-integration.md)
 - [Self-hosting](docs/self-hosting.md)
-- [Upgrading from Life Kernel](docs/upgrading.md)
+- [Upgrading from an older name](docs/upgrading.md)
 - [Memory from your other sessions](docs/connections.md)
 - [Backup and a new machine](docs/backup.md)
 - [Remote mode for ChatGPT and Claude.ai](docs/remote.md)

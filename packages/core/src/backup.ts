@@ -211,7 +211,7 @@ export class Backups {
       const { head, empty } = await remoteHead(remote, folder);
       if (!empty) {
         if (head) await this.fetchCopy(vault, remote);
-        if (!head || (await this.git(vault, ["merge-base", "HEAD", REF])).code !== 0) throw new BackupError("unrelated", "That repository already holds something else. Use an empty one, or bring the vault back from it with: life-mentor backup restore");
+        if (!head || (await this.git(vault, ["merge-base", "HEAD", REF])).code !== 0) throw new BackupError("unrelated", "That repository already holds something else. Use an empty one, or bring the vault back from it with: mentor-agent backup restore");
       }
       await this.store(vaultId, { remote: remote.url, connectedAt: this.now().toISOString() });
       await this.audit("backup_connected", { vaultId });
@@ -251,7 +251,7 @@ export class Backups {
     }
   }
 
-  /** Commit what changed outside Life Mentor Agent (an editor, for example), and the settings a new machine needs. Needs the vault's lock. */
+  /** Commit what changed outside Mentor Agent (an editor, for example), and the settings a new machine needs. Needs the vault's lock. */
   private async commitRest(vault: VaultConfig): Promise<string> {
     const settings = join(vault.path, vaultMetaDir(vault.path), BACKUP_SETTINGS), content = settingsFor(this.kernel.config, vault);
     if (await readFile(settings, "utf8").catch(() => null) !== content) {
@@ -260,7 +260,7 @@ export class Backups {
     }
     await this.must(vault, ["add", "--all", "--", "."]);
     const staged = await this.git(vault, ["diff", "--cached", "--quiet"]);
-    if (staged.code !== 0) await this.must(vault, [...IDENTITY, "commit", "--quiet", "-m", "life-mentor: keep changes made outside Life Mentor Agent"]);
+    if (staged.code !== 0) await this.must(vault, [...IDENTITY, "commit", "--quiet", "-m", "life-mentor: keep changes made outside Mentor Agent"]);
     return (await this.must(vault, ["rev-parse", "HEAD"])).trim();
   }
 
@@ -411,7 +411,7 @@ export async function restoreBackup(options: { address: string; target: string; 
     const cloned = await run("git", ["clone", "--quiet", "--config", "core.autocrlf=false", "--no-tags", "--single-branch", "--branch", BRANCH, "--", remote.url, join(work, "vault")], { env: remoteEnv(remote, folder), timeout: 10 * 60_000 });
     if (cloned.code !== 0) { const { code, message } = explain(cloned.err); throw new BackupError(code, message); }
     const vault = join(work, "vault"), meta = join(vault, vaultMetaDir(vault));
-    if (!await stat(join(meta, "vault.json")).catch(() => null)) throw new BackupError("invalid", "That repository is not a Life Mentor Agent vault.");
+    if (!await stat(join(meta, "vault.json")).catch(() => null)) throw new BackupError("invalid", "That repository is not a Mentor Agent vault.");
     await run("git", ["-C", vault, "remote", "remove", "origin"]);
     const text = await readFile(join(meta, BACKUP_SETTINGS), "utf8").catch(() => null);
     const settings = text === null ? null : JSON.parse(text) as RestoredSettings;

@@ -54,7 +54,7 @@ export function companionVault(kernel: LifeMentor): { vault: VaultConfig; route:
     const route = named("companion"), methodRoute = named("method");
     if (vault.mode === "read-write" && route && methodRoute) return { vault, route, methodRoute, method: vault.methodNote ?? "system/Method.md" };
   }
-  throw new WebError(409, "no_companion", "No vault has a companion yet. Run life-mentor migrate <vaultId> --apply, then restart the server.");
+  throw new WebError(409, "no_companion", "No vault has a companion yet. Run mentor-agent migrate <vaultId> --apply, then restart the server.");
 }
 
 async function studioState(kernel: LifeMentor) {
@@ -321,7 +321,7 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   api.post("/agent/choose", signedIn, handle(async (req) => {
     const { runner } = parse(ChooseSchema, req.body);
     if (agent?.config.runner === runner) return { chosen: runner };
-    if (agent || choosing) throw new WebError(409, "agent_set", "An agent is already in the room. Change it on the server with life-mentor agent set.");
+    if (agent || choosing) throw new WebError(409, "agent_set", "An agent is already in the room. Change it on the server with mentor-agent agent set.");
     if (!options.chooseAgent) throw new WebError(404, "no_agent", "An agent can only be set up on the server.");
     choosing = true;
     try {

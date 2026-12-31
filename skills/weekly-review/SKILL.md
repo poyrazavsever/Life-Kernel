@@ -1,6 +1,6 @@
 ---
 name: life-mentor-weekly-review
-description: Review one week of evidence in a Life Mentor Agent vault and adjust next week's commitments to real capacity.
+description: Review one week of evidence in a Mentor Agent vault and adjust next week's commitments to real capacity.
 ---
 
 # Weekly review

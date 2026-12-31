@@ -1,5 +1,5 @@
 /**
- * Checks that a remote Life Mentor Agent server is reachable the way ChatGPT and Claude.ai reach it: over HTTPS,
+ * Checks that a remote Mentor Agent server is reachable the way ChatGPT and Claude.ai reach it: over HTTPS,
  * with OAuth discovery, dynamic client registration, and a consent page. It only makes the requests those
  * clients make before a user signs in, so it needs no credentials and changes nothing but one throwaway
  * client registration per check run.
@@ -77,7 +77,7 @@ export async function checkRemote(baseUrl: string, options: { fetch?: Fetch } = 
   for (const { client, uri } of CALLBACKS) {
     if (!registration) { record(`register-${client}`, `${client} can register itself`, false, "no registration endpoint was found"); continue; }
     const clientId = await attempt<string>(`register-${client}`, `${client} can register itself with its callback URL`, async () => {
-      const response = await doFetch(registration, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: `Life Mentor Agent remote check (${client})`, redirect_uris: [uri], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"] }) });
+      const response = await doFetch(registration, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: `Mentor Agent remote check (${client})`, redirect_uris: [uri], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"] }) });
       const body = await response.json().catch(() => ({})) as { client_id?: string; error_description?: string; error?: string };
       return { pass: response.status === 201 && Boolean(body.client_id), detail: response.status === 201 ? undefined : `HTTP ${response.status}: ${body.error_description ?? body.error ?? "no body"}`, value: body.client_id };
     });

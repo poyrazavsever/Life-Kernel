@@ -48,7 +48,7 @@ A session that is killed, or left open, sends nothing until it is ended properly
 
 `~/.life-mentor/link.log` says what happened to each session, without its content.
 
-On the server, **Connections** or `life-mentor link <list|remove <device> [project]>` shows and removes computers and projects. A removed key stops working at once; notes that already arrived stay.
+On the server, **Connections** or `mentor-agent link <list|remove <device> [project]>` shows and removes computers and projects. A removed key stops working at once; notes that already arrived stay.
 
 ## When nothing arrives
 

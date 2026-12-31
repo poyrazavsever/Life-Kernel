@@ -24,7 +24,7 @@ export async function ensureRepo(name: string, create: boolean, run: Gh = gh): P
   }
   if (!/could not resolve to a repository/i.test(seen.err)) throw new BackupError("failed", `GitHub did not answer: ${seen.err}`);
   if (!create) throw new BackupError("invalid", `There is no repository ${name}, or this GitHub account cannot see it.`);
-  const made = await run(["repo", "create", name, "--private", "--description", "Life Mentor Agent backup"]);
+  const made = await run(["repo", "create", name, "--private", "--description", "Mentor Agent backup"]);
   if (!made.ok) throw new BackupError("failed", `The repository could not be made: ${made.err}`);
   return "created";
 }
@@ -34,6 +34,6 @@ export async function addDeployKey(name: string, publicKey: string, run: Gh = gh
   const body = publicKey.split(" ").slice(0, 2).join(" ");
   const listed = await run(["api", `repos/${name}/keys`, "--paginate", "--jq", ".[] | select(.read_only == false) | .key"]);
   if (listed.ok && listed.out.split("\n").includes(body)) return;
-  const added = await run(["api", `repos/${name}/keys`, "--method", "POST", "-f", "title=Life Mentor Agent", "-f", `key=${body}`, "-F", "read_only=false", "--silent"]);
+  const added = await run(["api", `repos/${name}/keys`, "--method", "POST", "-f", "title=Mentor Agent", "-f", `key=${body}`, "-F", "read_only=false", "--silent"]);
   if (!added.ok) throw new BackupError("denied", `The key could not be added to ${name}: ${added.err}`);
 }

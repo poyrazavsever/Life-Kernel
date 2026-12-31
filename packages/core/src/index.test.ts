@@ -655,9 +655,9 @@ describe("layout migration", () => {
     expect((await kernel.migrate("test", { starterDir: starter })).changes).toEqual([{ path: ".life-mentor/vault.json", change: "layoutVersion 3 -> 4" }]);
   });
 
-  it("refuses folders that life-mentor init did not create", async () => {
+  it("refuses folders that mentor-agent init did not create", async () => {
     const { kernel } = await fixture();
-    await expect(kernel.migrate("test")).rejects.toThrow(/not created by life-mentor init/);
+    await expect(kernel.migrate("test")).rejects.toThrow(/not created by mentor-agent init/);
   });
 });
 

@@ -82,7 +82,7 @@ async function removeStale(lockPath: string, staleMs: number): Promise<void> {
 }
 
 /**
- * Run `work` while holding a lock file shared by every Life Mentor Agent process on this state directory.
+ * Run `work` while holding a lock file shared by every Mentor Agent process on this state directory.
  *
  * The holder keeps the file's modification time fresh, so only a lock whose owner died goes stale. A stale
  * lock is removed under a takeover lock (see removeStale). A holder releases only a lock that still carries

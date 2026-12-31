@@ -125,7 +125,7 @@ export function createReader(runner: Runner, on: Pick<RunInput, "onText" | "onTo
         if (line.type === "system" && line.subtype === "init") {
           reader.session = string(line.session_id) || undefined;
           const extra = Array.isArray(line.tools) ? line.tools.filter((tool) => !String(tool).startsWith(`mcp__${SERVER}__`) && !(on.web && tool === CLAUDE_SEARCH)) : ["unknown"];
-          if (extra.length > 0) throw new RunError("agent_unsafe", `Claude Code offered tools beyond Life Mentor Agent: ${extra.slice(0, 5).join(", ")}.`);
+          if (extra.length > 0) throw new RunError("agent_unsafe", `Claude Code offered tools beyond Mentor Agent: ${extra.slice(0, 5).join(", ")}.`);
           const server = list(line.mcp_servers).find(({ name }) => name === SERVER);
           if (server?.status === "failed") throw new RunError("agent_failed", "Claude Code could not reach the library.");
         } else if (line.type === "stream_event" && !line.parent_tool_use_id) {

@@ -524,7 +524,7 @@ function route() {
 
 function draw() {
   document.documentElement.lang = language();
-  document.title = `${words().title} · Life Mentor Agent`;
+  document.title = `${words().title} · Mentor Agent`;
   conversation.close();
   const before = world?.node.scrollLeft ?? 0;
   world?.close();

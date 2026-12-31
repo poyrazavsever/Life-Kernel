@@ -1,6 +1,6 @@
 ---
 name: life-mentor-onboarding
-description: Interview a new user and fill a Life Mentor Agent vault with their profile, goals, responsibilities, availability, and chosen planning method.
+description: Interview a new user and fill a Mentor Agent vault with their profile, goals, responsibilities, availability, and chosen planning method.
 ---
 
 # Onboarding

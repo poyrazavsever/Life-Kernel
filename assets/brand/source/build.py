@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build every Life Mentor Agent logo from the pixel sources in this folder.
+"""Build every Mentor Agent logo from the pixel sources in this folder.
 
     python3 -m pip install Pillow
     python3 assets/brand/source/build.py
@@ -104,7 +104,7 @@ def social(character):
     for y in range(26, 134):
         for x in range(112, 308):
             g[y][x] = "k" if x in (112, 113, 306, 307) or y in (26, 27, 132, 133) else "g"
-    paste(g, text("Life Mentor Agent", "k"), 122, 44)
+    paste(g, text("Mentor Agent", "k"), 122, 44)
     return paste(g, lines(["Remembers", "your life"], "r"), 122, 74)
 
 
@@ -189,7 +189,7 @@ def stacked(icon, word, gap=9, scale=2):
     return paste(g, word, (w - len(word[0])) // 2, size + gap)
 
 
-def svg(g, title="Life Mentor Agent"):
+def svg(g, title="Mentor Agent"):
     paths = {}
     for y, row in enumerate(g):
         x = 0
@@ -243,7 +243,7 @@ def main():
     for name in ("favicon.ico", "app-192.png", "app-576.png", "app-maskable-512.png", "apple-touch-icon.png"):
         copyfile(OUT / name, WEB / name)
 
-    full, two = ["Life Mentor Agent"], ["Life", "Mentor Agent"]
+    full, two = ["Mentor Agent"], ["Mentor", "Agent"]
     for suffix, mark, colour in (("", icon, "k"), ("-on-dark", icon, "g"), ("-black", black, "X"), ("-white", white, "W")):
         save(f"logo-horizontal{suffix}", horizontal(mark, lines(full, colour)), 8)
         save(f"logo-compact{suffix}", horizontal(mark, lines(two, colour)), 8)

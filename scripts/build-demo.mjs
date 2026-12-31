@@ -67,7 +67,7 @@ async function record(lang) {
 
 // What a link to the demo shows in a chat or a post. These readers need the picture's full address.
 const SITE = "https://poyrazavsever.github.io/life-mentor-agent/";
-const CARD = [["property", "og:title", "Life Mentor Agent"], ["property", "og:description", "A pixel companion that remembers your life, in a library you own."], ["property", "og:type", "website"], ["property", "og:url", SITE], ["property", "og:image", `${SITE}social.png`], ["property", "og:image:width", "1280"], ["property", "og:image:height", "640"], ["name", "twitter:card", "summary_large_image"]]
+const CARD = [["property", "og:title", "Mentor Agent"], ["property", "og:description", "A pixel companion that remembers your life, in a library you own."], ["property", "og:type", "website"], ["property", "og:url", SITE], ["property", "og:image", `${SITE}social.png`], ["property", "og:image:width", "1280"], ["property", "og:image:height", "640"], ["name", "twitter:card", "summary_large_image"]]
   .map(([kind, name, content]) => `<meta ${kind}="${name}" content="${content}">`).join("\n");
 const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'";
 try {
@@ -88,7 +88,7 @@ try {
       .replace("<script type=\"module\"", "<link rel=\"stylesheet\" href=\"demo.css\">\n<script type=\"module\" src=\"demo.js\"></script>\n$&"), "utf8");
   }
   await cp(join(repo, "assets/brand/social.png"), join(out, "social.png"));
-  await writeFile(join(out, "index.html"), `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Life Mentor Agent</title>\n${CARD}\n<link rel="icon" href="room/favicon.ico">\n<meta http-equiv="refresh" content="0; url=room/">\n</head>\n<body><a href="room/">Open the demo</a></body>\n</html>\n`, "utf8");
+  await writeFile(join(out, "index.html"), `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Mentor Agent</title>\n${CARD}\n<link rel="icon" href="room/favicon.ico">\n<meta http-equiv="refresh" content="0; url=room/">\n</head>\n<body><a href="room/">Open the demo</a></body>\n</html>\n`, "utf8");
   await writeFile(join(out, ".nojekyll"), "", "utf8");
   console.log(`The demo is in ${out}. Look at it with: npx --yes http-server demo/dist, or any static file server.`);
 } finally { await rm(work, { recursive: true, force: true }); }

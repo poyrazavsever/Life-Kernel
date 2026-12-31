@@ -1,8 +1,14 @@
-# Upgrading from Life Kernel
+# Upgrading
+
+## From Life Mentor Agent
+
+Life Mentor Agent became Mentor Agent in January 2027. The command is now `mentor-agent`; `life-mentor` keeps working for one release. Update as usual with `life-mentor update` (or `git pull`, `npm install`, `npm run build`), and use the new command afterwards. Your folder, config file, `LIFE_MENTOR_` variables, services, tokens, and connected AI apps keep their names and need no change.
+
+## From Life Kernel
 
 Life Kernel became Life Mentor Agent in December 2026, and the repository moved to `poyrazavsever/life-mentor-agent`; GitHub forwards the old address. In commands, files, and variables the short name is `life-mentor`. The old names keep working for one release, so you can update first and tidy up when it suits you. Nothing on your disk is renamed for you.
 
-## On your computer
+### On your computer
 
 ```bash
 git pull
@@ -23,7 +29,7 @@ To let the server start by itself from now on, also run `npm run cli -- setup`; 
 
 If a new and an old file both exist, the new one is used and the old one is ignored.
 
-## With Docker
+### With Docker
 
 The compose service and the config file it mounts have new names, so this takes two extra steps:
 

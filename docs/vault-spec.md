@@ -17,7 +17,7 @@ Tasks live in one canonical project or area note. Session notes contain evidence
 
 ## Starter layout (layout version 4)
 
-The starter vault is a method-neutral scaffold in English or Turkish (`life-mentor init <folder> --lang tr`). Both languages use the same paths, frontmatter keys, and values; only headings and text differ, and a section is found by its heading in either language. `.life-mentor/vault.json` records the `locale`. Folders exist for planning evidence, not for a prescribed method.
+The starter vault is a method-neutral scaffold in English or Turkish (`mentor-agent init <folder> --lang tr`). Both languages use the same paths, frontmatter keys, and values; only headings and text differ, and a section is found by its heading in either language. `.life-mentor/vault.json` records the `locale`. Folders exist for planning evidence, not for a prescribed method.
 
 | Path | Purpose | Note `type` |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ The same note holds how the companion looks: `skin`, `hair`, `headwear`, `face`,
 
 ## Vault kinds and templates
 
-A vault's `kind` is `personal`, `startup`, `work`, `project`, or `research`. `life-mentor init --template personal|startup|work` creates one; the startup and work templates ship their routes in `.life-mentor/routes.json`. See [one hub for your life, startup, and work](hub.md).
+A vault's `kind` is `personal`, `startup`, `work`, `project`, or `research`. `mentor-agent init --template personal|startup|work` creates one; the startup and work templates ship their routes in `.life-mentor/routes.json`. See [one hub for your life, startup, and work](hub.md).
 
 A route with `"rollup": true` takes short outcomes from other vaults (at most 600 characters, with a `[[wikilink]]`, a URL, or a `vault:path.md` reference) and allows no appends or section edits. A vault with `"history": "git"` commits every applied write in its git repository.
 
@@ -61,7 +61,7 @@ Daily notes carry optional frontmatter that the daily circle fills only when the
 
 Tasks are checklist items in their project or area note, in Obsidian Tasks format: `- [ ] Draft pricing page 📅 2026-10-04 ⏫`. `- [x]` is done, `- [-]` cancelled, `- [/]` in progress.
 
-Agents change status, dates, and next actions with `set_frontmatter`, limited to the keys each route lists under `fields`. A vault made with an older layout is updated with `life-mentor migrate <vaultId>` (a report) and `life-mentor migrate <vaultId> --apply`. Moving to layout 4 adds the notes and templates above that the vault lacks and their routes and fields in the config. It never replaces a note, a route, or a setting. Restart the server afterwards so it reads the new routes.
+Agents change status, dates, and next actions with `set_frontmatter`, limited to the keys each route lists under `fields`. A vault made with an older layout is updated with `mentor-agent migrate <vaultId>` (a report) and `mentor-agent migrate <vaultId> --apply`. Moving to layout 4 adds the notes and templates above that the vault lacks and their routes and fields in the config. It never replaces a note, a route, or a setting. Restart the server afterwards so it reads the new routes.
 
 ## Rhythm
 

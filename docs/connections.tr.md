@@ -47,7 +47,7 @@ Zorla kapatılan ya da açık bırakılan bir oturum, düzgünce sonlandırılan
 
 `~/.life-mentor/link.log`, her oturuma ne olduğunu içeriğine yer vermeden söyler.
 
-Sunucuda **Bağlantılar** sayfası ya da `life-mentor link <list|remove <device> [project]>` komutu, bilgisayarları ve projeleri gösterir ve kaldırır. Kaldırılan bir anahtar hemen çalışmaz olur; daha önce gelen notlar kalır.
+Sunucuda **Bağlantılar** sayfası ya da `mentor-agent link <list|remove <device> [project]>` komutu, bilgisayarları ve projeleri gösterir ve kaldırır. Kaldırılan bir anahtar hemen çalışmaz olur; daha önce gelen notlar kalır.
 
 ## Hiçbir şey gelmiyorsa
 

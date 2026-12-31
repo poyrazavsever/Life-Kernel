@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 export interface HistoryResult { committed: boolean; commit?: string; error?: string }
 
 /** Commits are made unattended, so a signing key that asks for a passphrase must not be used. */
-export const IDENTITY = ["-c", "user.name=Life Mentor Agent", "-c", "user.email=life-mentor@localhost", "-c", "commit.gpgSign=false"];
+export const IDENTITY = ["-c", "user.name=Mentor Agent", "-c", "user.email=life-mentor@localhost", "-c", "commit.gpgSign=false"];
 
 /** Run git in a vault. Arguments go straight to git, never through a shell. */
 export function git(cwd: string, args: string[]): Promise<string> {

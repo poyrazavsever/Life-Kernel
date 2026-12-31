@@ -39,7 +39,7 @@ export const STRINGS = {
       facts: { type: "Kind", area: "Shelf", status: "Status", created: "Written", updated: "Last changed", source: "Source", lastWrite: "Last agent to write", path: "File" },
       fromDay: (source, day) => `${source}, ${day}`, you: "You", api: "API connection", unknown: "Unknown", noWriter: "None recorded",
       linked: "Books that mention this one", history: "Changes to this book", previous: "Previous day", next: "Next day", days: (n) => `${n} ${n === 1 ? "day" : "days"}`, done: "done", open: "not done",
-      changesTitle: "What did they change?", changesHelp: "Everything agents and you wrote through Life Mentor Agent, newest first. Edits you make directly in your files are not listed.", changesOf: (title) => `Changes to “${title}”`, allChanges: "All changes",
+      changesTitle: "What did they change?", changesHelp: "Everything agents and you wrote through Mentor Agent, newest first. Edits you make directly in your files are not listed.", changesOf: (title) => `Changes to “${title}”`, allChanges: "All changes",
       noChanges: "Nothing has been written yet.", more: "Older changes", noHistory: "This vault keeps no history, so changes cannot be compared or undone. Set \"history\": \"git\" for it in the config and make its folder a Git repository.",
       kinds: { create: "New book", append: "Added text", update_section: "Rewrote a section", set_frontmatter: "Changed details", undo: "Undone" }, undone: "undone", openBook: "Open the book", noDiff: "The lines of this change were not kept.", added: "added", removed: "removed",
       undo: "Undo", confirmUndo: "Undo this change?", confirmHelp: "The book goes back to how it was before it. This is recorded too.", cancel: "Keep it", undoing: "Undoing", didUndo: "Undone. The book is back to how it was.", confirmCreate: "The new book leaves the shelf. Its text stays in the history, and this is recorded too.",
@@ -61,7 +61,7 @@ export const STRINGS = {
       clash: "Nothing was overwritten. These notes were changed on both sides. Everything else comes together by itself; for these, choose which side to keep. The other stays in the history.",
       combine: "Bring together", keepHere: "Keep the ones here", keepBackup: "Keep the copy's", stopped: "The copy is not being updated. Your notes here are safe.",
       problems: {
-        denied: "The repository does not accept the server's key. It may have been removed, or the repository renamed. Run \"life-mentor backup connect\" on the server again.", public: "The repository is public, so nothing more is sent. Make it private on GitHub, then try again.",
+        denied: "The repository does not accept the server's key. It may have been removed, or the repository renamed. Run \"mentor-agent backup connect\" on the server again.", public: "The repository is public, so nothing more is sent. Make it private on GitHub, then try again.",
         unrelated: "The repository now holds something else. Connect another one.", too_large: "GitHub refuses files over 100 MB. Move the large file out of the vault.", offline: "The repository cannot be reached right now. It is tried again every few minutes.",
         busy: "Another Git operation in the vault is not finished.", failed: "Git could not finish."
       }
@@ -81,7 +81,7 @@ export const STRINGS = {
       voice: {
         talk: "Speak instead of typing", off: "Stop listening", begin: "Start talking", notNow: "Not now",
         listening: "I'm listening and writing it down. Send it when you are ready",
-        known: "Your browser turns your speech into text. Chrome and Edge send the sound to their makers' servers for that. Life Mentor Agent never receives the sound, only the text.",
+        known: "Your browser turns your speech into text. Chrome and Edge send the sound to their makers' servers for that. Mentor Agent never receives the sound, only the text.",
         problems: { blocked: "The browser may not use the microphone. Allow it for this page, then press the microphone again.", microphone: "No microphone was found.", network: "The browser could not reach its speech service. You can go on in writing.", quiet: "I have not heard you for a while, so I stopped listening. Press the microphone to go on.", failed: "Listening did not work in this browser. You can go on in writing." }
       },
       meet: "Let's meet", begin: "Start", meetingHelp: "I will prepare first, then we begin.",
@@ -102,12 +102,12 @@ export const STRINGS = {
       tidyHelp: "Your companion can sort the inbox, mend links, and refresh the plan between conversations.", tidyNow: "Tidy now", tidying: "Tidying the library.", tidied: (when, what) => `Last tidied ${when}. ${what}`, tidyFailed: (when) => `Tidying on ${when} did not finish.`
     },
     errors: {
-      busy: "Your companion is still answering. Wait a moment.", daily_limit: "Today's limit of answers is used up. It starts again tomorrow; you can raise it with \"dailyTurns\" in the config.", no_agent: "No agent is set up for this room.", agent_set: "Another agent is already in the room. Change it on the server with: life-mentor agent set",
-      agent_missing: "The agent's program was not found on the server. Install it there, then run: life-mentor service install", agent_signed_out: "The agent is not signed in on the server. Sign in to it there, then try again.", agent_limit: "Your AI plan's usage limit is reached. Try again later.",
+      busy: "Your companion is still answering. Wait a moment.", daily_limit: "Today's limit of answers is used up. It starts again tomorrow; you can raise it with \"dailyTurns\" in the config.", no_agent: "No agent is set up for this room.", agent_set: "Another agent is already in the room. Change it on the server with: mentor-agent agent set",
+      agent_missing: "The agent's program was not found on the server. Install it there, then run: mentor-agent service install", agent_signed_out: "The agent is not signed in on the server. Sign in to it there, then try again.", agent_limit: "Your AI plan's usage limit is reached. Try again later.",
       agent_timeout: "The answer took too long and was stopped.", agent_unsafe: "The agent had tools it must not have, so it was stopped. Update it on the server.", agent_failed: "The answer did not arrive. Try again; the server's log says why.",
       file_kind: "This kind of file cannot be sent. Pictures, PDFs, and text files can.", file_too_large: "The file is too large. A picture or PDF can have 10 MB, a text file 400 KB, and all together 14 MB.", talk_gone: "This conversation is no longer kept.",
       wrong_secret: "That secret is not right.", locked: "Too many wrong tries. Try again in 15 minutes.", signed_out: "You were signed out. Sign in again; your changes are still here.",
-      changed: "Your companion was changed somewhere else. Reload the page to see it.", invalid: "The name can contain letters, numbers, spaces, and . ' -", no_companion: "This vault has no companion yet. Run \"life-mentor migrate\" for it and restart the server.",
+      changed: "Your companion was changed somewhere else. Reload the page to see it.", invalid: "The name can contain letters, numbers, spaces, and . ' -", no_companion: "This vault has no companion yet. Run \"mentor-agent migrate\" for it and restart the server.",
       backup_changed: "The copy changed again in the meantime. Look at it once more.", backup_busy: "The notes are being changed right now. Try again in a moment.",
       no_session_route: "This vault cannot take session notes. Its session route must be writable with the policy \"auto\".",
       not_undoable: "This change can no longer be undone: the note changed after it.", not_found: "This book is not on the shelf any more.",
@@ -153,7 +153,7 @@ export const STRINGS = {
       facts: { type: "Tür", area: "Raf", status: "Durum", created: "Yazıldı", updated: "Son değişiklik", source: "Kaynak", lastWrite: "Son yazan agent", path: "Dosya" },
       fromDay: (source, day) => `${source}, ${day}`, you: "Sen", api: "API bağlantısı", unknown: "Bilinmiyor", noWriter: "Kayıt yok",
       linked: "Bu kitaptan bahsedenler", history: "Bu kitaptaki değişiklikler", previous: "Önceki gün", next: "Sonraki gün", days: (n) => `${n} gün`, done: "yapıldı", open: "yapılmadı",
-      changesTitle: "Neyi değiştirdi?", changesHelp: "Agent'ların ve senin Life Mentor Agent üzerinden yazdığı her şey, en yenisi üstte. Dosyalarında kendi yaptığın düzenlemeler burada görünmez.", changesOf: (title) => `“${title}” kitabındaki değişiklikler`, allChanges: "Tüm değişiklikler",
+      changesTitle: "Neyi değiştirdi?", changesHelp: "Agent'ların ve senin Mentor Agent üzerinden yazdığı her şey, en yenisi üstte. Dosyalarında kendi yaptığın düzenlemeler burada görünmez.", changesOf: (title) => `“${title}” kitabındaki değişiklikler`, allChanges: "Tüm değişiklikler",
       noChanges: "Henüz bir şey yazılmadı.", more: "Daha eski değişiklikler", noHistory: "Bu vault geçmiş tutmuyor; bu yüzden değişiklikler karşılaştırılamıyor ve geri alınamıyor. Ayar dosyasında bu vault için \"history\": \"git\" yaz ve klasörünü Git deposu yap.",
       kinds: { create: "Yeni kitap", append: "Metin eklendi", update_section: "Bölüm yeniden yazıldı", set_frontmatter: "Bilgiler değişti", undo: "Geri alındı" }, undone: "geri alındı", openBook: "Kitabı aç", noDiff: "Bu değişikliğin satırları saklanmamış.", added: "eklendi", removed: "silindi",
       undo: "Geri al", confirmUndo: "Bu değişiklik geri alınsın mı?", confirmHelp: "Kitap bu değişiklikten önceki hâline döner. Bu işlem de kayda geçer.", cancel: "Kalsın", undoing: "Geri alınıyor", didUndo: "Geri alındı. Kitap önceki hâline döndü.", confirmCreate: "Yeni kitap raftan kalkar. Metni geçmişte kalır, bu işlem de kayda geçer.",
@@ -175,7 +175,7 @@ export const STRINGS = {
       clash: "Hiçbir şeyin üzerine yazılmadı. Bu notlar iki tarafta da değişmiş. Geri kalan her şey kendiliğinden birleşir; bunlar için hangi tarafın kalacağını seç. Diğeri geçmişte durur.",
       combine: "Birleştir", keepHere: "Buradakiler kalsın", keepBackup: "Kopyadakiler kalsın", stopped: "Kopya güncellenmiyor. Buradaki notların güvende.",
       problems: {
-        denied: "Repo, sunucunun anahtarını kabul etmiyor. Anahtar silinmiş ya da reponun adı değişmiş olabilir. Sunucuda \"life-mentor backup connect\" komutunu yeniden çalıştır.", public: "Repo herkese açık, bu yüzden artık bir şey gönderilmiyor. GitHub'da özel yapıp tekrar dene.",
+        denied: "Repo, sunucunun anahtarını kabul etmiyor. Anahtar silinmiş ya da reponun adı değişmiş olabilir. Sunucuda \"mentor-agent backup connect\" komutunu yeniden çalıştır.", public: "Repo herkese açık, bu yüzden artık bir şey gönderilmiyor. GitHub'da özel yapıp tekrar dene.",
         unrelated: "Repoda artık başka bir şey var. Başka bir repo bağla.", too_large: "GitHub 100 MB'tan büyük dosyaları almıyor. Büyük dosyayı vault'tan çıkar.", offline: "Repoya şu anda ulaşılamıyor. Birkaç dakikada bir yeniden deneniyor.",
         busy: "Vault'ta başka bir Git işlemi yarım kalmış.", failed: "Git işlemi bitiremedi."
       }
@@ -195,7 +195,7 @@ export const STRINGS = {
       voice: {
         talk: "Konuşarak yaz", off: "Dinlemeyi bitir", begin: "Konuşmaya başla", notNow: "Şimdi değil",
         listening: "Seni dinliyorum ve yazıyorum. Hazır olunca gönder",
-        known: "Konuşmanı tarayıcın yazıya çevirir. Chrome ve Edge bunun için sesi kendi şirketlerinin sunucularına gönderir. Life Mentor Agent sesini hiç almaz, yalnızca yazıya dönen hâlini görür.",
+        known: "Konuşmanı tarayıcın yazıya çevirir. Chrome ve Edge bunun için sesi kendi şirketlerinin sunucularına gönderir. Mentor Agent sesini hiç almaz, yalnızca yazıya dönen hâlini görür.",
         problems: { blocked: "Tarayıcının mikrofonu kullanma izni yok. Bu sayfa için izin ver, sonra mikrofona yeniden bas.", microphone: "Mikrofon bulunamadı.", network: "Tarayıcı konuşma servisine ulaşamadı. Yazarak devam edebilirsin.", quiet: "Bir süredir seni duymadım, dinlemeyi bıraktım. Devam etmek için mikrofona bas.", failed: "Dinleme bu tarayıcıda çalışmadı. Yazarak devam edebilirsin." }
       },
       meet: "Tanışalım", begin: "Başla", meetingHelp: "Önce ben hazırlanacağım, sonra başlayacağız.",
@@ -216,12 +216,12 @@ export const STRINGS = {
       tidyHelp: "Yoldaşın konuşmaların arasında gelen kutusunu ayırabilir, bağlantıları onarabilir ve planı güncelleyebilir.", tidyNow: "Şimdi düzenle", tidying: "Kütüphaneyi düzenliyor.", tidied: (when, what) => `Son düzenleme: ${when}. ${what}`, tidyFailed: (when) => `${when} düzenlemesi tamamlanamadı.`
     },
     errors: {
-      busy: "Yoldaşın hâlâ cevap yazıyor. Biraz bekle.", daily_limit: "Bugünkü cevap sınırı doldu. Yarın yeniden başlar; ayar dosyasındaki \"dailyTurns\" ile yükseltebilirsin.", no_agent: "Bu oda için agent kurulmamış.", agent_set: "Odada zaten başka bir agent var. Sunucuda şununla değiştir: life-mentor agent set",
-      agent_missing: "Agent programı sunucuda bulunamadı. Orada kur, sonra şunu çalıştır: life-mentor service install", agent_signed_out: "Agent sunucuda giriş yapmamış. Orada giriş yapıp tekrar dene.", agent_limit: "AI planının kullanım sınırı doldu. Daha sonra tekrar dene.",
+      busy: "Yoldaşın hâlâ cevap yazıyor. Biraz bekle.", daily_limit: "Bugünkü cevap sınırı doldu. Yarın yeniden başlar; ayar dosyasındaki \"dailyTurns\" ile yükseltebilirsin.", no_agent: "Bu oda için agent kurulmamış.", agent_set: "Odada zaten başka bir agent var. Sunucuda şununla değiştir: mentor-agent agent set",
+      agent_missing: "Agent programı sunucuda bulunamadı. Orada kur, sonra şunu çalıştır: mentor-agent service install", agent_signed_out: "Agent sunucuda giriş yapmamış. Orada giriş yapıp tekrar dene.", agent_limit: "AI planının kullanım sınırı doldu. Daha sonra tekrar dene.",
       agent_timeout: "Cevap çok uzun sürdü ve durduruldu.", agent_unsafe: "Agent'ta olmaması gereken araçlar vardı, bu yüzden durduruldu. Sunucuda güncelle.", agent_failed: "Cevap gelmedi. Tekrar dene; nedeni sunucu günlüğünde yazıyor.",
       file_kind: "Bu tür dosya gönderilemiyor. Görsel, PDF ve metin dosyası gönderebilirsin.", file_too_large: "Dosya çok büyük. Görsel ve PDF en fazla 10 MB, metin dosyası 400 KB, hepsi birlikte 14 MB olabilir.", talk_gone: "Bu konuşma artık saklanmıyor.",
       wrong_secret: "Bu parola doğru değil.", locked: "Çok fazla yanlış deneme oldu. 15 dakika sonra tekrar dene.", signed_out: "Oturumun kapandı. Tekrar giriş yap; değişikliklerin duruyor.",
-      changed: "Yoldaşın başka bir yerden değiştirildi. Görmek için sayfayı yenile.", invalid: "Adda harf, rakam, boşluk ve . ' - kullanılabilir.", no_companion: "Bu vault'ta henüz yoldaş yok. Vault için \"life-mentor migrate\" komutunu çalıştırıp sunucuyu yeniden başlat.",
+      changed: "Yoldaşın başka bir yerden değiştirildi. Görmek için sayfayı yenile.", invalid: "Adda harf, rakam, boşluk ve . ' - kullanılabilir.", no_companion: "Bu vault'ta henüz yoldaş yok. Vault için \"mentor-agent migrate\" komutunu çalıştırıp sunucuyu yeniden başlat.",
       backup_changed: "Bu arada kopya yine değişti. Bir daha bak.", backup_busy: "Notlar şu anda değişiyor. Biraz sonra tekrar dene.",
       no_session_route: "Bu vault oturum notu alamıyor. Oturum rotası yazılabilir ve kuralı \"auto\" olmalı.",
       not_undoable: "Bu değişiklik artık geri alınamıyor: not ondan sonra değişmiş.", not_found: "Bu kitap artık rafta değil.",

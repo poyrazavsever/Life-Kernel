@@ -2,7 +2,7 @@
 
 *[Türkçe](quickstart.tr.md)*
 
-Life Mentor Agent gives the AI you already talk to a memory it can read and update: a folder of Markdown notes that you own. Set it up once, then spend about fifteen minutes each evening telling your AI how the day went; it records the day, plans tomorrow, and keeps a trail of what you decided.
+Mentor Agent gives the AI you already talk to a memory it can read and update: a folder of Markdown notes that you own. Set it up once, then spend about fifteen minutes each evening telling your AI how the day went; it records the day, plans tomorrow, and keeps a trail of what you decided.
 
 Pick the path that fits how you use AI:
 
@@ -31,17 +31,17 @@ irm https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/insta
 
 It asks a few questions; when you are not sure, press Enter. It installs to `life-mentor` in your home folder, and starts the server. The server starts again by itself whenever you sign in, or on Linux with the machine, and after a crash. At the end it shows an address and a password. Open the address, dress your companion (your choices are saved by themselves), then press **Go to the library**. Running the installer again is safe.
 
-Three commands for later. On Windows, write `npm run cli --` in the `life-mentor` folder instead of `life-mentor`.
+Three commands for later. On Windows, write `npm run cli --` in the `life-mentor` folder instead of `mentor-agent`.
 
 ```bash
-life-mentor status     # is everything all right?
-life-mentor update     # get the newest version; if it does not work here, the old one comes back
-life-mentor backup connect
+mentor-agent status     # is everything all right?
+mentor-agent update     # get the newest version; if it does not work here, the old one comes back
+mentor-agent backup connect
 ```
 
-If `life-mentor` is not found, run the line the installer printed at the end and open a new terminal.
+If `mentor-agent` is not found, run the line the installer printed at the end and open a new terminal.
 
-The last command keeps a copy of your notes in a private GitHub repository; see [backup](backup.md). If you moved Node.js or the folder, run `life-mentor service install` again. `life-mentor service uninstall` stops the server for good.
+The last command keeps a copy of your notes in a private GitHub repository; see [backup](backup.md). If you moved Node.js or the folder, run `mentor-agent service install` again. `mentor-agent service uninstall` stops the server for good.
 
 <details>
 <summary>By hand, without a server that starts by itself</summary>
@@ -64,14 +64,14 @@ Your notes are in `~/life-mentor/vaults/personal`. Open that folder as a vault i
 You can talk to your companion in the library right away: go to [your first conversation](#your-first-conversation). To use the same memory in another AI app too, connect it. This prints the exact setting to paste, with the right paths for your machine:
 
 ```bash
-life-mentor connect claude-desktop    # or claude-code, codex, cursor, vscode, windsurf, gemini-cli
+mentor-agent connect claude-desktop    # or claude-code, codex, cursor, vscode, windsurf, gemini-cli
 ```
 
 Follow the printed instruction (Claude Desktop: merge the block into its config file and restart the app; Claude Code: run the printed `claude mcp add` command). Then go to [your first conversation](#your-first-conversation).
 
 ## B. Reachable from the internet
 
-Claude.ai and ChatGPT connect over HTTPS from the cloud, so Life Mentor Agent has to be reachable at a public address and sign you in with OAuth. You need a domain name. The easiest way to publish a service from your own computer is a [Cloudflare Tunnel](remote.md#run-it-from-your-own-computer-with-a-cloudflare-tunnel); a small server works too. Either way, the computer or server has to be on while your AI uses it.
+Claude.ai and ChatGPT connect over HTTPS from the cloud, so Mentor Agent has to be reachable at a public address and sign you in with OAuth. You need a domain name. The easiest way to publish a service from your own computer is a [Cloudflare Tunnel](remote.md#run-it-from-your-own-computer-with-a-cloudflare-tunnel); a small server works too. Either way, the computer or server has to be on while your AI uses it.
 
 You need Docker, Node.js 22 or newer, and Git.
 
@@ -108,7 +108,7 @@ You need Docker, Node.js 22 or newer, and Git.
 
    Once a release newer than `0.2.0-beta.0` is out, `docker compose pull` followed by `docker compose up -d` skips the build. On Linux, also put your user and group IDs in `.env` (`LIFE_MENTOR_UID`, `LIFE_MENTOR_GID`, from `id -u` and `id -g`) so the notes it writes stay editable by you.
 
-5. **Publish it** at the address from step 3 with a [Cloudflare Tunnel](remote.md#run-it-from-your-own-computer-with-a-cloudflare-tunnel) or a reverse proxy that terminates HTTPS and forwards to `127.0.0.1:8787`. Do not put Cloudflare Access in front of it; Life Mentor Agent's own sign-in is the gate.
+5. **Publish it** at the address from step 3 with a [Cloudflare Tunnel](remote.md#run-it-from-your-own-computer-with-a-cloudflare-tunnel) or a reverse proxy that terminates HTTPS and forwards to `127.0.0.1:8787`. Do not put Cloudflare Access in front of it; Mentor Agent's own sign-in is the gate.
 
 6. **Check it** before you connect anything:
 
@@ -124,7 +124,7 @@ You need Docker, Node.js 22 or newer, and Git.
 
    Menu names in both products change from time to time; look for "custom connector" or "developer mode".
 
-   Your browser then opens Life Mentor Agent's consent page. Check the app's name, choose what it may do (leave "Allow writing notes" on so it can keep your vault up to date, and pick which vaults it sees), type your **owner secret**, and approve.
+   Your browser then opens Mentor Agent's consent page. Check the app's name, choose what it may do (leave "Allow writing notes" on so it can keep your vault up to date, and pick which vaults it sees), type your **owner secret**, and approve.
 
 Now you are ready for [your first conversation](#your-first-conversation).
 
@@ -152,9 +152,9 @@ Your companion can talk with you in the library itself: the first interview, the
 2. If you chose it during the install, only the last line is needed. It also restarts the server, so that the server finds the program:
 
    ```bash
-   life-mentor agent set claude    # or codex; "off" removes it
-   life-mentor agent status
-   life-mentor service install
+   mentor-agent agent set claude    # or codex; "off" removes it
+   mentor-agent agent status
+   mentor-agent service install
    ```
 
    For a new vault you can do it in one step: `npm run cli -- init ./vaults/personal --agent claude`.
@@ -178,7 +178,7 @@ A conversation fills the page. Meetings and earlier conversations stand at the s
 
 Press the microphone beside the text field and talk. Your words appear in the field as you say them, through pauses too. Send them with **Send** or Enter, or press the microphone again to stop and correct something first. Your companion answers in writing. Listening also stops when you type, leave the page, or say nothing for a while.
 
-- **Your speech:** the browser turns speech into text. Chrome and Edge send the sound to their makers' servers for that. Life Mentor Agent receives only the text, like a message you typed. Firefox cannot listen, so it shows no microphone.
+- **Your speech:** the browser turns speech into text. Chrome and Edge send the sound to their makers' servers for that. Mentor Agent receives only the text, like a message you typed. Firefox cannot listen, so it shows no microphone.
 - **On a phone or another computer:** browsers allow the microphone only over https, so use your [remote address](remote.md). On the computer that runs the server, `http://localhost:8787` is enough.
 
 ## Bring in your other work
@@ -189,7 +189,7 @@ Under **Connections** in the library, press **Connect a computer** and run the c
 
 In the library, press **Let's meet**. In another AI app, say:
 
-> Set up my Life Mentor Agent vault.
+> Set up my Mentor Agent vault.
 
 The assistant loads the onboarding skill and interviews you. Expect fifteen to thirty minutes:
 
@@ -208,7 +208,7 @@ In the library nothing waits for approval: books reach the shelves as you talk. 
 - **Once a week:** say "Let's do the weekly review." It checks the week against the capacity you actually showed and sets next week's commitments.
 - **Anytime:** ask "When did I decide X, and why?" or "Where does the Pebble project stand?" Answers cite the note they came from.
 
-Life Mentor Agent never starts a conversation on its own, in the library either: a meeting begins when you press Start. If you want a nudge at the time you chose, turn on [reminders](notifications.md).
+Mentor Agent never starts a conversation on its own, in the library either: a meeting begins when you press Start. If you want a nudge at the time you chose, turn on [reminders](notifications.md).
 
 ## If something does not work
 

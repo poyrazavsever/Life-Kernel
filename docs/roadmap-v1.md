@@ -2,7 +2,7 @@
 
 *A record of the work up to 0.2.0-beta.0, when the project was called Life Kernel. What comes next is in the [roadmap](roadmap.md).*
 
-Life Mentor Agent helps a person plan with AI and keep that plan alive through short, regular rituals: a morning plan, an evening daily circle, a weekly review, and monthly and quarterly goal reviews. One owner-controlled vault (personal, startup, or work) is the shared memory that every AI chat and agent reads and updates through MCP, REST, or the CLI.
+Mentor Agent helps a person plan with AI and keep that plan alive through short, regular rituals: a morning plan, an evening daily circle, a weekly review, and monthly and quarterly goal reviews. One owner-controlled vault (personal, startup, or work) is the shared memory that every AI chat and agent reads and updates through MCP, REST, or the CLI.
 
 v0.1 has the vault, the constrained read and write core, the transports, and the skills. Three things are missing:
 
@@ -66,7 +66,7 @@ Phases 1 and 5 can run in parallel. Phase 3 depends on Phase 2, because a remind
 
 **Goal:** give the planning loop structured data while keeping Markdown readable in Obsidian.
 
-**Status:** done. No frontmatter cache was needed at current vault sizes. `life-mentor migrate` writes templates and the vault marker directly as an owner CLI action rather than through routes, since no route covers them.
+**Status:** done. No frontmatter cache was needed at current vault sizes. `mentor-agent migrate` writes templates and the vault marker directly as an owner CLI action rather than through routes, since no route covers them.
 
 ### 1.1 Frontmatter writes
 
@@ -118,7 +118,7 @@ Unknown values stay blank. The agent never guesses a score.
 
 ### 1.6 Migration
 
-- Bump `layoutVersion` to 3. `life-mentor migrate` previews, then applies, template and frontmatter additions to an existing vault through the normal write path. It is idempotent and audited.
+- Bump `layoutVersion` to 3. `mentor-agent migrate` previews, then applies, template and frontmatter additions to an existing vault through the normal write path. It is idempotent and audited.
 
 ### Acceptance
 
@@ -211,13 +211,13 @@ Skills call `ritual_agenda` first instead of reading many notes, and the notific
 
 **Goal:** reminders reach the user where they are and open the ritual with one tap. This works in both local and remote mode, with no always-on laptop required.
 
-**Status:** done, with two changes. Telegram and email moved to Phase 4: Telegram belongs with two-way replies, and email needs an SMTP dependency that a weekly digest does not yet justify. Pauses are set with `life-mentor pause` rather than read from Availability, because free-text exceptions are too ambiguous to silence reminders safely. Live delivery has been tested against local servers and command construction, not yet on a real phone or desktop; `life-mentor notify test` is the first check.
+**Status:** done, with two changes. Telegram and email moved to Phase 4: Telegram belongs with two-way replies, and email needs an SMTP dependency that a weekly digest does not yet justify. Pauses are set with `mentor-agent pause` rather than read from Availability, because free-text exceptions are too ambiguous to silence reminders safely. Live delivery has been tested against local servers and command construction, not yet on a real phone or desktop; `mentor-agent notify test` is the first check.
 
 ### 3.1 How it runs
 
 ```mermaid
 flowchart LR
-    S[OS scheduler<br/>or built-in timer] -->|every 5 min| T[life-mentor tick]
+    S[OS scheduler<br/>or built-in timer] -->|every 5 min| T[mentor-agent tick]
     T --> R[ritual_status]
     R --> D{due, not done,<br/>not notified,<br/>not quiet or snoozed?}
     D -->|yes| A[ritual_agenda]
@@ -227,8 +227,8 @@ flowchart LR
     U -->|link| C[AI client starts the ritual]
 ```
 
-- **`life-mentor tick`** is a one-shot, idempotent check. It can run any number of times, and a run that missed its moment while the laptop slept catches up on the next tick.
-- **Local mode:** `life-mentor schedule install | uninstall | status` registers `tick` every 5 minutes with Windows Task Scheduler (`schtasks`), launchd, a systemd user timer, or cron. No daemon is needed.
+- **`mentor-agent tick`** is a one-shot, idempotent check. It can run any number of times, and a run that missed its moment while the laptop slept catches up on the next tick.
+- **Local mode:** `mentor-agent schedule install | uninstall | status` registers `tick` every 5 minutes with Windows Task Scheduler (`schtasks`), launchd, a systemd user timer, or cron. No daemon is needed.
 - **Remote and Docker mode:** the HTTP server runs the same tick on an internal timer when `LIFE_MENTOR_SCHEDULER=on`.
 - **Single sender:** a lock in the state directory makes sure only one tick sends at a time.
 
@@ -243,7 +243,7 @@ Each channel is a small adapter with the interface `Notifier.send(message) → r
 | **Telegram** | Phone, two-way later | Bot token plus the owner's chat ID |
 | **Email** | Weekly and monthly digest | SMTP |
 | **Webhook** | n8n, Home Assistant, Slack, Discord | HMAC-signed JSON body |
-| **Calendar feed** | Seeing rituals in a calendar | `GET /v1/rituals.ics`, behind a read-only `life-mentor:calendar` scope; `life-mentor ics export` locally |
+| **Calendar feed** | Seeing rituals in a calendar | `GET /v1/rituals.ics`, behind a read-only `life-mentor:calendar` scope; `mentor-agent ics export` locally |
 
 ### 3.3 Message content
 
@@ -258,8 +258,8 @@ Each channel is a small adapter with the interface `Notifier.send(message) → r
 
 - **One reminder and at most one follow-up** per occurrence. `followUpAfter` defaults to 90 minutes.
 - **Quiet hours** come from `Method.md`, and the morning reminder can absorb a missed evening circle.
-- **Snooze and skip:** `life-mentor snooze daily-circle 1h`, `life-mentor skip daily-circle "travel"`. In Phase 4 these become notification buttons. A skip is written to the daily note as evidence.
-- **Pause:** dates listed under "Known upcoming exceptions" in Availability, or `life-mentor pause until 2026-10-12`.
+- **Snooze and skip:** `mentor-agent snooze daily-circle 1h`, `mentor-agent skip daily-circle "travel"`. In Phase 4 these become notification buttons. A skip is written to the daily note as evidence.
+- **Pause:** dates listed under "Known upcoming exceptions" in Availability, or `mentor-agent pause until 2026-10-12`.
 - **Tone:** no streak guilt, no red counters. A missed day turns into an offer, not a warning.
 
 ### 3.5 Config
@@ -280,7 +280,7 @@ Each channel is a small adapter with the interface `Notifier.send(message) → r
 
 - Add a threat-model section covering outbound content, channel secrets, the calendar token, and replayed action links.
 - Record every send in `nudges.jsonl` and in the audit log: ritual, channel, and outcome, never message body or note text.
-- `life-mentor notify test <channel>` sends a harmless test message.
+- `mentor-agent notify test <channel>` sends a harmless test message.
 
 ### Acceptance
 
@@ -294,12 +294,12 @@ Each channel is a small adapter with the interface `Notifier.send(message) → r
 
 **Goal:** the user can act on a reminder and drop a thought into the vault without opening an AI client.
 
-**Status:** done. `life-mentor status` is the existing `life-mentor rituals`. Capture uses a dedicated capture-only token instead of an OAuth scope, because phone shortcuts and automations cannot run an OAuth flow. Telegram, email, and ntfy buttons are tested against fake APIs and local servers, not yet against live accounts.
+**Status:** done. `mentor-agent status` is the existing `mentor-agent rituals`. Capture uses a dedicated capture-only token instead of an OAuth scope, because phone shortcuts and automations cannot run an OAuth flow. Telegram, email, and ntfy buttons are tested against fake APIs and local servers, not yet against live accounts.
 
-- **Quick capture:** `life-mentor capture "Call the accountant about Q4"`, `POST /v1/capture` (scope `life-mentor:capture`), and Telegram messages to the bot. Each one appends to a dated inbox note through the `inbox` route.
+- **Quick capture:** `mentor-agent capture "Call the accountant about Q4"`, `POST /v1/capture` (scope `life-mentor:capture`), and Telegram messages to the bot. Each one appends to a dated inbox note through the `inbox` route.
 - **Inbox triage:** `ritual_agenda` lists unprocessed inbox items. The daily circle offers to file each one into a project, area, or task, or to drop it.
 - **Action buttons:** Snooze 1h, Skip today, and Start. Buttons use short-lived, single-use signed URLs (`/v1/nudges/{id}/{action}?sig=`). Telegram uses inline buttons.
-- **CLI for humans:** `life-mentor today` prints the focus, due tasks, and ritual state. `life-mentor status` prints rituals and streaks.
+- **CLI for humans:** `mentor-agent today` prints the focus, due tasks, and ritual state. `mentor-agent status` prints rituals and streaks.
 - **More channels (moved from Phase 3):** a Telegram bot channel, which also carries replies and buttons, and an email channel for weekly and monthly digests.
 
 ### Acceptance
@@ -315,14 +315,14 @@ Each channel is a small adapter with the interface `Notifier.send(message) → r
 
 **Status:** done except the Turkish starter, which is deferred until it is needed. Changes from the plan: rollups are a route option (`rollup: true`) rather than a route type, so any vault can receive them; remote agents get named, revocable tokens in addition to OAuth grants; undo never reverses a create, because that would delete a note; Zed is left out because its MCP configuration format is still changing.
 
-- **Vault templates:** `life-mentor init --template personal | startup | work`.
+- **Vault templates:** `mentor-agent init --template personal | startup | work`.
   - The startup template covers vision, OKRs, customers (no raw customer data), product decisions, meetings, metrics, and investors.
   - The work template covers role, stakeholders, projects, one-on-ones, and decisions.
   - Each template ships its own routes, rituals (for example a weekly startup review), and skill notes.
 - **Cross-vault rollup:** project and startup agents send a short, source-linked outcome to the personal vault, as the architecture already prescribes. A `rollup` route type enforces the short form, and the personal weekly review reads rollups.
 - **Per-client vault scopes:** OAuth consent and static tokens choose vaults, for example `vault:work:read`, `vault:personal:write`. A coding agent can write the startup vault without ever seeing personal notes.
-- **Undo:** if the vault is a git repository, each applied write becomes a commit carrying the `requestId` and client. `life-mentor undo <requestId>` reverts it through a new audited write. Without git, the state directory keeps the before-hash only, and undo is unavailable.
-- **More clients:** `life-mentor connect cursor | gemini-cli | vscode | windsurf | zed`.
+- **Undo:** if the vault is a git repository, each applied write becomes a commit carrying the `requestId` and client. `mentor-agent undo <requestId>` reverts it through a new audited write. Without git, the state directory keeps the before-hash only, and undo is unavailable.
+- **More clients:** `mentor-agent connect cursor | gemini-cli | vscode | windsurf | zed`.
 - **Localized starter:** a Turkish starter vault and templates. Skills already converse in the user's language.
 
 ### Acceptance
@@ -336,7 +336,7 @@ Each channel is a small adapter with the interface `Notifier.send(message) → r
 
 **Goal:** turn the evidence into honest, checkable patterns.
 
-**Status:** done, apart from the Obsidian companion plugin, which is a separate project that cannot be tested here and is left for later. The open decision is settled: Life Mentor Agent calls a model only when the owner turns briefs on, with the owner's own credentials, and stays model-free otherwise. "Tasks carried over" is measured as open tasks named in the day's plan on three or more days, since due-date changes are not recorded.
+**Status:** done, apart from the Obsidian companion plugin, which is a separate project that cannot be tested here and is left for later. The open decision is settled: Mentor Agent calls a model only when the owner turns briefs on, with the owner's own credentials, and stays model-free otherwise. "Tasks carried over" is measured as open tasks named in the day's plan on three or more days, since due-date changes are not recorded.
 
 - **`insights_period({ period })`:** deterministic numbers with source dates. Covers average energy, focus hours versus stated capacity, completion rate of morning plans, ritual consistency, and tasks carried over three or more times.
 - **Weekly review uses it:** the "Quote dates, not impressions" rule becomes measurable.

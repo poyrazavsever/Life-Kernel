@@ -67,7 +67,7 @@ export function play(canvas, catalog, look, move) {
 /** The sign-in screen. `signedIn` runs after the owner secret was accepted and may throw to show an error. */
 export function door({ app, catalog, look, message = "", signedIn }) {
   document.documentElement.lang = current;
-  document.title = `${text().signInTitle} · Life Mentor Agent`;
+  document.title = `${text().signInTitle} · Mentor Agent`;
   const error = el("p", { class: "error", role: "alert" }, message);
   const input = el("input", { type: "password", name: "secret", required: true, autocomplete: "current-password" });
   const submit = el("button", { type: "submit", class: "button primary" }, el("span", {}, text().signIn));

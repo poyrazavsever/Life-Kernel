@@ -1,4 +1,4 @@
-# Contributing to Life Mentor Agent
+# Contributing to Mentor Agent
 
 [First pull request](#your-first-pull-request) · [Commit messages](#commit-messages) · [Starter projects](#good-first-contributions) · [Help](.github/SUPPORT.md) · [Community guidelines](.github/CODE_OF_CONDUCT.md)
 

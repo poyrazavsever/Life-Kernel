@@ -295,18 +295,18 @@ export class LifeMentorOAuth implements OAuthServerProvider {
   }
 
   private shell(content: string): string {
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Life Mentor Agent</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:30rem;margin:3rem auto;padding:0 1rem;color:#17191c}h1{font-size:1.3rem}code{background:#eef0f4;padding:.1rem .3rem;border-radius:4px}input[type=password]{width:100%;padding:.5rem;margin:.4rem 0 1rem;box-sizing:border-box}button{padding:.55rem 1rem;font-size:1rem;margin-right:.5rem}.err{color:#b00020}</style></head><body>${content}</body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mentor Agent</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:30rem;margin:3rem auto;padding:0 1rem;color:#17191c}h1{font-size:1.3rem}code{background:#eef0f4;padding:.1rem .3rem;border-radius:4px}input[type=password]{width:100%;padding:.5rem;margin:.4rem 0 1rem;box-sizing:border-box}button{padding:.55rem 1rem;font-size:1rem;margin-right:.5rem}.err{color:#b00020}</style></head><body>${content}</body></html>`;
   }
 
   private messageHtml(message: string): string {
-    return this.shell(`<h1>Life Mentor Agent</h1><p>${escapeHtml(message)}</p>`);
+    return this.shell(`<h1>Mentor Agent</h1><p>${escapeHtml(message)}</p>`);
   }
 
   private consentHtml(id: string, client: OAuthClientInformationFull, params: AuthorizationParams, error?: string): string {
     const name = escapeHtml(client.client_name ?? "An application");
     const host = escapeHtml(new URL(params.redirectUri).host);
     return this.shell(
-      `<h1>Connect ${name} to Life Mentor Agent?</h1>` +
+      `<h1>Connect ${name} to Mentor Agent?</h1>` +
       `<p>It will return to <code>${host}</code> and can read your notes that allow AI access. Only continue if you started this connection.</p>` +
       (error ? `<p class="err">${escapeHtml(error)}</p>` : "") +
       `<form method="post" action="/oauth/consent" autocomplete="off">` +

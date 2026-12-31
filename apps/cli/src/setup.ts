@@ -20,9 +20,9 @@ export const WORDS = {
     agent: (found: string) => `Who should answer in your library: claude, codex, gemini, antigravity, or none?${found ? ` Found here: ${found}.` : ""}`, backup: "Keep a backup in a private GitHub repository? (y/n)",
     vault: "Preparing your library...", key: (where: string) => `The repository does not let this machine in yet. Add this key to it${where} with permission to write (it opens only that repository), then run this again:`, service: "Starting the server, now and whenever this machine starts...", up: "It is running.", down: (log: string) => `The server did not answer. Its messages are in ${log}`,
     noService: "The server was not set to start by itself. Start it with: npm run dev:http",
-    open: "Open", password: "Password", kept: (file: string) => `it is in ${file}`, signIn: (command: string) => `So that your companion can answer, sign in once: ${command}`, install: (program: string, command: string) => `${program} is not installed here yet (its desktop app is not enough). Install its command-line program, sign in with "${command}", then run: life-mentor service install`,
+    open: "Open", password: "Password", kept: (file: string) => `it is in ${file}`, signIn: (command: string) => `So that your companion can answer, sign in once: ${command}`, install: (program: string, command: string) => `${program} is not installed here yet (its desktop app is not enough). Install its command-line program, sign in with "${command}", then run: mentor-agent service install`,
     installAgent: (program: string, command: string) => `${program} is not installed here yet (its desktop app is not enough). Run "${command}", then sign in with the command it shows.`,
-    later: "Later:", status: "is everything all right?", update: "get the newest version", backupLater: "keep a private copy of your notes", path: (dir: string) => `The command "life-mentor" is in ${dir}. To use it anywhere, run this once and open a new terminal:\n  ${addToPath(dir)}`,
+    later: "Later:", status: "is everything all right?", update: "get the newest version", backupLater: "keep a private copy of your notes", path: (dir: string) => `The command "mentor-agent" is in ${dir}. To use it anywhere, run this once and open a new terminal:\n  ${addToPath(dir)}`,
     tunnel: "The address must lead to this machine over https. See docs/remote.md for a Cloudflare Tunnel or a reverse proxy.",
     guarded: (folder: string) => `macOS keeps background programs out of ${folder}. Move the folder somewhere else, for example ~/life-mentor, and run this again.`,
     backupOff: (reason: string) => `The backup is not connected yet: ${reason}`, backupOn: "Your notes are backed up."
@@ -34,9 +34,9 @@ export const WORDS = {
     agent: (found: string) => `Kütüphanende sana kim cevap versin: claude, codex, gemini, antigravity ya da none (hiçbiri)?${found ? ` Burada kurulu: ${found}.` : ""}`, backup: "Notların özel bir GitHub reposuna yedeklensin mi? (e/h)",
     vault: "Kütüphanen hazırlanıyor...", key: (where: string) => `Repo bu makineyi henüz içeri almıyor. Bu anahtarı yazma izniyle ona ekle${where} (yalnızca o repoyu açar), sonra bunu yeniden çalıştır:`, service: "Sunucu başlatılıyor; bundan sonra makineyle birlikte açılacak...", up: "Çalışıyor.", down: (log: string) => `Sunucu cevap vermedi. Mesajları burada: ${log}`,
     noService: "Sunucu kendiliğinden başlayacak şekilde kurulmadı. Başlatmak için: npm run dev:http",
-    open: "Aç", password: "Parola", kept: (file: string) => `${file} içinde`, signIn: (command: string) => `Yoldaşının cevap verebilmesi için bir kez giriş yap: ${command}`, install: (program: string, command: string) => `${program} burada henüz kurulu değil (masaüstü uygulaması yetmez). Komut satırı programını kur, "${command}" ile giriş yap, sonra şunu çalıştır: life-mentor service install`,
+    open: "Aç", password: "Parola", kept: (file: string) => `${file} içinde`, signIn: (command: string) => `Yoldaşının cevap verebilmesi için bir kez giriş yap: ${command}`, install: (program: string, command: string) => `${program} burada henüz kurulu değil (masaüstü uygulaması yetmez). Komut satırı programını kur, "${command}" ile giriş yap, sonra şunu çalıştır: mentor-agent service install`,
     installAgent: (program: string, command: string) => `${program} burada henüz kurulu değil (masaüstü uygulaması yetmez). "${command}" komutunu çalıştır, sonra gösterdiği komutla giriş yap.`,
-    later: "Sonrası için:", status: "her şey yolunda mı?", update: "en yeni sürümü al", backupLater: "notlarının özel bir kopyasını tut", path: (dir: string) => `"life-mentor" komutu ${dir} içinde. Her yerden kullanmak için şunu bir kez çalıştır ve yeni bir terminal aç:\n  ${addToPath(dir)}`,
+    later: "Sonrası için:", status: "her şey yolunda mı?", update: "en yeni sürümü al", backupLater: "notlarının özel bir kopyasını tut", path: (dir: string) => `"mentor-agent" komutu ${dir} içinde. Her yerden kullanmak için şunu bir kez çalıştır ve yeni bir terminal aç:\n  ${addToPath(dir)}`,
     tunnel: "Bu adres https ile bu makineye gelmeli. Cloudflare Tunnel ya da ters vekil için docs/remote.md dosyasına bak.",
     guarded: (folder: string) => `macOS arka plan programlarını ${folder} klasörüne sokmaz. Klasörü başka yere taşı, örneğin ~/life-mentor, ve yeniden çalıştır.`,
     backupOff: (reason: string) => `Yedek henüz bağlı değil: ${reason}`, backupOn: "Notların yedekleniyor."
@@ -81,14 +81,14 @@ export async function writeSecrets(file: string, options: { url?: string; port?:
   return { secret: (add[key] ?? have[key])!, made: key in add };
 }
 
-/** A `life-mentor` command for this install. Returns the folder when it is not on the PATH, or null when all is well. */
+/** A `mentor-agent` command for this install. One from before the rename, `life-mentor`, stays as it is and runs the same program. Returns the folder when it is not on the PATH, or null when all is well. */
 export async function writeCommand(node: string, cli: string, config: string): Promise<string | null> {
   if (process.platform === "win32") return null;
-  const folder = join(homedir(), ".local", "bin"), file = join(folder, "life-mentor"), quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
+  const folder = join(homedir(), ".local", "bin"), file = join(folder, "mentor-agent"), quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
   const before = await readFile(file, "utf8").catch(() => null);
-  if (before !== null && !before.includes("# Life Mentor Agent")) return null;
+  if (before !== null && !before.includes("# Mentor Agent")) return null;
   await mkdir(folder, { recursive: true });
-  await writeFile(file, `#!/bin/sh\n# Life Mentor Agent\nif [ -z "$LIFE_MENTOR_CONFIG" ]; then LIFE_MENTOR_CONFIG=${quote(config)}; export LIFE_MENTOR_CONFIG; fi\nexec ${quote(node)} ${quote(cli)} "$@"\n`, "utf8");
+  await writeFile(file, `#!/bin/sh\n# Mentor Agent\nif [ -z "$LIFE_MENTOR_CONFIG" ]; then LIFE_MENTOR_CONFIG=${quote(config)}; export LIFE_MENTOR_CONFIG; fi\nexec ${quote(node)} ${quote(cli)} "$@"\n`, "utf8");
   await chmod(file, 0o755);
   return (process.env.PATH ?? "").split(delimiter).includes(folder) ? null : folder;
 }

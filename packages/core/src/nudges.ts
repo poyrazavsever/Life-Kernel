@@ -35,7 +35,7 @@ export const TEXT: Record<Locale, Record<RitualId, Phrases> & { catchUp: string;
     "monthly-review": { title: "Monthly review", reminder: "Time to check the month against your goals.", followUp: "Your monthly review is waiting; another day is fine too.", prompt: "Let's do the monthly review." },
     "quarterly-review": { title: "Quarterly review", reminder: "Time to check your direction for the next quarter.", followUp: "Your quarterly review is waiting; another day is fine too.", prompt: "Let's do the quarterly review." },
     catchUp: "Yesterday's circle was not recorded; a two-minute catch-up is an option.",
-    test: { title: "Life Mentor Agent", body: "Test notification. Ritual reminders will arrive like this." },
+    test: { title: "Mentor Agent", body: "Test notification. Ritual reminders will arrive like this." },
     labels: { start: "Start", snooze: "Snooze 1h", skip: "Skip" }
   },
   tr: {
@@ -45,7 +45,7 @@ export const TEXT: Record<Locale, Record<RitualId, Phrases> & { catchUp: string;
     "monthly-review": { title: "Aylık değerlendirme", reminder: "Ayı hedeflerinle karşılaştırma zamanı.", followUp: "Aylık değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Aylık değerlendirmeyi yapalım." },
     "quarterly-review": { title: "Üç aylık değerlendirme", reminder: "Önümüzdeki çeyreğin yönünü gözden geçirme zamanı.", followUp: "Üç aylık değerlendirme seni bekliyor; başka bir gün de olur.", prompt: "Üç aylık değerlendirmeyi yapalım." },
     catchUp: "Dünün değerlendirmesi kaydedilmedi; istersen iki dakikalık bir telafi yapabiliriz.",
-    test: { title: "Life Mentor Agent", body: "Deneme bildirimi. Ritüel hatırlatmaları böyle gelecek." },
+    test: { title: "Mentor Agent", body: "Deneme bildirimi. Ritüel hatırlatmaları böyle gelecek." },
     labels: { start: "Başla", snooze: "1 saat ertele", skip: "Atla" }
   }
 };
@@ -336,7 +336,7 @@ export async function skipRitual(kernel: LifeMentor, vaultId: string, ritual: Ri
   const found = definition.kind === "daily" ? await kernel.dailyNote(vaultId) : await kernel.periodNote(vaultId, { period: definition.period });
   const field = definition.kind === "daily" ? definition.field : "status";
   const label = definition.kind === "daily" ? found.date : found.key;
-  const base = { vaultId, route: found.route, source: "life-mentor skip", sourceDate: found.date, approved: true };
+  const base = { vaultId, route: found.route, source: "mentor-agent skip", sourceDate: found.date, approved: true };
   const id = `skip-${ritual}-${label}`;
   const sentence = `Skipped the ${ritual.replace("-", " ")}${reason.trim() ? `: ${reason.trim()}` : "."}`;
   if (!found.exists) {

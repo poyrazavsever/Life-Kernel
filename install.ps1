@@ -1,4 +1,4 @@
-# Installs Life Mentor Agent on Windows, for the user who runs it (no administrator rights needed):
+# Installs Mentor Agent on Windows, for the user who runs it (no administrator rights needed):
 #   irm https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.ps1 | iex
 # Running it again is safe: it keeps your notes, settings, and password.
 & {

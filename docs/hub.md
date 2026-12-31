@@ -1,6 +1,6 @@
 # One hub for your life, startup, and work
 
-One Life Mentor Agent server can hold several vaults: a personal vault for your plans and rituals, a startup vault for the company's shared memory, and a work vault for your job. Every AI client connects to the same server, and each one sees only the vaults you allow.
+One Mentor Agent server can hold several vaults: a personal vault for your plans and rituals, a startup vault for the company's shared memory, and a work vault for your job. Every AI client connects to the same server, and each one sees only the vaults you allow.
 
 ## Create the vaults
 
@@ -64,4 +64,4 @@ npm run cli -- undo <requestId>          # report what would be restored
 npm run cli -- undo <requestId> --apply  # restore it as a new commit
 ```
 
-Undo refuses when the note changed after that write, because it would discard the later edits, and it never undoes a create, because Life Mentor Agent never deletes notes. Find request IDs in `audit_recent` or the audit log in the state directory.
+Undo refuses when the note changed after that write, because it would discard the later edits, and it never undoes a create, because Mentor Agent never deletes notes. Find request IDs in `audit_recent` or the audit log in the state directory.

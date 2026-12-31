@@ -914,7 +914,7 @@ export class LifeMentor {
   }
 
   /**
-   * Bring a vault made by `life-mentor init` up to the current layout. Without `apply` it only reports
+   * Bring a vault made by `mentor-agent init` up to the current layout. Without `apply` it only reports
    * the changes. This is an owner action for the CLI, not an agent tool: it edits templates and the
    * vault marker, which no route covers.
    */
@@ -927,7 +927,7 @@ export class LifeMentor {
       let marker: { layoutVersion?: number; kind?: string };
       try { marker = JSON.parse(await readFile(markerPath, "utf8")) as { layoutVersion?: number; kind?: string }; } catch (error: unknown) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-        throw new Error(`Vault ${vault.id} has no .life-mentor/vault.json, so it was not created by life-mentor init.`, { cause: error });
+        throw new Error(`Vault ${vault.id} has no .life-mentor/vault.json, so it was not created by mentor-agent init.`, { cause: error });
       }
       const from = marker.layoutVersion ?? 1;
       // Startup and work vaults share the layout number, but not the personal shelves.

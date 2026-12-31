@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+> **Life Mentor Agent is now Mentor Agent.** The command is `mentor-agent`; `life-mentor` keeps working for one release, and nothing on your disk is renamed. See [upgrading](docs/upgrading.md).
+
 - **The companion writes without asking.** In the library it no longer needs a yes for goals, decisions, or your profile. **Changes** shows everything it wrote and can undo it, now including new books. What was waiting in an older version is written at the first start.
 - **A mentor that asks more.** A new `mentoring` skill has your companion ask in rounds about what really happens in your days, write every lasting fact into the right note as you talk, and make plans with times, lengths, and first steps. The first interview goes deeper too.
 - Four new purposes (health, money, habits, making things) with their own questions, and four new personality settings (curiosity, initiative, structure, pace).
