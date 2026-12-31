@@ -66,14 +66,14 @@ export function createTalk(room) {
   /** What a slash offers here. */
   function commands() {
     const names = words().commands, go = (icon, [name, label, say], run) => ({ icon, name, label, say, run });
-    const acts = mentorship ? Object.entries(text().rooms.acts).filter(([id]) => id !== "interview").map(([id, [label, said]]) => ({ icon: { exam: "exam", practice: "cards" }[id] ?? "book", name: names[id] ?? id, label, run: () => void say({ text: said, act: id }) })) : [];
+    const acts = mentorship ? Object.entries(text().rooms.acts).filter(([id]) => id !== "interview" && (id !== "homework" || mentorship.kind === "software")).map(([id, [label, said]]) => ({ icon: { exam: "exam", practice: "cards", homework: "folder" }[id] ?? "book", name: names[id] ?? id, label, run: () => void say({ text: said, act: id }) })) : [];
     return [...acts, go("pen", names.fresh, startFresh), go("sun", names.plan), go("flag", names.sum), go("talk", names.next), go("book", names.note, () => composer.pickNote()), go("file", names.file, () => composer.pick()), go("folder", names.folder, () => composer.pickFolder()),
       ...(room.agent()?.web ? [go("web", names.web, () => composer.toggleWeb())] : []), go("search", names.find, () => page.seek()),
       ...(mentorship ? [] : room.meetings()).filter(([id]) => names[id]).map(([id, label]) => go(talkIcon(id), [names[id], label], () => { location.hash = `#/talk/${id}`; }))];
   }
   function startFresh() { if (kind === "chat") begin(); else { afresh = true; location.hash = "#/talk/chat"; } }
   function ideas() {
-    if (mentorship) return el("div", { class: "ideas" }, (mentorship.total ? ["lesson", ...(mentorship.practice.due.length ? ["practice"] : []), "exam", "next"] : ["interview"]).map((id) => button(text().rooms.acts[id][0], () => void say({ text: text().rooms.acts[id][1], act: id, web: composer.web() }), { class: "button small" })));
+    if (mentorship) return el("div", { class: "ideas" }, (mentorship.total ? ["lesson", ...(mentorship.practice.due.length ? ["practice"] : []), ...(mentorship.kind === "software" ? ["homework"] : []), "exam", "next"] : ["interview"]).map((id) => button(text().rooms.acts[id][0], () => void say({ text: text().rooms.acts[id][1], act: id, web: composer.web() }), { class: "button small" })));
     const { plan, web, file } = words().ideas;
     const idea = ([label, say], then) => button(label, () => { composer.fill({ text: say, ...then }); composer.focus(); }, { class: "button small" });
     return el("div", { class: "ideas" }, idea(plan), room.agent()?.web ? idea(web, { web: true }) : null, button(file[0], () => { composer.fill({ text: file[1] }); composer.pick(); }, { class: "button small" }));

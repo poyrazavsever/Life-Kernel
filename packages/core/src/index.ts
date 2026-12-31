@@ -45,7 +45,7 @@ export { COMPANION_NOTE, PURPOSES, readCompanion, readPurposes, SLIDERS, type Co
 export { TURKISH_HEADINGS } from "./headings.js";
 export { KIND_LINES, MENTORSHIP_KINDS, MentorshipError, Mentorships, OUTFITS, PRACTICE_STEPS, practise, readMentorship, readPractice, readRoadmap, TEACHING_LINES, TEACHING_STYLES, type Lesson, type Mentorship, type MentorshipKind, type Outfit, type TeachingStyle } from "./mentorship.js";
 export { currentScopes, defaultConfigPath, defaultStateDir, VAULT_META_DIR, vaultLocale, vaultMetaDir } from "./legacy.js";
-export { LINK_TOOLS, type LinkTool, type SessionReport } from "./link-client.js";
+export { HOMEWORK_LIMITS, homeworkCommand, LINK_TOOLS, plainName, withoutSecrets, type HomeworkResult, type HomeworkTask, type LinkTool, type SessionReport } from "./link-client.js";
 export { LinkError, SessionLinks, type LinkView, type ReportResult } from "./links.js";
 export { pollTelegram, telegramChats } from "./telegram.js";
 export { formatRituals, formatToday, todaySummary, type TodaySummary } from "./today.js";

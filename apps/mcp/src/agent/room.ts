@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { agentModels, applyWaiting, COMPANION_NOTE, fold, inboxItems, localDate, Mentorships, noteTitle, readCompanion, readFrontmatter, replaceFile, RUNNER_NAMES, WriteRequestSchema, type AgentConfig, type LifeMentor, type WriteContext } from "@life-mentor/core";
+import { agentModels, applyWaiting, COMPANION_NOTE, fold, inboxItems, localDate, Mentorships, noteTitle, readCompanion, readFrontmatter, replaceFile, RUNNER_NAMES, SessionLinks, WriteRequestSchema, type AgentConfig, type LifeMentor, type WriteContext } from "@life-mentor/core";
+import { Desks } from "../desks.js";
 import type { RoomAccess } from "../server.js";
 import { RunDoor } from "./door.js";
 import { Attachments, MAX_FILES, MAX_TURN, type Attachment, type RunFile } from "./files.js";
@@ -69,12 +70,16 @@ export class RoomAgent {
   readonly files: Attachments;
   readonly quizzes: Quizzes;
   private readonly rooms: Mentorships;
+  private readonly links: SessionLinks;
   private readonly folder: string;
   private readonly door = new RunDoor();
   private readonly run: RunAgent;
   private readonly now: () => number;
   private turn?: Turn;
   private timer?: NodeJS.Timeout;
+
+  /** Homework folders open on connected computers. */
+  readonly desks = new Desks();
 
   constructor(private readonly kernel: LifeMentor, readonly vaultId: string, options: { run?: RunAgent; now?: () => number } = {}) {
     if (!kernel.config.agent) throw new Error("No agent is configured.");
@@ -88,6 +93,7 @@ export class RoomAgent {
     this.files = new Attachments(join(this.folder, "files"), this.now);
     this.quizzes = new Quizzes(join(this.folder, "quizzes"), this.now);
     this.rooms = new Mentorships(kernel, this.now);
+    this.links = new SessionLinks(kernel);
   }
 
   private at() { return new Date(this.now()).toISOString(); }
@@ -289,7 +295,20 @@ export class RoomAgent {
       if (turn.quiz) throw new Error("You already gave questions in this turn. End it now; the answers come with the next message.");
       turn.quiz = await this.quizzes.give(input, turn.id!, place);
       return { given: true, next: "The user sees the questions now. End your turn with one sentence, without repeating a question or an answer." };
-    } }) } };
+    } }), ...(background || !place ? {} : this.homework(turn)) } };
+  }
+
+  /** Homework is looked at only in a mentorship room, in a turn the owner started, and only while the folder is open. */
+  private homework(turn: Turn): Pick<RoomAccess, "homework"> {
+    const open = this.desks.list(this.vaultId);
+    if (!open.length) return {};
+    return { homework: { folders: open.map(({ name, device, commands }) => ({ folder: name, computer: device, commands })), ask: async (folder, ask) => {
+      const matching = this.desks.list(this.vaultId).filter(({ name }) => folder === undefined || name === folder);
+      if (matching.length !== 1) throw new Error(matching.length ? "More than one open folder fits. Say which, or ask the user to close one." : "This folder is not open any more. Ask the user to start the homework command again.");
+      const [desk] = matching as [(typeof matching)[number]];
+      await this.links.audit(`homework_${ask.kind}`, { vaultId: this.vaultId, device: desk.device, folder: desk.name, ...(ask.kind === "run" ? { command: ask.command } : {}) });
+      return this.desks.ask(this.vaultId, desk.id, ask, turn.abort.signal);
+    } } };
   }
 
   private async execute(turn: Turn, options: { prompt: string; lang: Lang; background: boolean; session?: string; model?: string; web?: boolean; files?: RunFile[]; place?: string }): Promise<string | undefined> {

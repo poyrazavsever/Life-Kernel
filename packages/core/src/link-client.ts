@@ -6,7 +6,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, realpathSync } from "node:fs";
-import { appendFile, chmod, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, chmod, mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir, hostname } from "node:os";
 import { basename, delimiter, dirname, join, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
@@ -195,11 +195,110 @@ function summarize(tool: LinkTool, system: string, conversation: string, cwd: st
   });
 }
 
+// ---- homework: a folder the mentor may look into while its owner keeps it open ----
+
+export const HOMEWORK_LIMITS = { files: 300, file: 40_000, read: 90_000, output: 12_000, seconds: 120, commands: 8 } as const;
+/** What the library can ask an open homework folder for. There is no way to ask for a change. */
+export type HomeworkTask = { id: string; kind: "list" } | { id: string; kind: "read"; paths: string[] } | { id: string; kind: "run"; command: string };
+export type HomeworkResult = { files: Array<{ path: string; size: number }>; more: boolean } | { texts: Array<{ path: string; text: string; cut: boolean }>; missing: string[] } | { code: number | null; output: string; seconds: number; stopped: boolean } | { refused: string };
+
+/** Folders that hold what a build made or fetched, not what a person wrote. */
+const MADE = new Set(["node_modules", "bin", "obj", "dist", "build", "out", "target", "vendor", "coverage", "testresults", "__pycache__", "packages"]);
+const WRITTEN = /\.(cs|csproj|sln|slnx|fs|fsproj|vb|razor|cshtml|props|targets|js|mjs|cjs|jsx|ts|mts|cts|tsx|vue|svelte|py|java|kt|kts|gradle|go|mod|rs|c|h|cc|cpp|hpp|php|rb|swift|dart|lua|r|sql|sh|ps1|html|css|scss|md|txt|csv|json|ya?ml|toml|xml|http|graphql|proto)$/i;
+const PRIVATE = /^\.|secret|credential|password|\.(pem|key|pfx|p12)$|^id_(rsa|ed25519)|-lock\.|\.lock/i;
+/** A command is a program and plain words: nothing a shell would read as a second command, a file, or a variable. */
+export const homeworkCommand = (line: unknown): string => {
+  const words = String(line ?? "").trim().replace(/ +/g, " ");
+  return /^[A-Za-z][A-Za-z0-9._-]*( [A-Za-z0-9._:=@/-]+)*$/.test(words) && words.length <= 100 ? words : "";
+};
+
+/** The files a person wrote in a folder. Links, hidden files, and names that sound like a secret are left out. */
+export async function homeworkFiles(root: string): Promise<{ files: Array<{ path: string; size: number }>; more: boolean }> {
+  const files: Array<{ path: string; size: number }> = [];
+  let more = false;
+  const walk = async (folder: string, prefix: string, depth: number): Promise<void> => {
+    const entries = (await readdir(folder, { withFileTypes: true }).catch(() => [])).sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (PRIVATE.test(entry.name)) continue;
+      if (entry.isFile() && WRITTEN.test(entry.name)) {
+        if (files.length >= HOMEWORK_LIMITS.files) { more = true; return; }
+        files.push({ path: prefix + entry.name, size: (await stat(join(folder, entry.name))).size });
+      } else if (entry.isDirectory() && !MADE.has(entry.name.toLowerCase()) && depth < 8) await walk(join(folder, entry.name), `${prefix}${entry.name}/`, depth + 1);
+    }
+  };
+  await walk(root, "", 0);
+  return { files, more };
+}
+
+/** Read files of the list above, and only those: a path from outside is never put together with the folder. */
+async function homeworkTexts(root: string, paths: string[]): Promise<HomeworkResult> {
+  const known = new Set((await homeworkFiles(root)).files.map(({ path }) => path)), texts: Array<{ path: string; text: string; cut: boolean }> = [], missing: string[] = [];
+  let left: number = HOMEWORK_LIMITS.read;
+  for (const path of [...new Set(paths)].slice(0, 20)) {
+    if (!known.has(path)) { missing.push(String(path).slice(0, 200)); continue; }
+    const file = await open(join(root, path), "r"), room = Math.min(HOMEWORK_LIMITS.file, left);
+    try {
+      const buffer = Buffer.alloc(room), { bytesRead } = await file.read(buffer, 0, room, 0), size = (await file.stat()).size;
+      const text = withoutSecrets(buffer.subarray(0, bytesRead).toString("utf8"));
+      left -= bytesRead;
+      texts.push({ path, text, cut: size > bytesRead });
+    } finally { await file.close(); }
+  }
+  return { texts, missing };
+}
+
+/** Run one command in the folder and keep the end of what it prints. */
+function homeworkRun(root: string, command: string): Promise<HomeworkResult> {
+  const windows = process.platform === "win32", started = Date.now();
+  const env: NodeJS.ProcessEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/TOKEN|SECRET|PASSWORD|CREDENTIAL|API_?KEY/i.test(name)));
+  // Windows would otherwise look for the program in the homework folder first.
+  Object.assign(env, { NoDefaultCurrentDirectoryInExePath: "1", DOTNET_NOLOGO: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1", NO_COLOR: "1", CI: "1" });
+  return new Promise((done) => {
+    // The line has passed homeworkCommand, so the shell only finds the program (npm is a script on Windows).
+    const child = spawn(command, { cwd: root, env, shell: true, detached: !windows, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let output = "", stopped = false;
+    const end = () => { try { if (windows) execFileSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore", windowsHide: true }); else process.kill(-child.pid!, "SIGKILL"); } catch { /* it is over already */ } };
+    const timer = setTimeout(() => { stopped = true; end(); }, HOMEWORK_LIMITS.seconds * 1000);
+    for (const stream of [child.stdout, child.stderr]) stream.setEncoding("utf8").on("data", (chunk: string) => { output = (output + chunk).slice(-4 * HOMEWORK_LIMITS.output); });
+    const finish = (code: number | null) => {
+      clearTimeout(timer);
+      // Where the folder lies on this computer is nobody's business.
+      const text = withoutSecrets([root, root.replaceAll("\\", "/"), homedir()].reduce((all, place) => all.replaceAll(place, place === homedir() ? "~" : "."), output)).trim();
+      done({ code, output: text.slice(-HOMEWORK_LIMITS.output), seconds: Math.round((Date.now() - started) / 1000), stopped });
+    };
+    child.on("error", (error) => { output += error.message; finish(null); });
+    child.on("close", finish);
+  });
+}
+
+/** Do what the library asks for, within what this computer allows. The list of commands never comes from the server. */
+export async function homeworkAnswer(root: string, commands: string[], task: unknown): Promise<HomeworkResult> {
+  const { kind, paths, command } = object(task);
+  try {
+    if (kind === "list") return await homeworkFiles(root);
+    if (kind === "read" && Array.isArray(paths)) return await homeworkTexts(root, paths.map(String));
+    if (kind === "run") return typeof command === "string" && commands.includes(command) && homeworkCommand(command) === command ? await homeworkRun(root, command) : { refused: "This command is not on the list of this computer." };
+  } catch (error) { return { refused: `The folder could not be read (${(error as NodeJS.ErrnoException).code ?? "error"}).` }; }
+  return { refused: "This computer does not know that request." };
+}
+
+/** What may be run when the owner names nothing: building and testing, where the folder shows that this fits. */
+async function usualCommands(root: string): Promise<string[]> {
+  const { files } = await homeworkFiles(root);
+  return files.some(({ path }) => /\.(sln|slnx|csproj|fsproj)$/i.test(path)) || onPath("dotnet") ? ["dotnet build", "dotnet test"] : [];
+}
+
 // ---- what this computer keeps ----
 
 interface Project { id: string; name: string; path: string; key: string }
-interface Settings { server: string; device: string; key: string; lang: string; projects: Project[] }
-interface Job { tool: LinkTool; session: string; transcript: string; projectId: string; endedAt: string; tries: number; error?: string; report?: SessionReport }
+interface Settings {
+  server: string; device: string; key: string; lang: string; projects: Project[];
+  /** Sessions of every project are recorded, except in the excluded folders. */
+  all?: boolean; excluded?: string[];
+  /** The commands the mentor may ask for, by homework folder. */
+  homework?: Record<string, string[]>;
+}
+interface Job { tool: LinkTool; session: string; transcript: string; projectId: string; folder?: string; endedAt: string; tries: number; error?: string; report?: SessionReport }
 
 const home = () => process.env.LIFE_MENTOR_LINK_HOME ?? join(homedir(), ".life-mentor");
 const settingsPath = () => join(home(), "link.json");
@@ -224,15 +323,32 @@ async function log(message: string): Promise<void> {
 }
 
 const real = (path: string) => { try { return realpathSync(path); } catch { return resolve(path); } };
-/** The connected project a folder belongs to. A Git worktree kept elsewhere belongs to its main folder. */
-function projectAt(projects: Project[], folder: string): Project | undefined {
-  const within = (path: string) => projects.filter((project) => path === project.path || path.startsWith(project.path + sep)).sort((a, b) => b.path.length - a.path.length)[0];
-  const found = within(real(folder));
-  if (found || projects.length === 0) return found;
+const inside = (path: string, folder: string) => path === folder || path.startsWith(folder.endsWith(sep) ? folder : folder + sep);
+/** The home folder and what holds it are not projects: choosing one would choose everything. */
+const tooWide = (folder: string) => inside(real(homedir()), folder);
+/** The main folder of the Git checkout a folder is in; a worktree kept elsewhere belongs to its main folder. */
+function repository(folder: string): string | undefined {
   try {
     const shared = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: folder, encoding: "utf8", timeout: 700, stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim();
-    return basename(shared) === ".git" ? within(real(dirname(shared))) : undefined;
+    return basename(shared) === ".git" ? real(dirname(shared)) : undefined;
   } catch { return undefined; }
+}
+/** The connected project a folder belongs to. */
+function projectAt(projects: Project[], folder: string): Project | undefined {
+  const within = (path: string) => projects.filter((project) => inside(path, project.path)).sort((a, b) => b.path.length - a.path.length)[0];
+  const found = within(real(folder));
+  if (found || projects.length === 0) return found;
+  const main = repository(folder);
+  return main ? within(main) : undefined;
+}
+/** Whose session this is: a connected project, a folder that becomes one with its first note, or nobody's. */
+function placeOf(settings: Settings, folder: string): { projectId: string } | { folder: string } | null {
+  const here = real(folder), root = repository(folder), excluded = settings.excluded ?? [];
+  if (excluded.some((path) => inside(here, path) || (root !== undefined && inside(root, path)))) return null;
+  const project = projectAt(settings.projects, folder);
+  if (project) return { projectId: project.id };
+  const place = root ?? here;
+  return settings.all && !tooWide(place) ? { folder: place } : null;
 }
 
 class Refused extends Error { constructor(readonly status: number, message: string) { super(message); } }
@@ -256,9 +372,9 @@ async function hook(tool: LinkTool): Promise<void> {
   const event = object(JSON.parse(input));
   const settings = await readJson<Settings>(settingsPath());
   if (!settings || event.hook_event_name !== "SessionEnd" || typeof event.session_id !== "string" || typeof event.transcript_path !== "string") return;
-  const project = projectAt(settings.projects, typeof event.cwd === "string" ? event.cwd : process.cwd());
-  if (!project) return;
-  const job: Job = { tool, session: event.session_id.slice(0, 200), transcript: event.transcript_path, projectId: project.id, endedAt: new Date().toISOString(), tries: 0 };
+  const place = placeOf(settings, typeof event.cwd === "string" ? event.cwd : process.cwd());
+  if (!place) return;
+  const job: Job = { tool, session: event.session_id.slice(0, 200), transcript: event.transcript_path, ...("folder" in place ? { projectId: "", folder: place.folder } : place), endedAt: new Date().toISOString(), tries: 0 };
   await store(join(jobsPath(), `${createHash("sha256").update(`${tool}:${job.session}`).digest("hex").slice(0, 32)}.json`), job);
   spawn(process.execPath, [fileURLToPath(import.meta.url), "work"], { detached: true, stdio: "ignore", windowsHide: true, cwd: home() }).unref();
 }
@@ -297,8 +413,8 @@ async function handle(path: string): Promise<"sent" | "dropped" | "offline" | "f
   if (!job) return "dropped";
   // The same session can end again while this runs; its newer note must survive.
   const drop = async (why: string) => { await log(why); if ((await readJson<Job>(path))?.endedAt === job.endedAt) await rm(path, { force: true }); };
-  const project = settings?.projects.find(({ id }) => id === job.projectId);
-  if (!settings || !project) { await drop(`${job.session}: the project is no longer connected`); return "dropped"; }
+  let project = settings?.projects.find(({ id, path: folder }) => id === job.projectId || (job.folder !== undefined && folder === job.folder));
+  if (!settings || (!project && (!job.folder || !settings.all || (settings.excluded ?? []).some((excluded) => inside(job.folder!, excluded))))) { await drop(`${job.session}: the project is no longer connected`); return "dropped"; }
   const seenPath = join(home(), "sent.json"), seen = await readJson<Record<string, number>>(seenPath) ?? {};
   const remember = async (revision: number) => store(seenPath, Object.fromEntries([...Object.entries(seen).filter(([id]) => id !== job.session), [job.session, revision]].slice(-1_000)));
   if (!job.report) {
@@ -325,12 +441,16 @@ async function handle(path: string): Promise<"sent" | "dropped" | "offline" | "f
     await store(path, job);
   }
   try {
+    // A folder becomes a project only now, when there is something to tell about it.
+    if (!project) project = await enroll(settings, job.folder!, freeName(settings, job.folder!));
     await request(settings.server, "POST", "/v1/link/sessions", job.report, project.key);
   } catch (error) {
     const status = error instanceof Refused ? error.status : 0;
     if (status === 401) {
-      await store(settingsPath(), { ...settings, projects: settings.projects.filter(({ id }) => id !== project.id) });
-      await drop(`${project.name} was disconnected on the server`);
+      // Without a project the computer itself was removed. A project the owner removed must not come back with the next session.
+      const latest = await readJson<Settings>(settingsPath()) ?? settings, gone = project;
+      await store(settingsPath(), gone ? { ...latest, projects: latest.projects.filter(({ id }) => id !== gone.id), ...(latest.all ? { excluded: [...new Set([...latest.excluded ?? [], gone.path])] } : {}) } : { ...latest, all: false, projects: [] });
+      await drop(`${gone?.name ?? "this computer"} was disconnected on the server`);
       return "dropped";
     }
     if (status === 400 || status === 413) { await drop(`${job.session}: refused, ${(error as Error).message}`); return "dropped"; }
@@ -388,7 +508,7 @@ async function setHook(tool: LinkTool, on: boolean): Promise<void> {
 
 const WORDS = {
   en: {
-    usage: "Usage: node link.mjs <connect --server <address> --code <code> [--device <name>] [--project <name>]|add [--project <name>]|remove|status|send|disconnect>",
+    usage: "Usage: node link.mjs <connect --server <address> --code <code> [--device <name>] [--only]|all|exclude [folder]|include [folder]|add [--project <name>]|remove|homework [folder] [--allow \"<command>\"]|status|send|disconnect>",
     unreadable: (path: string) => `${path} is not valid JSON, so it was left alone. Fix it and run this again.`,
     noTool: "Neither Claude Code nor Codex was found on this computer. Install one, then run this again.",
     http: "This address is not https, so the key and the summaries could be read on the way. Use https, or add --allow-http on a network you trust.",
@@ -397,12 +517,15 @@ const WORDS = {
     hooks: (tools: string) => `Added a session-end hook to ${tools}.`, trust: "Codex asks once: open codex, type /hooks, and trust the new hook.",
     signIn: "The summary is written on this computer with your own sign-in, so keep Claude Code or Codex signed in in the terminal.",
     more: "For another project, run this in its folder: node ~/.life-mentor/link.mjs add",
+    all: "Every project on this computer now sends a short summary when a session ends.", except: "To leave one out, run this in its folder: node ~/.life-mentor/link.mjs exclude", excluded: (path: string) => `Nothing is sent from ${path} any more.`, included: (path: string) => `Sessions in ${path} are sent again.`,
+    homeworkOpen: (name: string, path: string) => `Your mentor can look into "${name}" while this runs (${path}). It reads and never changes a file.`, homeworkCommands: (list: string) => `It may run: ${list}. Add one with --allow "npm test".`, homeworkNone: "It may not run anything. Allow a command with --allow \"npm test\".", homeworkStop: "Everything it does is listed here. Press Ctrl+C to close the folder.",
+    homeworkList: "looked at the list of files", homeworkRead: (paths: string) => `read ${paths}`, homeworkEnded: (code: number | null, seconds: number) => `       ${code === 0 ? "worked" : `ended with ${code ?? "no result"}`}, ${seconds} s`, homeworkAway: "The library cannot be reached; trying again.", homeworkBack: "Connected again.", badCommand: (line: string) => `"${line}" cannot be allowed: use a program and plain words, such as "dotnet test".`, noFolder: (path: string) => `There is no folder ${path}.`,
     none: "This computer is not connected.", notHere: "This folder is not a connected project.", removed: (name: string) => `"${name}" no longer sends summaries.`, gone: "Disconnected. The hooks and keys are removed; notes already in your library stay.",
     unreached: "The server could not be reached, so also remove this computer in the library, under Connections.",
     sent: (sent: number, waiting: number) => `${sent} sent, ${waiting} waiting.`, homeFolder: "Run this in a project folder, not in your home folder."
   },
   tr: {
-    usage: "Kullanım: node link.mjs <connect --server <adres> --code <kod> [--device <ad>] [--project <ad>]|add [--project <ad>]|remove|status|send|disconnect>",
+    usage: "Kullanım: node link.mjs <connect --server <adres> --code <kod> [--device <ad>] [--only]|all|exclude [klasör]|include [klasör]|add [--project <ad>]|remove|homework [klasör] [--allow \"<komut>\"]|status|send|disconnect>",
     unreadable: (path: string) => `${path} geçerli bir JSON değil, bu yüzden dokunulmadı. Düzeltip tekrar çalıştır.`,
     noTool: "Bu bilgisayarda Claude Code ya da Codex bulunamadı. Birini kurup tekrar çalıştır.",
     http: "Bu adres https değil; anahtar ve özetler yolda okunabilir. https kullan ya da güvendiğin bir ağda --allow-http ekle.",
@@ -411,6 +534,9 @@ const WORDS = {
     hooks: (tools: string) => `Oturum sonu kancası eklendi: ${tools}.`, trust: "Codex bir kez onay ister: codex'i aç, /hooks yaz ve yeni kancaya güven.",
     signIn: "Özet bu bilgisayarda, kendi hesabınla yazılır; Claude Code ya da Codex terminalde giriş yapmış kalsın.",
     more: "Başka bir proje için onun klasöründe şunu çalıştır: node ~/.life-mentor/link.mjs add",
+    all: "Bu bilgisayardaki bütün projeler artık oturum bitince kısa bir özet gönderecek.", except: "Birini dışarıda bırakmak için onun klasöründe şunu çalıştır: node ~/.life-mentor/link.mjs exclude", excluded: (path: string) => `${path} klasöründen artık hiçbir şey gönderilmiyor.`, included: (path: string) => `${path} klasöründeki oturumlar yeniden gönderilecek.`,
+    homeworkOpen: (name: string, path: string) => `Bu açık kaldıkça mentorun "${name}" klasörüne bakabilir (${path}). Yalnızca okur, hiçbir dosyayı değiştirmez.`, homeworkCommands: (list: string) => `Çalıştırabildikleri: ${list}. Eklemek için: --allow "npm test".`, homeworkNone: "Hiçbir komut çalıştıramaz. İzin vermek için: --allow \"npm test\".", homeworkStop: "Yaptığı her şey burada görünür. Klasörü kapatmak için Ctrl+C.",
+    homeworkList: "dosya listesine baktı", homeworkRead: (paths: string) => `okudu: ${paths}`, homeworkEnded: (code: number | null, seconds: number) => `       ${code === 0 ? "başarılı" : `${code ?? "sonuçsuz"} koduyla bitti`}, ${seconds} sn`, homeworkAway: "Kütüphaneye ulaşılamıyor, yeniden deneniyor.", homeworkBack: "Yeniden bağlandı.", badCommand: (line: string) => `"${line}" izin verilebilecek bir komut değil: bir program ve düz kelimeler yaz, örneğin "dotnet test".`, noFolder: (path: string) => `${path} diye bir klasör yok.`,
     none: "Bu bilgisayar bağlı değil.", notHere: "Bu klasör bağlı bir proje değil.", removed: (name: string) => `"${name}" artık özet göndermiyor.`, gone: "Bağlantı kesildi. Kancalar ve anahtarlar silindi; kütüphanendeki notlar duruyor.",
     unreached: "Sunucuya ulaşılamadı; bu bilgisayarı kütüphanede Bağlantılar sayfasından da kaldır.",
     sent: (sent: number, waiting: number) => `${sent} gönderildi, ${waiting} bekliyor.`, homeFolder: "Bunu ev klasöründe değil, bir proje klasöründe çalıştır."
@@ -426,7 +552,7 @@ function projectFolder(): string {
   try { folder = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim() || folder; } catch { /* not a repository */ }
   folder = real(folder);
   // Everything on the computer is inside these; choosing one would choose every project.
-  if (real(homedir()) === folder || real(homedir()).startsWith(folder.endsWith(sep) ? folder : folder + sep)) throw new Error(say().homeFolder);
+  if (tooWide(folder)) throw new Error(say().homeFolder);
   return folder;
 }
 
@@ -437,12 +563,49 @@ async function download(server: string): Promise<void> {
   await store(join(home(), "link.mjs"), await program.text());
 }
 
-async function enroll(settings: Settings, folder: string, name: string): Promise<void> {
+/** A name no other folder of this computer has: the server knows a project by its name. */
+function freeName(settings: Settings, folder: string): string {
+  const taken = new Set(settings.projects.filter(({ path }) => path !== folder).map(({ name }) => name)), base = plainName(basename(folder)) || "project";
+  const names = [base, plainName(`${base} ${basename(dirname(folder))}`), ...Array.from({ length: 98 }, (_, at) => plainName(`${base} ${at + 2}`))];
+  return names.find((name) => name && !taken.has(name)) ?? base;
+}
+
+async function enroll(settings: Settings, folder: string, name: string): Promise<Project> {
   const answer = await request(settings.server, "POST", "/v1/link/projects", { name }, settings.key);
   const project: Project = { id: String(answer.id), name: String(answer.name), key: String(answer.key), path: folder };
   settings.projects = [...settings.projects.filter((other) => other.path !== project.path && other.id !== project.id), project];
   await store(settingsPath(), settings);
-  print(say().project(project.name, folder));
+  return project;
+}
+
+/** Keep a homework folder open: answer the library's questions about it until this is stopped. Every one is shown here. */
+async function homework(settings: Settings, folder: string, commands: string[]): Promise<void> {
+  const send = (path: string, body: unknown) => request(settings.server, "POST", `/v1/link/desk${path}`, body, settings.key);
+  let desk = "", away = false;
+  const close = () => { void (desk ? send("/close", { desk }).catch(() => undefined) : Promise.resolve()).finally(() => process.exit(0)); };
+  process.on("SIGINT", close).on("SIGTERM", close);
+  print(say().homeworkOpen(basename(folder), folder));
+  print(commands.length ? say().homeworkCommands(commands.join(", ")) : say().homeworkNone);
+  print(say().homeworkStop);
+  for (;;) {
+    try {
+      if (!desk) desk = String((await send("", { name: plainName(basename(folder)) || "homework", commands })).desk);
+      if (away) { away = false; print(say().homeworkBack); }
+      const { task } = await send("/next", { desk });
+      if (!task) continue;
+      const { id, kind, command, paths } = object(task), time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      print(`${time}  ${kind === "run" ? `$ ${plainLine(command, 100)}` : kind === "read" ? say().homeworkRead((Array.isArray(paths) ? paths : []).map((path) => plainLine(path, 80)).join(", ")) : say().homeworkList}`);
+      const result = await homeworkAnswer(folder, commands, task);
+      if ("code" in result) print(say().homeworkEnded(result.code, result.seconds));
+      await send("/answer", { desk, task: id, result });
+    } catch (error) {
+      if (error instanceof Refused && error.status === 401) throw new Error(say().none, { cause: error });
+      if (error instanceof Refused && error.status === 404) { desk = ""; continue; }
+      if (error instanceof Refused && error.status === 409) throw error;
+      if (!away) { away = true; print(say().homeworkAway); }
+      await delay(5_000);
+    }
+  }
 }
 
 async function main(argv: string[]): Promise<void> {
@@ -464,34 +627,54 @@ async function main(argv: string[]): Promise<void> {
     if (settings) throw new Error(say().already(settings.server));
     const tools = LINK_TOOLS.filter((tool) => existsSync(configHome(tool)) || onPath(tool));
     if (tools.length === 0) throw new Error(say().noTool);
-    const folder = projectFolder();
+    const only = rest.includes("--only") || flag("--project") !== undefined, folder = only ? projectFolder() : "";
     // The program first: a failure up to here has not used up the code.
     await download(server);
     const answer = await request(server, "POST", "/v1/link/pair", { code, device: plainName(flag("--device") ?? hostname().replace(/\.(local|lan|home)$/i, "")) || "computer" });
     spoken = answer.lang === "tr" ? "tr" : "en";
-    const fresh: Settings = { server, device: String(answer.device), key: String(answer.key), lang: spoken, projects: [] };
+    const fresh: Settings = { server, device: String(answer.device), key: String(answer.key), lang: spoken, projects: [], ...(only ? {} : { all: true, excluded: [] }) };
     await store(settingsPath(), fresh);
     print(say().device(fresh.device));
-    await enroll(fresh, folder, plainName(flag("--project") ?? basename(folder)) || "project");
+    if (only) print(say().project((await enroll(fresh, folder, plainName(flag("--project") ?? basename(folder)) || "project")).name, folder)); else print(say().all);
     for (const tool of tools) await setHook(tool, true);
     print(say().hooks(tools.map((tool) => tool === "claude" ? "Claude Code" : "Codex").join(", ")));
     if (tools.includes("codex")) print(say().trust);
     print(say().signIn);
-    print(say().more);
+    print(only ? say().more : say().except);
     return;
   }
-  if (!["add", "remove", "status", "send", "disconnect"].includes(command ?? "")) throw new Error(say().usage);
+  if (!["add", "all", "exclude", "include", "homework", "remove", "status", "send", "disconnect"].includes(command ?? "")) throw new Error(say().usage);
   if (!settings) throw new Error(say().none);
   if (command === "add") {
     const folder = projectFolder();
     await download(settings.server);
-    await enroll(settings, folder, plainName(flag("--project") ?? basename(folder)) || "project");
+    settings.excluded = (settings.excluded ?? []).filter((path) => path !== folder);
+    const name = flag("--project");
+    print(say().project((await enroll(settings, folder, name === undefined ? freeName(settings, folder) : plainName(name) || "project")).name, folder));
     for (const tool of LINK_TOOLS) if (existsSync(configHome(tool)) || onPath(tool)) await setHook(tool, true);
+  } else if (command === "all") {
+    await download(settings.server);
+    await store(settingsPath(), { ...settings, all: true, excluded: settings.excluded ?? [] });
+    for (const tool of LINK_TOOLS) if (existsSync(configHome(tool)) || onPath(tool)) await setHook(tool, true);
+    print(say().all);
+    print(say().except);
+  } else if (command === "exclude" || command === "include") {
+    const folder = rest[0] ? real(rest[0]) : projectFolder(), others = (settings.excluded ?? []).filter((path) => path !== folder);
+    await store(settingsPath(), { ...settings, excluded: command === "exclude" ? [...others, folder] : others });
+    print(command === "exclude" ? say().excluded(folder) : say().included(folder));
+  } else if (command === "homework") {
+    const named = rest[0] !== undefined && !rest[0].startsWith("--") ? rest[0] : undefined, folder = real(named ?? process.cwd());
+    if (!await stat(folder).then((info) => info.isDirectory(), () => false)) throw new Error(say().noFolder(folder));
+    if (tooWide(folder)) throw new Error(say().homeFolder);
+    const allowed = rest.flatMap((word, at) => word === "--allow" ? [rest[at + 1] ?? ""] : []).map((line) => { const command = homeworkCommand(line); if (!command) throw new Error(say().badCommand(line)); return command; });
+    const commands = [...new Set([...settings.homework?.[folder] ?? await usualCommands(folder), ...allowed])].slice(0, HOMEWORK_LIMITS.commands);
+    await store(settingsPath(), { ...settings, homework: { ...settings.homework, [folder]: commands } });
+    await homework(settings, folder, commands);
   } else if (command === "remove") {
     const project = projectAt(settings.projects, process.cwd());
     if (!project) throw new Error(say().notHere);
     await request(settings.server, "DELETE", "/v1/link/project", undefined, project.key).catch((error) => { if (!(error instanceof Refused && error.status === 401)) print(say().unreached); });
-    await store(settingsPath(), { ...settings, projects: settings.projects.filter(({ id }) => id !== project.id) });
+    await store(settingsPath(), { ...settings, projects: settings.projects.filter(({ id }) => id !== project.id), ...(settings.all ? { excluded: [...new Set([...settings.excluded ?? [], project.path])] } : {}) });
     print(say().removed(project.name));
   } else if (command === "send") {
     const { sent, waiting } = await work({ patient: false });
@@ -504,7 +687,7 @@ async function main(argv: string[]): Promise<void> {
   } else {
     const jobs = await Promise.all((await readdir(jobsPath()).catch(() => [])).filter((name) => name.endsWith(".json")).map((name) => readJson<Job>(join(jobsPath(), name))));
     print(JSON.stringify({
-      server: settings.server, device: settings.device, projects: settings.projects.map(({ name, path }) => ({ name, path })),
+      server: settings.server, device: settings.device, all: settings.all === true, excluded: settings.excluded ?? [], homework: settings.homework ?? {}, projects: settings.projects.map(({ name, path }) => ({ name, path })),
       hooks: Object.fromEntries(await Promise.all(LINK_TOOLS.map(async (tool) => [tool, (await readFile(hooksFile(tool), "utf8").catch(() => "")).includes(JSON.stringify(hookCommand(tool)).slice(1, -1))]))),
       waiting: jobs.filter((job) => job !== null).map(({ session, endedAt, error }) => ({ session, endedAt, ...(error ? { error } : {}) }))
     }, null, 2));

@@ -104,7 +104,7 @@ describe.skipIf(process.platform === "win32")("the program on a computer", () =>
       const program = await (await fetch(`${s.base}/link.mjs`)).text();
       for (const [machine, name] of [[mac, "MacBook"], [office, "Office PC"]] as const) {
         const { code } = await s.web("links/code");
-        const connected = await machine.run(["--input-type=module", "-", "connect", "--server", s.base, "--code", code, "--device", name], { input: program });
+        const connected = await machine.run(["--input-type=module", "-", "connect", "--server", s.base, "--code", code, "--device", name, "--only"], { input: program });
         expect(connected.out).toContain(`Connected as "${name}"`);
         expect(connected.code).toBe(0);
       }
@@ -140,7 +140,7 @@ describe.skipIf(process.platform === "win32")("the program on a computer", () =>
     try {
       const mac = await computer("atlas");
       const { code } = await s.web("links/code");
-      await mac.run(["--input-type=module", "-", "connect", "--server", s.base, "--code", code], { input: await (await fetch(`${s.base}/link.mjs`)).text() });
+      await mac.run(["--input-type=module", "-", "connect", "--server", s.base, "--code", code, "--only"], { input: await (await fetch(`${s.base}/link.mjs`)).text() });
       await writeFile(`${mac.log}.signed-out`, "");
       await mac.end("one", [["Do it", "Did it"]]);
       await expect.poll(async () => JSON.parse((await mac.run([mac.link, "status"])).out).waiting[0]?.error, { timeout: 15_000 }).toContain("Not logged in");
@@ -164,7 +164,7 @@ describe.skipIf(process.platform === "win32")("the program on a computer", () =>
       const theirs = { model: "opus", hooks: { SessionEnd: [{ hooks: [{ type: "command", command: "say bye" }] }] } };
       await writeFile(settings, JSON.stringify(theirs));
       const program = await (await fetch(`${s.base}/link.mjs`)).text();
-      const connect = async (cwd = mac.folder) => mac.run(["--input-type=module", "-", "connect", "--server", s.base, "--code", (await s.web("links/code")).code], { input: program, cwd });
+      const connect = async (cwd = mac.folder) => mac.run(["--input-type=module", "-", "connect", "--server", s.base, "--code", (await s.web("links/code")).code, "--only"], { input: program, cwd });
       expect((await connect(mac.home)).out).toContain("not in your home folder");
       expect((await connect()).code).toBe(0);
       expect((await connect()).out).toContain("This computer is connected to");
@@ -183,6 +183,52 @@ describe.skipIf(process.platform === "win32")("the program on a computer", () =>
       expect((await mac.run([mac.link, "disconnect"])).code).toBe(0);
       expect(JSON.parse(await readFile(settings, "utf8"))).toEqual(theirs);
       expect((await s.call("note_list", { vaultId: "personal", type: "session" }))).toHaveLength(0);
+    } finally { await s.stop(); }
+  });
+
+  it("records every project of a computer that is connected once, except the ones left out", async () => {
+    const s = await server();
+    try {
+      const mac = await computer("atlas"), at = async (...parts: string[]) => { const path = join(mac.home, ...parts); await mkdir(path, { recursive: true }); return path; };
+      const { code } = await s.web("links/code");
+      const connected = await mac.run(["--input-type=module", "-", "connect", "--server", s.base, "--code", code, "--device", "MacBook"], { input: await (await fetch(`${s.base}/link.mjs`)).text(), cwd: mac.home });
+      expect(connected.out).toContain("Every project on this computer");
+      const status = async () => JSON.parse((await mac.run([mac.link, "status"])).out);
+      const names = async () => (await s.web("links"))[0].projects.map(({ name }: { name: string }) => name);
+      const client = await at("client");
+      expect((await mac.run([mac.link, "exclude"], { cwd: client })).out).toContain("Nothing is sent from");
+
+      await mac.end("a", [["Do it", "Built atlas"]]);
+      await mac.end("b", [["Do it", "Client secret"]], await at("client", "app"));
+      await mac.end("c", [["Do it", "At home"]], mac.home);
+      await mac.settled();
+      await mac.end("d", [["Do it", "Built the other atlas"]], await at("old", "atlas"));
+      await mac.end("e", [["just a test", "ok"]], await at("trial"));
+      await mac.settled();
+      // Two folders of one name are two projects; a folder with nothing to tell is not named to the server.
+      expect(await names()).toEqual(["atlas", "atlas old"]);
+      expect(await readFile(mac.log, "utf8")).not.toMatch(/Client secret|At home/);
+
+      // A project the owner removes in the library does not come back with its next session.
+      const [device] = await s.web("links");
+      await s.web("links/remove", { deviceId: device.id, projectId: device.projects[0].id });
+      await mac.end("f", [["Do it", "More atlas"]]);
+      await mac.settled();
+      await mac.end("g", [["Do it", "Even more atlas"]]);
+      await mac.settled();
+      expect(await names()).toEqual(["atlas old"]);
+      expect((await status()).excluded).toEqual([client, mac.folder]);
+      expect((await mac.run([mac.link, "include", mac.folder])).code).toBe(0);
+      await mac.end("h", [["Do it", "Back to atlas"]]);
+      await mac.settled();
+      expect(await names()).toEqual(["atlas old", "atlas"]);
+
+      // When the computer is removed, nothing is sent any more.
+      await s.web("links/remove", { deviceId: device.id });
+      await mac.end("i", [["Do it", "Something new"]], await at("new"));
+      await mac.settled();
+      expect(await status()).toMatchObject({ all: false, projects: [] });
+      expect(await s.web("links")).toEqual([]);
     } finally { await s.stop(); }
   });
 

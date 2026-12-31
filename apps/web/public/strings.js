@@ -28,7 +28,8 @@ export const STRINGS = {
       which: "What is it about?", name: "Name of the room", names: { software: "C# and .NET", study: "Statistics final", economy: "Reading the economy", life: "Speaking in public", blank: "Chess" },
       kinds: { software: ["Software", "Languages, databases, and programs you write yourself"], study: ["School or an exam", "A course or an exam with a date"], economy: ["Economy", "Money, prices, and the news behind them"], life: ["A part of life", "One change, in small steps"], blank: ["Something else", "Any subject; the interview shapes it"] },
       then: "Next comes a short interview about what you already know and where you want to go. Your roadmap comes out of it.", open: "Open the room", back: "Back", all: "All mentorships", shelfBack: "Back to the room",
-      acts: { interview: ["Start the interview", "Let's begin."], lesson: ["Next lesson", "Let's go on with the next lesson."], practice: ["Practise", "Let's practise what is due."], exam: ["Short exam", "Give me a short exam on what we covered."], next: ["What next?", "What should I do next?"] },
+      acts: { interview: ["Start the interview", "Let's begin."], lesson: ["Next lesson", "Let's go on with the next lesson."], practice: ["Practise", "Let's practise what is due."], exam: ["Short exam", "Give me a short exam on what we covered."], homework: ["Look at my homework", "I finished the homework. Can you look at it?"], next: ["What next?", "What should I do next?"] },
+      homework: { title: "Homework folder", open: (name, device) => `"${name}" is open on ${device}`, reads: "Your mentor can read it and never changes a file.", runs: (list) => `It may run: ${list}.`, nothing: "It may not run anything.", stop: "Everything it does is shown in the terminal there. Close it with Ctrl+C.", how: "Write your homework on your own computer. To let your mentor look at it, run this in its folder and leave it open:", connect: "The computer has to be connected once, under" },
       hello: (name) => `Welcome to your new room. I am ${name} here too. Tell me what you know and where you want to go, and I will put the way there on this wall.`, sayDue: (n) => n === 1 ? "One topic is due again today. Shall we start with it?" : `${n} topics are due again today. Shall we start with them?`, sayNext: (step) => `Next up: ${step}`, sayDone: "Every step on the wall is done. Shall we look for the next way?", nobody: "Nobody answers in this vault yet. Once an agent is in the room, we can begin.",
       talk: "Just talk", invite: "Bring an agent into the room", roadmap: "Roadmap", noRoadmap: "The way there will hang here after the interview.", practice: "Practice", later: (n) => n === 1 ? "One topic comes back on a later day." : `${n} topics come back on later days.`, shelf: "Books of this room", note: "The room's note", unfinished: "unfinished",
       settings: "This room", teaching: "How to teach", teachings: { balanced: "Balanced", examples: "Examples first", questions: "By asking", practice: "Hands-on", brief: "Brief" }, outfit: "What your mentor wears", outfits: { own: "Their own", hoodie: "Hoodie", shirt: "Shirt and tie", scholar: "Cardigan", cozy: "Sweater", explorer: "Vest and cap" }, status: "State", statuses: { active: "Open", paused: "Resting", done: "Finished" }
@@ -84,13 +85,13 @@ export const STRINGS = {
       }
     },
     links: {
-      tab: "Connections", title: "Your other work", help: "Connect a project, and when an AI session in it ends, a short note arrives here: what was done, what was decided, and the next step. Your companion brings it up in your meetings.",
+      tab: "Connections", title: "Your other work", help: "Connect a computer once. When an AI session in one of its projects ends, a short note arrives here: what was done, what was decided, and the next step. Your companion brings it up in your meetings.",
       stays: "The note is written on that computer, with your own Claude Code or Codex. Code and keys stay there, and the connection cannot read your library.",
-      connect: "Connect a computer", another: "New code", run: "On that computer, run this in the project's folder:", once: (time) => `It works once, until ${time}.`, copy: "Copy", copied: "Copied",
+      connect: "Connect a computer", another: "New code", run: "On that computer, run this in a terminal, in any folder:", once: (time) => `It works once, until ${time}.`, copy: "Copy", copied: "Copied",
       here: "This address only works on this computer. For another one, open the library at its public address.", plainHttp: "This address is not encrypted. Use it only on a network you trust.",
-      none: "No computer is connected yet.", more: "For another project on a connected computer, run this in its folder:", since: (day) => `Connected ${day}`,
-      last: (n, when) => `${n} ${n === 1 ? "session" : "sessions"}, last one ${when}`, waiting: "No session yet", noProjects: "No project is connected.",
-      removeProject: "Remove project", removeDevice: "Remove computer", remove: "Remove", sure: "Remove it?", sureHelp: "It can no longer send notes. The ones already here stay.", keep: "Keep it"
+      none: "No computer is connected yet.", more: "To leave a project out, run this in its folder on that computer:", since: (day) => `Connected ${day}`,
+      last: (n, when) => `${n} ${n === 1 ? "session" : "sessions"}, last one ${when}`, waiting: "No session yet", noProjects: "Projects appear here after their first session.",
+      removeProject: "Remove project", removeDevice: "Remove computer", remove: "Remove", sure: "Remove it?", sureHelp: "It can no longer send notes. The ones already here stay. A project you remove is left out from then on.", keep: "Keep it"
     },
     talk: {
       open: "Let's talk", chat: "Talk", chatHelp: "Ask about your notes, think out loud, or say what happened. Your companion reads the library and writes down what is worth keeping.",
@@ -103,14 +104,14 @@ export const STRINGS = {
       },
       meet: "Let's meet", begin: "Start", meetingHelp: "I will prepare first, then we begin.",
       write: "Write a message, / for commands, @ for notes", send: "Send", stop: "Stop", fresh: "New conversation", again: "Try again", opening: "Opening",
-      thinking: "Thinking", reading: "Reading your notes", searching: "Looking through the shelves", writing: "Writing it down", browsing: "Searching the web", asking: "Preparing questions",
+      thinking: "Thinking", reading: "Reading your notes", searching: "Looking through the shelves", writing: "Writing it down", browsing: "Searching the web", asking: "Preparing questions", checking: "Reading your homework", testing: "Building and testing your homework",
       greet: { dawn: "Good morning", day: "Good day", dusk: "Good evening", night: "Good night" },
       page: { back: "Back to the library", menu: "Conversations", meetings: "Meetings", none: "Your conversations will be listed here.", today: "Today", yesterday: "Yesterday", week: "Last 7 days", older: "Older", untitled: "Conversation", fold: "Make the list narrow", unfold: "Make the list wide", search: "Search conversations", found: (n) => `${n} found`, nothing: "Nothing found" },
       menu: { add: "Add something", file: ["File", "A picture, PDF, or text"], folder: ["Folder", "Its text files, read together"], note: ["Note", "Point to a book with @"], command: ["Command", "Everything you can do with /"], notes: "Notes", noNotes: "No note has this name.", commands: "Commands", noCommands: "There is no such command.", model: "Model", standard: ["Default", "What the program chooses itself"], change: (agent, model) => `${agent}, ${model}. Change the model` },
       commands: {
         fresh: ["new", "Start a new conversation"], plan: ["plan", "Plan my day", "Help me plan my day."], sum: ["sum", "Sum up where I am", "Sum up where I am with my goals and projects right now, and what is stuck."], next: ["next", "What should I do now?", "What should I do now? Look at my plan, the time, and my energy."],
         note: ["note", "Point to a note"], file: ["file", "Send a file"], folder: ["folder", "Send a folder"], web: ["web", "Turn web search on or off"], find: ["find", "Look for a conversation"],
-        lesson: "lesson", practice: "practice", exam: "exam", "morning-plan": "morning", "daily-circle": "daily", "weekly-review": "weekly", "monthly-review": "monthly", "quarterly-review": "quarterly", onboarding: "meet"
+        lesson: "lesson", practice: "practice", exam: "exam", homework: "homework", "morning-plan": "morning", "daily-circle": "daily", "weekly-review": "weekly", "monthly-review": "monthly", "quarterly-review": "quarterly", onboarding: "meet"
       },
       copy: "Copy the answer", copied: "Copied",
       files: { add: "Add a file", drop: "Drop the files here", remove: (name) => `Remove ${name}`, sending: "Uploading", failed: "Not sent", tooMany: "You can send 5 files at a time.", folder: (name, count, left) => `${name}: ${count} files go along${left ? `, ${left} left out (built, hidden, secret, or too large)` : ""}.`, emptyFolder: "No text files were found in this folder." },
@@ -160,7 +161,8 @@ export const STRINGS = {
       which: "Ne hakkında?", name: "Odanın adı", names: { software: "C# ve .NET", study: "İstatistik finali", economy: "Ekonomiyi okumak", life: "Topluluk önünde konuşmak", blank: "Satranç" },
       kinds: { software: ["Yazılım", "Diller, veritabanları ve kendi yazdığın programlar"], study: ["Ders ya da sınav", "Tarihi olan bir ders ya da sınav"], economy: ["Ekonomi", "Para, fiyatlar ve haberlerin arkasındakiler"], life: ["Hayatın bir parçası", "Küçük adımlarla tek bir değişiklik"], blank: ["Başka bir şey", "Herhangi bir konu; görüşmede şekillenir"] },
       then: "Sırada kısa bir görüşme var: neyi biliyorsun, nereye varmak istiyorsun. Yol haritan oradan çıkacak.", open: "Odayı aç", back: "Geri", all: "Bütün mentorluklar", shelfBack: "Odaya dön",
-      acts: { interview: ["Görüşmeye başla", "Başlayalım."], lesson: ["Sıradaki ders", "Sıradaki dersle devam edelim."], practice: ["Tekrar yap", "Zamanı gelen konuları tekrar edelim."], exam: ["Kısa sınav", "Şimdiye kadar işlediklerimizden beni kısa bir sınav yap."], next: ["Sırada ne var?", "Şimdi ne yapmalıyım?"] },
+      acts: { interview: ["Görüşmeye başla", "Başlayalım."], lesson: ["Sıradaki ders", "Sıradaki dersle devam edelim."], practice: ["Tekrar yap", "Zamanı gelen konuları tekrar edelim."], exam: ["Kısa sınav", "Şimdiye kadar işlediklerimizden beni kısa bir sınav yap."], homework: ["Ödevime bak", "Ödevi bitirdim, bakar mısın?"], next: ["Sırada ne var?", "Şimdi ne yapmalıyım?"] },
+      homework: { title: "Ödev klasörü", open: (name, device) => `"${name}" açık (${device})`, reads: "Mentorun okuyabilir, hiçbir dosyayı değiştirmez.", runs: (list) => `Çalıştırabildikleri: ${list}.`, nothing: "Hiçbir komut çalıştıramaz.", stop: "Yaptığı her şey oradaki terminalde görünür. Kapatmak için Ctrl+C.", how: "Ödevi kendi bilgisayarında yaz. Mentorun bakabilsin diye klasöründe bunu çalıştır ve açık bırak:", connect: "Bilgisayarın bir kez bağlanmış olması gerekir:" },
       hello: (name) => `Yeni odana hoş geldin. Burada da ben ${name}. Neyi bildiğini ve nereye varmak istediğini anlat, yolunu bu duvara asayım.`, sayDue: (n) => n === 1 ? "Bugün bir konunun tekrar zamanı geldi. Onunla başlayalım mı?" : `Bugün ${n} konunun tekrar zamanı geldi. Onlarla başlayalım mı?`, sayNext: (step) => `Sırada: ${step}`, sayDone: "Duvardaki bütün adımlar bitti. Yeni bir yol çizelim mi?", nobody: "Bu vault'ta henüz cevap veren yok. Odaya bir agent gelince başlayabiliriz.",
       talk: "Sadece konuş", invite: "Odaya bir agent getir", roadmap: "Yol haritası", noRoadmap: "Görüşmeden sonra yolun burada asılı duracak.", practice: "Tekrar", later: (n) => `${n} konu ilerideki günlerde yeniden sorulacak.`, shelf: "Bu odanın kitapları", note: "Odanın notu", unfinished: "yarım",
       settings: "Bu oda", teaching: "Nasıl anlatsın", teachings: { balanced: "Dengeli", examples: "Önce örnek", questions: "Sorarak", practice: "Yaptırarak", brief: "Kısaca" }, outfit: "Mentorun ne giysin", outfits: { own: "Kendi kıyafeti", hoodie: "Kapüşonlu", shirt: "Gömlek ve kravat", scholar: "Hırka", cozy: "Kazak", explorer: "Yelek ve şapka" }, status: "Durum", statuses: { active: "Açık", paused: "Dinleniyor", done: "Bitti" }
@@ -216,13 +218,13 @@ export const STRINGS = {
       }
     },
     links: {
-      tab: "Bağlantılar", title: "Diğer işlerin", help: "Bir projeyi bağla; oradaki AI oturumu bitince buraya kısa bir not gelsin: ne yapıldı, ne karar verildi, sıradaki adım ne. Yoldaşın bunları toplantılarda hatırlatır.",
+      tab: "Bağlantılar", title: "Diğer işlerin", help: "Bilgisayarı bir kez bağla; projelerinden birindeki AI oturumu bitince buraya kısa bir not gelsin: ne yapıldı, ne karar verildi, sıradaki adım ne. Yoldaşın bunları toplantılarda hatırlatır.",
       stays: "Not o bilgisayarda, senin kendi Claude Code ya da Codex'inle yazılır. Kod ve anahtarlar orada kalır; bu bağlantı kütüphaneni okuyamaz.",
-      connect: "Bilgisayar bağla", another: "Yeni kod", run: "O bilgisayarda, projenin klasöründe şunu çalıştır:", once: (time) => `Bir kez çalışır, ${time} saatine kadar geçerli.`, copy: "Kopyala", copied: "Kopyalandı",
+      connect: "Bilgisayar bağla", another: "Yeni kod", run: "O bilgisayarda, terminalde herhangi bir klasörde şunu çalıştır:", once: (time) => `Bir kez çalışır, ${time} saatine kadar geçerli.`, copy: "Kopyala", copied: "Kopyalandı",
       here: "Bu adres yalnızca bu bilgisayarda çalışır. Başka bir bilgisayar için kütüphaneyi genel adresinden aç.", plainHttp: "Bu adres şifreli değil. Yalnızca güvendiğin bir ağda kullan.",
-      none: "Henüz bağlı bilgisayar yok.", more: "Bağlı bir bilgisayardaki başka bir proje için, onun klasöründe şunu çalıştır:", since: (day) => `Bağlandı: ${day}`,
-      last: (n, when) => `${n} oturum, sonuncusu ${when}`, waiting: "Henüz oturum yok", noProjects: "Bağlı proje yok.",
-      removeProject: "Projeyi kaldır", removeDevice: "Bilgisayarı kaldır", remove: "Kaldır", sure: "Kaldırılsın mı?", sureHelp: "Artık not gönderemez. Buradaki notlar kalır.", keep: "Kalsın"
+      none: "Henüz bağlı bilgisayar yok.", more: "Bir projeyi dışarıda bırakmak için, o bilgisayarda onun klasöründe şunu çalıştır:", since: (day) => `Bağlandı: ${day}`,
+      last: (n, when) => `${n} oturum, sonuncusu ${when}`, waiting: "Henüz oturum yok", noProjects: "Projeler ilk oturumlarından sonra burada görünür.",
+      removeProject: "Projeyi kaldır", removeDevice: "Bilgisayarı kaldır", remove: "Kaldır", sure: "Kaldırılsın mı?", sureHelp: "Artık not gönderemez. Buradaki notlar kalır. Kaldırdığın proje bundan sonra dışarıda bırakılır.", keep: "Kalsın"
     },
     talk: {
       open: "Konuşalım", chat: "Sohbet", chatHelp: "Notlarını sor, sesli düşün ya da neler olduğunu anlat. Yoldaşın kütüphaneyi okur ve saklamaya değer olanı yazar.",
@@ -235,14 +237,14 @@ export const STRINGS = {
       },
       meet: "Tanışalım", begin: "Başla", meetingHelp: "Önce ben hazırlanacağım, sonra başlayacağız.",
       write: "Bir şey yaz; komut için /, not için @", send: "Gönder", stop: "Durdur", fresh: "Yeni konuşma", again: "Tekrar dene", opening: "Açılıyor",
-      thinking: "Düşünüyor", reading: "Notlarını okuyor", searching: "Raflara bakıyor", writing: "Yazıyor", browsing: "İnternette arıyor", asking: "Soruları hazırlıyor",
+      thinking: "Düşünüyor", reading: "Notlarını okuyor", searching: "Raflara bakıyor", writing: "Yazıyor", browsing: "İnternette arıyor", asking: "Soruları hazırlıyor", checking: "Ödevini okuyor", testing: "Ödevini derleyip deniyor",
       greet: { dawn: "Günaydın", day: "İyi günler", dusk: "İyi akşamlar", night: "İyi geceler" },
       page: { back: "Kütüphaneye dön", menu: "Konuşmalar", meetings: "Toplantılar", none: "Konuşmaların burada listelenecek.", today: "Bugün", yesterday: "Dün", week: "Son 7 gün", older: "Daha eski", untitled: "Konuşma", fold: "Listeyi daralt", unfold: "Listeyi genişlet", search: "Konuşmalarda ara", found: (n) => `${n} sonuç`, nothing: "Bir şey bulunamadı" },
       menu: { add: "Bir şey ekle", file: ["Dosya", "Görsel, PDF ya da metin"], folder: ["Klasör", "İçindeki metin dosyaları birlikte okunur"], note: ["Not", "@ ile bir kitaba değin"], command: ["Komut", "/ ile yapabileceğin her şey"], notes: "Notlar", noNotes: "Bu adda bir not yok.", commands: "Komutlar", noCommands: "Böyle bir komut yok.", model: "Model", standard: ["Varsayılan", "Programın kendi seçtiği"], change: (agent, model) => `${agent}, ${model}. Modeli değiştir` },
       commands: {
         fresh: ["yeni", "Yeni bir konuşma başlat"], plan: ["plan", "Günümü planla", "Günümü planlamama yardım et."], sum: ["özet", "Nerede olduğumu özetle", "Hedeflerimde ve projelerimde şu an nerede olduğumu ve neyin takıldığını özetle."], next: ["sıradaki", "Şimdi ne yapmalıyım?", "Şimdi ne yapmalıyım? Planıma, saate ve enerjime bak."],
         note: ["not", "Bir nota değin"], file: ["dosya", "Dosya gönder"], folder: ["klasör", "Klasör gönder"], web: ["internet", "İnternet aramasını aç ya da kapat"], find: ["bul", "Eski bir konuşmayı ara"],
-        lesson: "ders", practice: "tekrar", exam: "sınav", "morning-plan": "sabah", "daily-circle": "günlük", "weekly-review": "haftalık", "monthly-review": "aylık", "quarterly-review": "üçaylık", onboarding: "tanışma"
+        lesson: "ders", practice: "tekrar", exam: "sınav", homework: "ödev", "morning-plan": "sabah", "daily-circle": "günlük", "weekly-review": "haftalık", "monthly-review": "aylık", "quarterly-review": "üçaylık", onboarding: "tanışma"
       },
       copy: "Cevabı kopyala", copied: "Kopyalandı",
       files: { add: "Dosya ekle", drop: "Dosyaları buraya bırak", remove: (name) => `${name} dosyasını kaldır`, sending: "Yükleniyor", failed: "Gönderilemedi", tooMany: "Bir seferde 5 dosya gönderebilirsin.", folder: (name, count, left) => `${name}: ${count} dosya gidiyor${left ? `, ${left} dosya dışarıda kaldı (derlenmiş, gizli, parola içeren ya da çok büyük)` : ""}.`, emptyFolder: "Bu klasörde metin dosyası bulunamadı." },

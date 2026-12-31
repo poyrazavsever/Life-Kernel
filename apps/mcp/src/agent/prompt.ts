@@ -54,13 +54,14 @@ export function opening(kind: Talk): string {
 }
 
 /** What a button in a mentorship room asks for. */
-export const ACTS = ["interview", "lesson", "practice", "exam", "next"] as const;
+export const ACTS = ["interview", "lesson", "practice", "exam", "homework", "next"] as const;
 export type Act = (typeof ACTS)[number];
 export const ACT_LINES: Record<Act, string> = {
   interview: "[Room: this mentorship room was just opened. Call skill_get with mentorship and hold the interview, starting with your first round of questions.]",
   lesson: "[Room: the user wants a lesson. Follow \"A lesson\" in the mentorship skill: take up the unfinished lesson, or else the next step on the roadmap, and begin with the first part: explain the idea itself in your answer, not only what the lesson will be about.]",
   practice: "[Room: the user wants to practise. Give cards with quiz_give on the topics under \"Practice\" whose day has come, or else on the weakest ones. Ask each in a new way.]",
   exam: "[Room: the user wants a short exam. Give one with quiz_give, kind exam, on what the lessons so far covered, with weight on the hard spots.]",
+  homework: "[Room: the user finished the task you set and wants you to look at it. With the homework tools: list the files, read what belongs to the task, and run the build and the tests that are allowed. Then answer as a review, grounded in what you saw and in the result. If there are no homework tools, the folder is not open: say that the homework box on the room's page shows how to open it, or that they can attach the files.]",
   next: "[Room: the user asks what to do next. Look at the roadmap, the topics to practise, and their plan; recommend one thing in a few sentences with the reason, and leave the choice to them.]"
 };
 

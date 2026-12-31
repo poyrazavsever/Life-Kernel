@@ -67,7 +67,9 @@ export function commandFor(config: AgentConfig, input: Pick<RunInput, "system" |
     web_search: input.web ? "cached" : "disabled", approval_policy: "never", project_doc_max_bytes: 0, "agents.max_depth": 0,
     // Without these Codex tells the model which skills the owner has installed and where, and the folder it runs in.
     "skills.include_instructions": false, include_environment_context: false, developer_instructions: input.system,
-    [`mcp_servers.${SERVER}.url`]: input.mcpUrl, [`mcp_servers.${SERVER}.bearer_token_env_var`]: TOKEN_VARIABLE, [`mcp_servers.${SERVER}.default_tools_approval_mode`]: "approve"
+    [`mcp_servers.${SERVER}.url`]: input.mcpUrl, [`mcp_servers.${SERVER}.bearer_token_env_var`]: TOKEN_VARIABLE, [`mcp_servers.${SERVER}.default_tools_approval_mode`]: "approve",
+    // Building and testing homework takes longer than Codex waits by default.
+    [`mcp_servers.${SERVER}.tool_timeout_sec`]: 180
   };
   const pictures = (input.files ?? []).flatMap(({ path }) => ["--image", path]);
   return { command, args: [

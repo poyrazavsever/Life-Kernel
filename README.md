@@ -58,7 +58,7 @@ flowchart LR
 - **Source-backed:** search results include file, line, and SHA-256 provenance.
 - **Controlled writes:** routes, previews, request IDs, expected hashes, and audit events guard mutations.
 - **Portable behavior:** skills define onboarding, the morning plan, the daily circle, weekly, monthly, and quarterly reviews, and project memory.
-- **Knows your other work:** connect a project with one command, and each Claude Code or Codex session in it leaves a short note that your meetings bring up with its source.
+- **Knows your other work:** connect a computer with one command, and each Claude Code or Codex session in its projects leaves a short note that your meetings bring up with its source.
 - **One hub, many agents:** personal, startup, and work vaults side by side; each client sees only the vaults it was granted, writes are named per agent, and a git-backed vault can undo a write.
 - **Rituals that keep their rhythm:** the server knows when each ritual is due and what it should cover, so every connected agent can offer it at the right time. Optional reminders reach your phone (ntfy or Telegram, with snooze and skip buttons), desktop, email, webhook, or calendar, and you can capture a thought into the inbox from Telegram, a phone shortcut, or the CLI.
 

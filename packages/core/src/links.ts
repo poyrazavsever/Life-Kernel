@@ -22,10 +22,10 @@ interface Filed { path: string; revision: number }
 export interface LinkView { id: string; name: string; vaultId: string; createdAt: string; projects: Array<{ id: string; name: string; createdAt: string; lastAt: string | null; sessions: number }> }
 export interface ReportResult { path: string; status: "created" | "updated" | "duplicate" }
 
-export class LinkError extends Error { constructor(readonly status: 400 | 401 | 409 | 429, message: string) { super(message); } }
+export class LinkError extends Error { constructor(readonly status: 400 | 401 | 404 | 409 | 429, message: string) { super(message); } }
 
 const CODE_MS = 10 * 60 * 1000;
-const MAX_CODES = 20, MAX_DEVICES = 50, MAX_PROJECTS = 100, MAX_PER_DAY = 200;
+const MAX_CODES = 20, MAX_DEVICES = 50, MAX_PROJECTS = 500, MAX_PER_DAY = 200;
 /** Without letters and digits that are easily mixed up. */
 const LETTERS = "ABCDEFGHJKMNPQRSTVWXYZ23456789";
 const TOOL_NAMES: Record<LinkTool, string> = { claude: "Claude Code", codex: "Codex" };
@@ -65,7 +65,7 @@ export class SessionLinks {
       return result;
     });
   }
-  private async audit(event: string, detail: Record<string, string>): Promise<void> {
+  async audit(event: string, detail: Record<string, string>): Promise<void> {
     await mkdir(this.kernel.config.stateDir, { recursive: true });
     await appendFile(join(this.kernel.config.stateDir, "audit.jsonl"), `${JSON.stringify({ event, ...detail, at: this.now().toISOString() })}\n`, "utf8");
   }
@@ -119,6 +119,13 @@ export class SessionLinks {
     });
     await this.audit("project_linked", { vaultId: device.vaultId, device: device.name, project: name });
     return { id, name, key };
+  }
+
+  /** Whose device key this is. */
+  async device(key: string): Promise<{ id: string; name: string; vaultId: string }> {
+    const wanted = hash(key), device = (await this.load()).devices.find((candidate) => same(candidate.hash, wanted));
+    if (!device) throw new LinkError(401, "This computer is not connected any more.");
+    return { id: device.id, name: device.name, vaultId: device.vaultId };
   }
 
   async list(vaultId?: string): Promise<LinkView[]> {

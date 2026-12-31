@@ -58,7 +58,7 @@ Tek bir yoldaşın ve birden fazla odan var. Hayat odası merkezdedir; C#, SQL, 
 - Ders akışı, soru kartları, kısa sınav ve aralıklı tekrar.
 - **Bitti sayılır:** bir C# odası açılıp ilk ders ve sınav yalnızca web'den tamamlanıyor.
 
-### Faz 6: Bilgisayar bağlantısı
+### Faz 6: Bilgisayar bağlantısı (bitti)
 - Bilgisayar düzeyinde bağlantı ve dışlama listesi.
 - Ders klasörünü okuma ve izinli komutları çalıştırma; komut listesi kullanıcının bilgisayarında durur, sunucu değiştiremez.
 - Tehdit modeli bu fazla birlikte güncellenir.

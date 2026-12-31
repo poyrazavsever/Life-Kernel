@@ -104,7 +104,7 @@ const answers = {
   "changes": (demo, { path }) => ({ history: true, changes: at(demo).changes.filter((change) => !path || change.path === path) }),
   "change": (demo, { requestId }) => at(demo).changes.find((change) => change.requestId === requestId),
   "map": (demo) => ({ links: at(demo).links }),
-  "links": () => [], "backup": () => ({ vaultId: "personal", connected: false }),
+  "desks": () => [], "links": () => [], "backup": () => ({ vaultId: "personal", connected: false }),
   "talk": (demo, { kind, room: inside }) => {
     if (!inside) return talkOf(kind);
     const { questions, finished, title, id } = quizOf(demo);

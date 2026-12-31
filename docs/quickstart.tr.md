@@ -189,7 +189,7 @@ Yazı alanının yanındaki mikrofona bas ve konuş. Söylediklerin, arada durak
 
 ## Diğer işlerini getir
 
-Kütüphanede **Bağlantılar** altında **Bilgisayar bağla**'ya bas ve gösterdiği komutu bir projenin klasöründe çalıştır. Bundan sonra oradaki her Claude Code ya da Codex oturumu kütüphaneye kısa bir not bırakır. Ayrıntılar: [diğer oturumlardan hafıza](connections.tr.md).
+Kütüphanede **Bağlantılar** altında **Bilgisayar bağla**'ya bas ve gösterdiği komutu o bilgisayarda çalıştır. Bundan sonra oradaki her Claude Code ya da Codex oturumu kütüphaneye kısa bir not bırakır. Ayrıntılar: [diğer oturumlardan hafıza](connections.tr.md).
 
 ## İlk konuşman
 

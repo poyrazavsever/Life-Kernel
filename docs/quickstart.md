@@ -183,7 +183,7 @@ Press the microphone beside the text field and talk. Your words appear in the fi
 
 ## Bring in your other work
 
-Under **Connections** in the library, press **Connect a computer** and run the command it shows in a project's folder. From then on, each Claude Code or Codex session there leaves a short note in the library. Details: [memory from your other sessions](connections.md).
+Under **Connections** in the library, press **Connect a computer** and run the command it shows there. From then on, each Claude Code or Codex session there leaves a short note in the library. Details: [memory from your other sessions](connections.md).
 
 ## Your first conversation
 

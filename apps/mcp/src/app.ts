@@ -60,7 +60,7 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
   // The web studio, behind the owner's own sign-in: the owner secret, or on a local install the API token.
   mountWeb(app, kernel, { secret: oauth?.ownerSecret ?? token!, attempts, ...(options.agent ? { agent: options.agent } : {}), ...(options.chooseAgent ? { chooseAgent: options.chooseAgent } : {}), ...(oauth ? { publicUrl: oauth.publicUrl } : {}) });
 
-  mountLinks(app, kernel, attempts);
+  mountLinks(app, kernel, attempts, options.agent?.desks);
 
   // Calendar apps cannot send headers, so the feed takes its own token in the URL. It grants nothing
   // but ritual names and times, and it is separate from every token that can read or write notes.

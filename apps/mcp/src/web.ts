@@ -173,6 +173,8 @@ function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined) {
     note(body: unknown) { const { vault, path } = parse(NoteSchema, body); return found(library.open(pick(vault), path)); },
     search(body: unknown) { const { vault, query } = parse(SearchSchema, body); return library.search(pick(vault), query); },
     async mentorships(body: unknown) { return mentorships.list(pick(parse(VaultSchema, body).vault)); },
+    /** Homework folders that are open on connected computers. */
+    desks(body: unknown) { const agent = current(); return agent ? agent.desks.list(agent.vaultId) : (pick(parse(VaultSchema, body).vault), []); },
     async openRoom(body: unknown) { const { vault, ...input } = parse(NewRoomSchema, body); return { path: await mentorships.create(pick(vault), input) }; },
     async setRoom(body: unknown) {
       const { vault: id, path, requestId: request, ...wanted } = parse(SetRoomSchema, body), vault = pick(id);
@@ -309,6 +311,7 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   api.post("/search", signedIn, handle((req) => room.search(req.body)));
   api.post("/map", signedIn, handle((req) => room.web(req.body)));
   api.post("/mentorships", signedIn, handle((req) => room.mentorships(req.body)));
+  api.post("/desks", signedIn, handle(async (req) => room.desks(req.body)));
   api.post("/mentorship/new", signedIn, handle((req) => room.openRoom(req.body)));
   api.post("/mentorship/set", signedIn, handle((req) => room.setRoom(req.body)));
   api.post("/changes", signedIn, handle((req) => room.changes(req.body)));
