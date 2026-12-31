@@ -54,6 +54,9 @@ const text = (value: unknown) => typeof value === "string" || typeof value === "
 const lock = (access: AiAccess | null): { locked?: "restricted" | "none" } => access === "restricted" || access === "none" ? { locked: access } : {};
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT";
 
+/** What a note links to with [[...]], in lower case and without ".md", each once. */
+const mentions = (content: string) => [...new Set([...content.matchAll(/\[\[([^\]|#\n]+)/g)].map((match) => match[1]!.trim().replace(/\.md$/i, "").toLowerCase()))];
+
 async function inBatches<T, R>(items: T[], work: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = [];
   for (let at = 0; at < items.length; at += BATCH) results.push(...await Promise.all(items.slice(at, at + BATCH).map(work)));
@@ -66,7 +69,7 @@ async function inBatches<T, R>(items: T[], work: (item: T) => Promise<R>): Promi
  * owner's signed-in web session uses it. It reads and never writes.
  */
 export class OwnerLibrary {
-  private readonly cache = new Map<string, { stamp: string; book: Book }>();
+  private readonly cache = new Map<string, { stamp: string; book: Book; mentions: string[] }>();
 
   constructor(private readonly kernel: LifeMentor) {}
 
@@ -85,7 +88,7 @@ export class OwnerLibrary {
         const info = await stat(file);
         const stamp = `${info.ino}:${info.mtimeMs}:${info.size}`;
         const known = this.cache.get(file);
-        if (known?.stamp === stamp) return { file, stamp, book: known.book };
+        if (known?.stamp === stamp) return { file, stamp, book: known.book, mentions: known.mentions };
         const content = await readFile(file, "utf8");
         const data = readFrontmatter(content) ?? {}, lines = content.split(/\r?\n/);
         const book: Book = {
@@ -93,7 +96,7 @@ export class OwnerLibrary {
           updated: /^\d{4}-\d{2}-\d{2}/.exec(text(data.updated) || text(data.created))?.[0] ?? isoInZone(info.mtime, this.kernel.config.timezone).slice(0, 10),
           touched: Math.round(info.mtimeMs), length: lines.slice(frontmatterEnd(lines)).join("\n").trim().length, ...lock(aiAccessFor(content))
         };
-        return { file, stamp, book };
+        return { file, stamp, book, mentions: mentions(content) };
       } catch (error) {
         // Renamed or deleted while the folder was being read.
         if (missing(error)) return null;
@@ -103,9 +106,25 @@ export class OwnerLibrary {
     const present = read.filter((entry) => entry !== null);
     const kept = new Set(present.map(({ file }) => file));
     for (const file of this.cache.keys()) if (isInside(vault.path, file) && !kept.has(file)) this.cache.delete(file);
-    for (const { file, stamp, book } of present) this.cache.set(file, { stamp, book });
+    for (const { file, stamp, book, mentions: named } of present) this.cache.set(file, { stamp, book, mentions: named });
     const books = present.map(({ book }) => book).sort((a, b) => a.path.localeCompare(b.path));
     return { version: hash(present.map(({ file, stamp }) => `${file}:${stamp}`).sort().join("\n")).slice(0, 16), books, areas: areaNames(books) };
+  }
+
+  /** Every link between two notes, as [from, to]. A link means a path, or else a file name, as it does in the reader. */
+  async web(vaultId: string): Promise<{ version: string; links: Array<[from: string, to: string]> }> {
+    const vault = this.vault(vaultId), { version, books } = await this.books(vaultId);
+    const byPath = new Map<string, string>(), byName = new Map<string, string>();
+    for (const { path } of books) {
+      const plain = path.replace(/\.md$/i, "").toLowerCase(), name = plain.split("/").pop()!;
+      byPath.set(plain, path);
+      if (!byName.has(name)) byName.set(name, path);
+    }
+    const links = books.flatMap(({ path }) => {
+      const named = (this.cache.get(join(vault.path, path))?.mentions ?? []).map((link) => byPath.get(link) ?? byName.get(link));
+      return [...new Set(named)].flatMap((to): Array<[string, string]> => to && to !== path ? [[path, to]] : []);
+    });
+    return { version, links };
   }
 
   /** One note in full, with its frontmatter, the notes that link to it, and its last recorded write. */
@@ -135,11 +154,7 @@ export class OwnerLibrary {
     const found = await inBatches(await vaultNotes(vault), async ({ file, path: from }) => {
       if (from === path || from === "AGENTS.md") return null;
       const content = await readFile(file, "utf8").catch(() => "");
-      const linked = [...content.matchAll(/\[\[([^\]|#\n]+)/g)].some((match) => {
-        const link = match[1]!.trim().replace(/\.md$/i, "").toLowerCase();
-        return link === target || link === name;
-      });
-      return linked ? from : null;
+      return mentions(content).some((link) => link === target || link === name) ? from : null;
     });
     return found.filter((from) => from !== null).sort();
   }

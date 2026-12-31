@@ -54,7 +54,7 @@ async function record(lang) {
     }
     const { changes } = await library.changes(vaultId), full = [];
     for (const change of changes) full.push({ ...await library.change(vaultId, change.requestId), at: times.get(change.requestId) ?? change.at, undoable: false });
-    return { books, areas, notes, changes: full };
+    return { books, areas, notes, changes: full, links: (await library.web(vaultId)).links };
   };
 
   for (const change of content.earlier) await write(change);

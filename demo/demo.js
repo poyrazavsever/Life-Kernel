@@ -87,6 +87,7 @@ const answers = {
   "note": (demo, { path }) => noteAt(demo, path) ?? { status: 404, error: "not_found" },
   "changes": (demo, { path }) => ({ history: true, changes: at(demo).changes.filter((change) => !path || change.path === path) }),
   "change": (demo, { requestId }) => at(demo).changes.find((change) => change.requestId === requestId),
+  "map": (demo) => ({ links: at(demo).links }),
   "links": () => [], "backup": () => ({ vaultId: "personal", connected: false }),
   "talk": (_demo, { kind }) => talkOf(kind),
   "agent/model": (_demo, { model }) => { saved.model = model; keep(); return { model }; },

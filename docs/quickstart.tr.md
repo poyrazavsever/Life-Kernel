@@ -142,6 +142,8 @@ Aynı adresteki `/room`, yoldaşının kütüphanesidir. Soldan sağa gezdiğin 
 
 **Değişiklikler**, agent'ların yazdıklarını satır satır gösterir ve bir kitaptaki son değişikliği geri alabilir. Dil, sayfa sesi ve çıkış **Ayarlar** içindedir. Notlar burada yalnızca okunur; Obsidian'da ya da başka bir düzenleyicide değiştirirsin. Kilitli kitaplar, agent'ların hiç açamadığı ya da yalnızca senin izninle açabildiği notlardır.
 
+**Harita**, kitaplarını ve aralarındaki bağlantıları gösterir. Bir kitaba tıklayınca nelere bağlı olduğunu görür, zinciri takip edersin; haritanın yanındaki liste aynısını klavyeyle yapar. Açık bir kitaptaki **Haritada göster** o kitaptan başlar.
+
 ## Yoldaşın kütüphanede cevap versin
 
 Yoldaşın seninle kütüphanede konuşabilir: tanışma, günlük ve haftalık toplantılar ve aradaki her şey. Kendi aboneliğinle Claude Code veya Codex’i, Google API anahtarıyla [Gemini veya Antigravity SDK’yı](quickstart.tr.md#google) seçebilirsin.

@@ -142,6 +142,8 @@ You can skip this and come back later. Your companion works without it.
 
 **Changes** lists what agents wrote, line by line, and can undo the latest change to a book. **Settings** holds the language, the page sound, and signing out. Notes are only read here; you edit them in Obsidian or any editor. Books with a lock are notes that agents cannot open, or only with your permission.
 
+**Map** shows your books and the links between them. Click a book to see what it is linked to and follow the chain; the list beside the map does the same from the keyboard. In an open book, **Show on the map** starts from that book.
+
 ## Let your companion answer in the library
 
 Your companion can talk with you in the library itself: the first interview, the daily and weekly meetings, and anything in between. Choose Claude Code or Codex with your subscription, or [Gemini or Antigravity SDK](clients.md#google-agents) with a Google API key.

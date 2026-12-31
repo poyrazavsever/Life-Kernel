@@ -164,6 +164,7 @@ function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined) {
     },
     note(body: unknown) { const { vault, path } = parse(NoteSchema, body); return found(library.open(pick(vault), path)); },
     search(body: unknown) { const { vault, query } = parse(SearchSchema, body); return library.search(pick(vault), query); },
+    web(body: unknown) { return library.web(pick(parse(VaultSchema, body).vault)); },
     changes(body: unknown) { const { vault, path, before } = parse(ChangesSchema, body); return library.changes(pick(vault), { ...(path ? { path } : {}), ...(before === undefined ? {} : { before }) }); },
     change(body: unknown) { const { vault, requestId: id, undo } = parse(ChangeSchema, body); return found(library.change(pick(vault), id, undo)); },
     links(body: unknown) { return links.list(pick(parse(VaultSchema, body).vault)); },
@@ -291,6 +292,7 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   api.post("/library", signedIn, handle((req) => room.room(req.body)));
   api.post("/note", signedIn, handle((req) => room.note(req.body)));
   api.post("/search", signedIn, handle((req) => room.search(req.body)));
+  api.post("/map", signedIn, handle((req) => room.web(req.body)));
   api.post("/changes", signedIn, handle((req) => room.changes(req.body)));
   api.post("/change", signedIn, handle((req) => room.change(req.body)));
   api.post("/undo", signedIn, handle((req) => room.undo(req.body)));

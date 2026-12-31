@@ -23,6 +23,10 @@ export const STRINGS = {
     },
     saving: "Saving", saved: "Saved", retry: "Try again",
     colors: { red: "Coral", orange: "Orange", yellow: "Yellow", green: "Green", blue: "Blue", purple: "Purple", pink: "Pink", brown: "Brown", cream: "Cream", grey: "Grey", ink: "Ink", chestnut: "Chestnut", blonde: "Blonde", ginger: "Ginger", silver: "Silver", light: "Light", fair: "Fair", tan: "Tan", deep: "Deep" },
+    map: {
+      tab: "Map", show: "Show on the map", filter: "Find a book", count: (books, links) => `${books} books, ${links} links between them`, found: (n) => `${n} ${n === 1 ? "book" : "books"}`, links: (n) => `${n} ${n === 1 ? "link" : "links"}`,
+      open: "Open the book", all: "All books", near: "Linked books", alone: "This book is not linked to another one yet.", trail: "The way here", more: "Show more", closer: "Closer", farther: "Farther", whole: "Show everything", empty: "No links yet. They appear as your companion writes and connects your notes."
+    },
     room: {
       map: "Bookcases", entrance: "Entrance", goLeft: "Walk left", goRight: "Walk right", find: "Search", hello: "Good to see you. Shall we look around?",
       pageBack: "Previous page", pageOn: "Next page", pages: (which, all) => `Page ${which} of ${all}`, about: "About this book", settings: "Settings", languageName: "Language", sound: "Sounds", soundHelp: "Pages rustle when you turn them.", soundOn: "On", soundOff: "Off", session: "This browser",
@@ -133,6 +137,10 @@ export const STRINGS = {
     },
     saving: "Kaydediliyor", saved: "Kaydedildi", retry: "Yeniden dene",
     colors: { red: "Mercan", orange: "Turuncu", yellow: "Sarı", green: "Yeşil", blue: "Mavi", purple: "Mor", pink: "Pembe", brown: "Kahverengi", cream: "Krem", grey: "Gri", ink: "Lacivert", chestnut: "Kestane", blonde: "Sarışın", ginger: "Kızıl", silver: "Gümüş", light: "Açık", fair: "Çok açık", tan: "Buğday", deep: "Koyu" },
+    map: {
+      tab: "Harita", show: "Haritada göster", filter: "Kitap bul", count: (books, links) => `${books} kitap, aralarında ${links} bağlantı`, found: (n) => `${n} kitap`, links: (n) => `${n} bağlantı`,
+      open: "Kitabı aç", all: "Bütün kitaplar", near: "Bağlı kitaplar", alone: "Bu kitap henüz başka bir kitaba bağlı değil.", trail: "Geldiğin yol", more: "Daha fazla göster", closer: "Yaklaş", farther: "Uzaklaş", whole: "Hepsini göster", empty: "Henüz bağlantı yok. Yoldaşın notlarını yazıp birbirine bağladıkça burada belirir."
+    },
     room: {
       map: "Kitaplıklar", entrance: "Giriş", goLeft: "Sola yürü", goRight: "Sağa yürü", find: "Ara", hello: "Hoş geldin. Etrafa bakalım mı?",
       pageBack: "Önceki sayfa", pageOn: "Sonraki sayfa", pages: (which, all) => `Sayfa ${which} / ${all}`, about: "Bu kitap hakkında", settings: "Ayarlar", languageName: "Dil", sound: "Sesler", soundHelp: "Sayfa çevirince kâğıt hışırdar.", soundOn: "Açık", soundOff: "Kapalı", session: "Bu tarayıcı",

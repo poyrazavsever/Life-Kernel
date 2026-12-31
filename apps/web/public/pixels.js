@@ -30,6 +30,11 @@ export const ICONS = {
   changes: sketch(16, 16, ({ box }) => { box("#F4E3C5", 3, 2, 10, 12); box("#D6BD94", 3, 12, 10, 2); box("#2E9E83", 5, 4, 6, 1); box("#2E9E83", 5, 6, 4, 1); box("#E8475B", 5, 8, 6, 1); box("#E8475B", 5, 10, 3, 1); }),
   /** Two joined rings: other computers. */
   links: sketch(16, 16, ({ box }) => { box("#3D6FD8", 1, 5, 8, 6); box("#FFC73B", 7, 5, 8, 6); box(INK, 3, 7, 4, 2); box(INK, 9, 7, 4, 2); box("#3D6FD8", 7, 9, 2, 2); }),
+  /** Three joined points: the note map. */
+  map: sketch(16, 16, ({ box, line }) => { line("#8C95AB", 4, 5, 11, 4, 1); line("#8C95AB", 4, 5, 8, 12, 1); line("#8C95AB", 11, 4, 8, 12, 1); box("#E8475B", 2, 3, 5, 5); box("#FFC73B", 10, 1, 5, 5); box("#2E9E83", 6, 10, 5, 5); }),
+  minus: sketch(14, 14, ({ box }) => { box(INK, 2, 6, 10, 2); }, null),
+  /** Four corners: everything at once. */
+  whole: sketch(14, 14, ({ box }) => { for (const [x, y] of [[1, 1], [9, 1], [1, 11], [9, 11]]) box(INK, x, y, 4, 2); for (const [x, y] of [[1, 1], [11, 1], [1, 9], [11, 9]]) box(INK, x, y, 2, 4); }, null),
   settings: sketch(16, 16, ({ box, disc }) => { box("#8C95AB", 6, 1, 4, 14); box("#8C95AB", 1, 6, 14, 4); box("#8C95AB", 3, 3, 10, 10); disc("#C9D1E0", 7.5, 7.5, 4.2); disc(INK, 7.5, 7.5, 1.9); }),
   talk: sketch(16, 16, ({ box }) => { box(WHITE, 1, 2, 14, 9); box(WHITE, 4, 11, 3, 2); box(INK, 4, 6, 2, 2); box(INK, 7, 6, 2, 2); box(INK, 10, 6, 2, 2); }),
   mic: sketch(16, 16, ({ box }) => { box("#E8475B", 6, 1, 4, 8); box("#FF9AA0", 6, 2, 1, 4); box("#8C95AB", 3, 6, 1, 4); box("#8C95AB", 12, 6, 1, 4); box("#8C95AB", 4, 10, 8, 1); box("#8C95AB", 7, 11, 2, 2); box("#8C95AB", 5, 13, 6, 1); }),

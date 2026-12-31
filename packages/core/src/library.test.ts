@@ -47,6 +47,13 @@ describe("the owner's library", () => {
     expect(second.books.map(({ title }) => title)).toEqual(["Body and mind", "Diary needle", "New", "Run"]);
   });
 
+  it("knows which notes are linked, by path or by name, and notices a new link", async () => {
+    const { vault, library } = await setup(false);
+    expect((await library.web("me")).links).toEqual([["goals/diary.md", "goals/run.md"]]);
+    await writeFile(join(vault, "goals/money.md"), note("Money", "ai_access: restricted\n", "[[goals/Run.md|run]], [[run#Why]], [[money]], [[nowhere]]"), "utf8");
+    expect((await library.web("me")).links).toEqual([["goals/diary.md", "goals/run.md"], ["goals/money.md", "goals/run.md"]]);
+  });
+
   it("opens a note with its text, writer, and the notes that mention it, and nothing outside the shelves", async () => {
     const { kernel, library, why } = await setup();
     await why("library-0001", "Sleep better.");

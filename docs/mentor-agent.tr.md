@@ -30,25 +30,25 @@ Tek bir yoldaşın ve birden fazla odan var. Hayat odası merkezdedir; C#, SQL, 
 
 ## Fazlar
 
-### Faz 1: Düzeltmeler
+### Faz 1: Düzeltmeler (bitti)
 - Onay adımı kalkar; yeni kitaplar dahil her değişiklik geri alınabilir.
 - Karakter ekranı her seçimi kendisi kaydeder.
 - Baloncuk karakterle birlikte ekrandan çıkar; toplantı tabelası büyür; gömlek ve kravat yeniden çizilir.
 - **Bitti sayılır:** hiçbir yerde kaydet veya onayla düğmesi yok, geri alma çalışıyor.
 
-### Faz 2: Sohbet ekranı
+### Faz 2: Sohbet ekranı (bitti)
 - Daralan, ikonlu ve sohbetlerin içinde arama yapan kenar çubuğu.
 - Yeni yazma kutusu: agent'ın sembolü, model seçimi; **+** altında dosya, klasör ve nota değinme; `/` komutları.
 - Geçiş animasyonları; hareketi azalt ayarına uyar.
 - **Bitti sayılır:** bilgisayarda ve telefon genişliğinde baştan sona klavyeyle kullanılabiliyor.
 
-### Faz 3: Daha derin hayat mentoru
+### Faz 3: Daha derin hayat mentoru (bitti)
 - Konuşma talimatları her konuda ayrıntıya iner: iş günü, saatler, engeller, nedenler.
 - Plan saat, süre ve ilk adım içerir; konuşulan her kalıcı bilgi not olur.
 - Kişilik ayarları ve amaçlar genişler.
 - **Bitti sayılır:** aynı uydurma kişiyle yapılan tanışma eskisinden belirgin biçimde daha çok not ve ayrıntı bırakıyor.
 
-### Faz 4: Not haritası
+### Faz 4: Not haritası (bitti)
 - Birbirine bağlı kitapların gezilebilir haritası; bir kitaptan başlayan zincir.
 - **Bitti sayılır:** 1.000 notta akıcı, klavye ve ekran okuyucu için liste karşılığı var.
 

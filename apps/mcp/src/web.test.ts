@@ -164,7 +164,7 @@ describe("library room", () => {
     const s = await studio();
     try {
       await writeFile(join(s.root, "personal/state/Letter.md"), secretNote, "utf8");
-      const asks: Array<[string, unknown]> = [["library", {}], ["note", { path: "state/Letter.md" }], ["search", { query: "needle" }], ["changes", {}], ["change", { requestId: "12345678" }], ["undo", { requestId: "12345678" }]];
+      const asks: Array<[string, unknown]> = [["library", {}], ["note", { path: "state/Letter.md" }], ["search", { query: "needle" }], ["map", {}], ["changes", {}], ["change", { requestId: "12345678" }], ["undo", { requestId: "12345678" }]];
       for (const [path, body] of asks) {
         expect((await s.send("POST", `/web/${path}`, body)).status, path).toBe(401);
         expect((await s.send("POST", `/web/${path}`, body, { authorization: `Bearer ${token}` })).status, path).toBe(401);

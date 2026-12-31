@@ -5,6 +5,7 @@ import { showBackup } from "./backup.js";
 import { createBook } from "./book.js";
 import { createCompany } from "./company.js";
 import { createLinks } from "./links.js";
+import { createMap } from "./map.js";
 import { parseMarkdown, plain } from "./markdown.js";
 import { showMeet } from "./meet.js";
 import { COVERS, PATTERNS, spine as drawSpine, WINDOW, windowView } from "./scenery.js";
@@ -55,6 +56,7 @@ function writerName(by) {
 const noteLink = (path) => `#/note/${encodeURIComponent(path)}`;
 const talkLink = (kind) => `#/talk/${kind}`;
 const meetLink = (kind) => `#/meet/${kind}`;
+const mapLink = (key) => key ? `#/map/${encodeURIComponent(key)}` : "#/map";
 const volumeLink = (key) => `#/volume/${encodeURIComponent(key)}`;
 const changesLink = (path) => path ? `#/changes/${encodeURIComponent(path)}` : "#/changes";
 function address() {
@@ -299,6 +301,7 @@ async function showNote(path) {
         fact(facts.lastWrite, note.lastWrite ? `${writerName(note.lastWrite.by)}, ${moment(note.lastWrite.at)}` : words().noWriter),
         fact(facts.path, note.path)),
       note.lastWrite ? el("p", {}, el("a", { href: changesLink(path) }, words().history)) : null,
+      el("p", {}, el("a", { href: mapLink(path) }, text().map.show)),
       note.links.length ? [el("h2", {}, words().linked), bookList(note.links)] : null)
   ]);
 }
@@ -433,6 +436,23 @@ const sheets = {
     input.select();
     if (state.query) search(state.query);
   },
+  async map(key) {
+    const place = openWindow("sheet", "map-window", text().map.tab, [el("p", { class: "map-empty", role: "status" }, words().searching)]);
+    let links;
+    try { ({ links } = await call("POST", "map", { vault: state.vault })); } catch (error) {
+      if (error.code === "signed_out") return door(explain(error));
+      return place.replaceChildren(el("p", { class: "map-empty", role: "alert" }, explain(error)));
+    }
+    if (!place.isConnected) return;
+    const map = createMap({
+      books: state.books, links, start: key || undefined, kind: (item) => `${kindName(item.type)}, ${areaName(item.area)}`,
+      name: (item) => item.kind === "volume" ? `${kindName(item.type)}, ${monthName(item.month)}` : titleOf(item.book), open: (item) => item.kind === "volume" ? volumeLink(item.key) : noteLink(item.key),
+      // The address follows the book in the middle without opening the window again.
+      chosen: (at) => { state.base = mapLink(at); history.replaceState(null, "", state.base); }
+    });
+    place.replaceChildren(map.node);
+    map.focus();
+  },
   settings() {
     const choices = (label, options) => el("div", { class: "choices", role: "group", "aria-label": label }, options.map(([name, on, pick]) => el("button", { type: "button", class: "choice", "aria-pressed": String(on), onclick: pick }, name)));
     const again = () => sheets.settings();
@@ -485,7 +505,7 @@ function route() {
     const kind = key || "chat", talks = (view === "talk" || view === "meet") && TALKS.includes(kind);
     // A conversation needs somebody to have it with; without one, the same address offers to find one.
     if (talks && (view === "talk") !== canTalk()) { location.replace((canTalk() ? talkLink : meetLink)(kind)); return; }
-    const base = talks ? `#/${view}/${kind}${view === "talk" && which ? `/${which}` : ""}` : view === "changes" ? changesLink(key) : Object.hasOwn(sheets, view) && !["talk", "meet"].includes(view) ? `#/${view}` : "#/";
+    const base = talks ? `#/${view}/${kind}${view === "talk" && which ? `/${which}` : ""}` : view === "changes" ? changesLink(key) : view === "map" ? mapLink(key) : Object.hasOwn(sheets, view) && !["talk", "meet"].includes(view) ? `#/${view}` : "#/";
     const open = app.querySelector("dialog.sheet");
     if (base !== state.base || (base !== "#/") !== Boolean(open)) {
       state.base = base;
@@ -521,7 +541,7 @@ function draw() {
     el("header", { class: "hud" },
       el("button", { type: "button", class: "portrait", "data-focus": "character", "aria-label": text().title, title: text().title, onclick: () => { location.hash = "#/character"; } }, el("canvas", { "aria-hidden": "true" }), el("strong", {})),
       el("div", { class: "invite" }), el("p", { class: "offline", role: "status" }),
-      el("nav", { class: "tools", "aria-label": words().title }, tool("search", words().find), tool("changes", words().changes), tool("links", text().links.tab), tool("settings", words().settings))),
+      el("nav", { class: "tools", "aria-label": words().title }, tool("search", words().find), tool("map", text().map.tab), tool("changes", words().changes), tool("links", text().links.tab), tool("settings", words().settings))),
     world.map));
   drawShelves();
   drawArrivals();

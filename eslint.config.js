@@ -11,7 +11,7 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     files: ["apps/web/**/*.js"],
-    languageOptions: { globals: Object.fromEntries(["CSS", "Event", "createImageBitmap", "SpeechSynthesisUtterance", "URL", "addEventListener", "clearTimeout", "crypto", "document", "fetch", "AbortController", "File", "TextDecoder", "TextDecoderStream", "innerWidth", "localStorage", "location", "matchMedia", "navigator", "performance", "IntersectionObserver", "ResizeObserver", "cancelAnimationFrame", "getComputedStyle", "removeEventListener", "requestAnimationFrame", "setTimeout", "speechSynthesis"].map((name) => [name, "readonly"])) }
+    languageOptions: { globals: Object.fromEntries(["CSS", "Event", "createImageBitmap", "SpeechSynthesisUtterance", "URL", "addEventListener", "clearTimeout", "crypto", "document", "fetch", "AbortController", "File", "TextDecoder", "TextDecoderStream", "innerWidth", "localStorage", "location", "matchMedia", "navigator", "performance", "IntersectionObserver", "ResizeObserver", "cancelAnimationFrame", "devicePixelRatio", "history", "getComputedStyle", "removeEventListener", "requestAnimationFrame", "setTimeout", "speechSynthesis"].map((name) => [name, "readonly"])) }
   },
   {
     files: ["demo/**/*.js"],
