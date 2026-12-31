@@ -18,6 +18,22 @@ To let your companion answer, run `life-mentor agent install claude` (or `codex`
 
 If the installer says the service could not be kept running without a sign-in, run `sudo loginctl enable-linger <user>` once.
 
+### Updating by itself
+
+`life-mentor update` brings a server installed this way up to date, and puts the old version back if the new one does not answer. In your own fork, GitHub can run it over SSH after each push to `main` that passes the tests:
+
+1. Make a key for this only, without a passphrase: `ssh-keygen -t ed25519 -N "" -f update_key`.
+2. On the server, as the user that runs Life Mentor, add one line to `~/.ssh/authorized_keys`. With it the key can start the update and nothing else:
+
+   ```text
+   restrict,command="flock -w 900 $HOME/.life-mentor-update.lock $HOME/.local/bin/life-mentor update" ssh-ed25519 AAAA... update
+   ```
+
+3. In the repository's **Settings → Environments**, make `server`, allow only the `main` branch, and add three secrets: `UPDATE_SSH_KEY` (the private key), `UPDATE_SSH_TARGET` (`user@host`), and `UPDATE_KNOWN_HOSTS` (the host's address and its line from `/etc/ssh/ssh_host_ed25519_key.pub`). Then delete the private key from your computer.
+4. Under **Settings → Secrets and variables → Actions → Variables**, set `UPDATE_SERVER` to `on`. Any other value stops the updates.
+
+The server follows the repository it was cloned from, so it must be a clone of the fork. Whoever can push to `main` decides what runs on it. A failed update shows as a failed `update-server` job.
+
 ## With Docker
 
 1. Copy `life-mentor.config.docker.example.json` to `life-mentor.config.json`. Vault paths are `/vaults/...` inside the container and `stateDir` is `/state` (a writable volume; the config itself is mounted read-only).

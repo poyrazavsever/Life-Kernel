@@ -45,3 +45,37 @@ jobs:
       # Builds the image and runs it as a non-root user that is not uid 1000, with a bind-mounted git vault.
       - name: Docker image smoke test
         run: bash scripts/docker-smoke.sh
+
+  # Updates the owner's own server once everything above has passed. Off unless the repository variable UPDATE_SERVER is
+  # "on"; docs/self-hosting.md describes the setup. The key can only start `life-mentor update`, which puts the old
+  # version back, and fails this job, when the new one does not answer.
+  update-server:
+    needs: [verify, quality]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.UPDATE_SERVER == 'on'
+    runs-on: ubuntu-latest
+    environment: server
+    permissions:
+      contents: read
+    concurrency:
+      group: update-server
+      cancel-in-progress: false
+    timeout-minutes: 30
+    steps:
+      - name: Update the server
+        env:
+          SSH_KEY: ${{ secrets.UPDATE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.UPDATE_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.UPDATE_SSH_TARGET }}
+        run: |
+          # The server takes the newest commit on main. If that is no longer this one, its own run will do the update.
+          newest="$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)"
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "::notice::A newer commit is on main; its own run updates the server."
+            exit 0
+          fi
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/update_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/update_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 "$TARGET" update

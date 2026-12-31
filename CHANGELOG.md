@@ -5,6 +5,7 @@
 - **A full page for conversations**: *Let's meet* and every conversation now fill the screen, with meetings and earlier conversations at the side, which can be opened and continued for 30 days.
 - **Send files**: add, paste, or drop pictures, PDFs, and text files in a conversation, with Claude Code, Codex, Gemini, or Antigravity. They stay with the conversation and out of the vault.
 - **Search the web**: the companion can search the web through your provider and names its sources. The globe under the text field turns it off, and `"web": false` under `agent` closes it for good. Background runs never search. See the [security model](docs/security-model.md).
+- A server can update itself after each push to `main` that passes the tests, over SSH with a key that can only start `life-mentor update`. See [self-hosting](docs/self-hosting.md#updating-by-itself).
 - On Windows a Codex installed with npm is now found, and a wrong Google API key is named as the reason instead of a general error.
 
 - Connect Antigravity and Gemini CLI via MCP, or use Gemini and the Antigravity SDK for conversations in the library. See [Google setup](docs/clients.md#google-agents).

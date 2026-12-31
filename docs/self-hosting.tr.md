@@ -17,6 +17,22 @@ Yoldaşının cevap verebilmesi için `life-mentor agent install claude` (ya da 
 
 Kurulum programı hizmetin giriş yapılmadan çalışır tutulamadığını söylerse, `sudo loginctl enable-linger <user>` komutunu bir kez çalıştır.
 
+### Kendiliğinden güncelleme
+
+`life-mentor update` bu yolla kurulmuş bir sunucuyu günceller; yeni sürüm yanıt vermezse eskisini geri koyar. Kendi fork'unda GitHub bu komutu, `main`'e yapılan ve testleri geçen her push'tan sonra SSH ile çalıştırabilir:
+
+1. Yalnızca bu iş için parolasız bir anahtar oluştur: `ssh-keygen -t ed25519 -N "" -f update_key`.
+2. Sunucuda, Life Mentor'u çalıştıran kullanıcıyla `~/.ssh/authorized_keys` dosyasına tek satır ekle. Böylece anahtar güncellemeyi başlatabilir, başka bir şey yapamaz:
+
+   ```text
+   restrict,command="flock -w 900 $HOME/.life-mentor-update.lock $HOME/.local/bin/life-mentor update" ssh-ed25519 AAAA... update
+   ```
+
+3. Reponun **Settings → Environments** bölümünde `server` adlı bir ortam aç, yalnızca `main` dalına izin ver ve üç secret ekle: `UPDATE_SSH_KEY` (özel anahtar), `UPDATE_SSH_TARGET` (`kullanıcı@adres`) ve `UPDATE_KNOWN_HOSTS` (sunucunun adresi ve `/etc/ssh/ssh_host_ed25519_key.pub` dosyasındaki satırı). Sonra özel anahtarı bilgisayarından sil.
+4. **Settings → Secrets and variables → Actions → Variables** altında `UPDATE_SERVER` değerini `on` yap. Başka bir değer güncellemeleri durdurur.
+
+Sunucu klonlandığı repoyu izler; bu yüzden fork'un klonu olmalıdır. `main`'e push yapabilen kişi sunucuda ne çalışacağını belirler. Başarısız bir güncelleme, başarısız `update-server` işi olarak görünür.
+
 ## Docker ile
 
 1. `life-mentor.config.docker.example.json` dosyasını `life-mentor.config.json` adıyla kopyala. Kapsayıcının içinde vault yolları `/vaults/...`, `stateDir` ise `/state` olur (yazılabilir bir birim; ayar dosyasının kendisi salt okunur bağlanır).
