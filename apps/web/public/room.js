@@ -149,7 +149,7 @@ const phase = () => light(Number(state.now.slice(11, 13)));
 /** The meetings that can be opened beside a conversation; the interview only until it is done. */
 const meetings = () => [...(state.interview ? [["onboarding", text().talk.onboarding]] : []), ...TALKS.filter((kind) => words().meetings[kind]).map((kind) => [kind, words().meetings[kind][0]])];
 const conversation = createTalk({
-  render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: phase() }), phase, meetings, agent: () => state.agent, locale, leave: () => leave("sheet"), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
+  render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: phase() }), phase, meetings, agent: () => state.agent, books: () => state.books.filter(({ locked }) => !locked).sort((a, b) => b.touched - a.touched).map((book) => ({ path: book.path, title: titleOf(book), kind: kindName(book.type) })), locale, leave: () => leave("sheet"), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
   signedOut: (error) => door(explain(error))
 });
 

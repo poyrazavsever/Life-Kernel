@@ -20,6 +20,8 @@ export interface RunInput {
   mcpToken: string;
   /** What the user sent along. */
   files?: RunFile[];
+  /** The model for this run, instead of the configured one. */
+  model?: string;
   /** Whether the provider's own web search is open to this run. */
   web?: boolean;
   /** An empty folder: nothing of the project or the vault is in the CLI's working directory. */
@@ -171,7 +173,7 @@ export function createRunner(config: AgentConfig, env: NodeJS.ProcessEnv = proce
     const signal = AbortSignal.any([input.signal, timeout]);
     try {
       signal.throwIfAborted();
-      return await gemini({ ...input, signal }, key!, config.model);
+      return await gemini({ ...input, signal }, key!, input.model ?? config.model);
     } catch (error) {
       const reason = error instanceof Error ? error.message : "";
       const code = input.signal.aborted ? "agent_stopped" : timeout.aborted ? "agent_timeout" : reason === "unsafe" ? "agent_unsafe" : classify(reason);
@@ -179,13 +181,14 @@ export function createRunner(config: AgentConfig, env: NodeJS.ProcessEnv = proce
     }
   };
   return async (given) => {
+    const chosen = given.model ? { ...config, model: given.model } : config;
     // Claude and Google read PDFs themselves; Codex takes only pictures.
     const { prompt, rest } = await withText(given.prompt, given.files, config.runner === "codex");
     const input = { ...given, prompt, files: rest };
     return new Promise((resolve, reject) => {
       if (input.signal.aborted) return void reject(new RunError("agent_stopped", "Stopped."));
       const python = config.command ?? env.LIFE_MENTOR_PYTHON;
-      const { command, args } = commandFor(google && python ? { ...config, command: python } : config, input);
+      const { command, args } = commandFor(google && python ? { ...chosen, command: python } : chosen, input);
       const child = spawn(command, args, { cwd: input.cwd, env: { ...agentEnv(config.runner, env), [TOKEN_VARIABLE]: input.mcpToken }, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
       const reader = createReader(config.runner, input);
       let stopped: RunError | undefined, errors = "";
@@ -209,7 +212,7 @@ export function createRunner(config: AgentConfig, env: NodeJS.ProcessEnv = proce
         try { reader.read(parsed); } catch (error) { stop(error instanceof RunError ? error : new RunError("agent_failed", String(error))); }
       });
       child.stdin.on("error", () => undefined);
-      child.stdin.end(stdinFor(config, input));
+      child.stdin.end(stdinFor(chosen, input));
       const finish = (settle: () => void) => {
         clearTimeout(timer);
         input.signal.removeEventListener("abort", abort);

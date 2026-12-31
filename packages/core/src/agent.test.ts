@@ -2,9 +2,27 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { agentEnv, checkAgent, findAgent, setAgent } from "./agent.js";
+import { agentEnv, agentModels, AgentSchema, checkAgent, findAgent, setAgent } from "./agent.js";
 
 const folder = () => mkdtemp(join(tmpdir(), "life-mentor-agent-"));
+
+describe("the models to pick from", () => {
+  it("reads what Codex keeps, leaves out hidden and odd ones, and does without it", async () => {
+    const home = await mkdtemp(join(tmpdir(), "life-mentor-models-")), codex = AgentSchema.parse({ runner: "codex" });
+    expect(await agentModels(codex, { CODEX_HOME: home })).toEqual([]);
+    const keep = (models: unknown[]) => writeFile(join(home, "models_cache.json"), JSON.stringify({ models }));
+    await keep([{ slug: "one", display_name: "One", visibility: "list" }, { slug: "two", visibility: "hide" }, { slug: "three", visibility: "list" }]);
+    expect(await agentModels(codex, { CODEX_HOME: home })).toEqual([{ id: "one", name: "One" }, { id: "three", name: "three" }]);
+    expect((await agentModels({ ...codex, model: "mine" }, { CODEX_HOME: home }))[0]).toEqual({ id: "mine", name: "mine" });
+    const other = await mkdtemp(join(tmpdir(), "life-mentor-models-"));
+    await writeFile(join(other, "models_cache.json"), JSON.stringify({ models: [{ slug: "--sandbox", visibility: "list" }] }));
+    expect(await agentModels(codex, { CODEX_HOME: other })).toEqual([]);
+  });
+  it("offers Claude Code's own short names", async () => {
+    expect((await agentModels(AgentSchema.parse({ runner: "claude", model: "opus" }))).map(({ id }) => id)).toEqual(["fable", "opus", "sonnet", "haiku"]);
+    expect(await agentModels(AgentSchema.parse({ runner: "gemini" }))).toEqual([]);
+  });
+});
 
 describe("the agent's program", () => {
   it("isolates Google credentials and checks configuration offline", async () => {

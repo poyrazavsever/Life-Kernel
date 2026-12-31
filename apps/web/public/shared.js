@@ -34,6 +34,8 @@ export function icon(name) {
   canvas.style.width = `${canvas.width * 2}px`;
   return canvas;
 }
+/** The sign of the program that answers. */
+export const brandMark = (id, size = 26) => id === "gemini" || id === "antigravity" ? el("strong", { "aria-hidden": "true" }, id === "gemini" ? "✦" : "△") : el("img", { src: id === "claude" ? "brand-claude.svg" : "brand-openai.svg", alt: "", width: size, height: size });
 export const iconButton = (name, label, onclick, focus) => button(icon(name), onclick, { class: "button square", "aria-label": label, title: label, "data-focus": focus });
 
 export async function call(method, path, body) {

@@ -167,6 +167,9 @@ The settings live under `agent` in the config: `dailyTurns` (answers a day, 80 b
 A conversation fills the page. Meetings and earlier conversations stand at the side, and **New conversation** starts over; conversations are kept for 30 days. This works the same with Claude Code, Codex, Gemini, and Antigravity.
 
 - **Files:** press **+**, paste, or drop up to 5 files on the page: pictures, PDFs (10 MB each), and text files such as Markdown, CSV, or code (400 KB each), 14 MB together. Codex gets the text of a PDF, not its pictures. A file stays with its conversation and is not added to your vault; ask your companion to write down what you want to keep.
+- **Folders:** **+**, then **Folder** sends the text files of a folder as one (200 files and about 380 KB at most). Built, installed, and hidden files stay behind, and so do files that usually hold keys or passwords.
+- **Notes and commands:** `@` points to a note, so your companion reads it before it answers. `/` at the start of a message lists what you can do.
+- **Model:** the button with the program's name shows the models it offers. The choice counts for conversations; tidying in the background keeps the model from the config.
 - **Web:** the globe turns the web search on or off. Your companion names its sources. Searches go to your AI provider and count toward your plan or API costs. To close the search for good, set `"web": false` under `agent` in the config.
 
 ### Speak instead of typing

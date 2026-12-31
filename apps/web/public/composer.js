@@ -1,11 +1,13 @@
-// Where a message is written: the text, the files that go with it, the microphone, and the switch for searching the web.
+// Where a message is written: the text, what goes with it, commands, the model that answers, the microphone, and web search.
 import { dots } from "./company.js";
-import { sizeText } from "./library.js";
-import { button, el, explain, icon, language, text } from "./shared.js";
+import { bundle, walk } from "./folder.js";
+import { asked, matches, sizeText } from "./library.js";
+import { createPopup } from "./popup.js";
+import { brandMark, button, call, el, explain, icon, language, text } from "./shared.js";
 import { canListen, createDictation, knowsVoice, learnVoice } from "./voice.js";
 
 const words = () => text().talk;
-const MOST = 5, LONG_SIDE = 2000, SMALL = 3_000_000;
+const MOST = 5, MOST_NOTES = 5, LONG_SIDE = 2000, SMALL = 3_000_000;
 const recall = () => { try { return localStorage.getItem("web") !== "off"; } catch { return true; } };
 const remember = (on) => { try { localStorage.setItem("web", on ? "on" : "off"); } catch { /* it lasts until the page is left */ } };
 
@@ -41,28 +43,90 @@ export function fileCard({ id, name, type, size }, extra) {
     el("span", {}, el("strong", {}, name), size ? el("small", {}, sizeText(size, language())) : null), extra);
 }
 
-/** `send` gets { text, files, web, spoken }; `stop` ends the answer; `lost` returns true when the session is over. */
-export function createComposer({ send, stop, lost, web: canSearch, agent }) {
-  let files = [], busy = false, spoken = false, typed = "", web = recall();
-  const problem = el("p", { class: "error", role: "alert" }), strip = el("div", { class: "voice-strip", role: "status", hidden: true });
+/** A note a message points to. */
+export const noteCard = ({ path, title }, extra) => el("li", { class: "file note" }, icon("book"), el("span", {}, extra ? el("strong", {}, title) : el("a", { href: `#/note/${encodeURIComponent(path)}` }, title)), extra);
+
+/**
+ * `send` gets { text, files, notes, web, spoken }; `stop` ends the answer; `lost` returns true when the session is over.
+ * `agent` tells who answers and with which models, `books` what can be pointed to, and `commands` what a slash offers.
+ */
+export function createComposer({ send, stop, lost, web: canSearch, agent, books, commands }) {
+  let files = [], notes = [], busy = false, spoken = false, typed = "", web = recall();
+  const problem = el("p", { class: "error", role: "alert" }), told = el("p", { class: "composer-note", role: "status" }), strip = el("div", { class: "voice-strip", role: "status", hidden: true });
   const cards = el("ul", { class: "files" });
-  const input = el("textarea", { rows: "1", "aria-label": words().write, placeholder: words().write, maxlength: "8000",
-    oninput: (event) => { grow(); update(); if (event.isTrusted) voice.stop(); },
+  const popup = createPopup();
+  const input = el("textarea", { rows: "1", "aria-label": words().write, "aria-expanded": "false", placeholder: words().write, maxlength: "8000",
+    oninput: (event) => { grow(); update(); offer(); if (event.isTrusted) voice.stop(); },
+    onclick: () => offer(),
     onpaste: (event) => { const pasted = [...event.clipboardData.files]; if (pasted.length) { event.preventDefault(); add(pasted); } },
     onkeydown: (event) => {
+      if (!event.isComposing && popup.key(event)) return;
       // Enter sends with a real keyboard; on a phone it starts a new line, and the button sends.
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing && matchMedia("(hover: hover)").matches) { event.preventDefault(); submit(); }
     } });
   const picker = el("input", { type: "file", multiple: true, hidden: true, onchange: () => { add([...picker.files]); picker.value = ""; } });
+  const folders = el("input", { type: "file", webkitdirectory: true, multiple: true, hidden: true, onchange: () => { void addFolder([...folders.files].map((file) => ({ path: file.webkitRelativePath || file.name, file }))); folders.value = ""; } });
   const tool = (name, label, onclick, extra = "") => el("button", { type: "button", class: `button square ${extra}`, "aria-label": label, title: label, onclick }, el("span", {}, icon(name)));
   const globe = canSearch ? el("button", { type: "button", class: "button web", onclick: () => { web = !web; remember(web); update(); } }, el("span", {}, icon("web"), el("span", { class: "web-name" }, words().web.label))) : null;
   const mic = canListen() ? tool("mic", "", () => { if (voice.on()) voice.stop(); else askVoice(); }, "mic") : null;
+  /** A button that opens a list keeps the keyboard, so the arrows work from there. */
+  const opener = (attributes, open, ...inside) => { const node = el("button", { type: "button", "aria-haspopup": "listbox", "aria-expanded": "false", onkeydown: (event) => { popup.key(event); }, onclick: () => { if (node.getAttribute("aria-expanded") === "true") popup.close(); else open(node); }, ...attributes }, ...inside); return node; };
+  const plus = opener({ class: "button square plus", "aria-label": words().menu.add, title: words().menu.add }, more, el("span", {}, icon("attach")));
+  const who = opener({ class: "who" }, models);
   const go = el("button", { type: "submit", class: "button primary square go" }, el("span", {}));
-  const node = el("form", { class: "composer", onsubmit: (event) => { event.preventDefault(); if (busy) void stop(); else submit(); } }, strip, problem,
-    el("div", { class: "box" }, el("div", { class: "inside" }, cards, input, el("div", { class: "row" }, tool("attach", words().files.add, () => picker.click()), picker, globe, mic, el("span", { class: "by" }, agent ? words().page.answers(agent) : ""), go))));
+  const node = el("form", { class: "composer", onsubmit: (event) => { event.preventDefault(); if (busy) void stop(); else submit(); } }, strip, problem, told, popup.node,
+    el("div", { class: "box" }, el("div", { class: "inside" }, cards, input, el("div", { class: "row" }, plus, picker, folders, globe, who, mic, go))));
 
   const grow = () => { input.style.setProperty("height", "auto"); input.style.setProperty("height", `${Math.min(input.scrollHeight, 220)}px`); };
-  const ready = () => !busy && files.every(({ id }) => id) && Boolean(input.value.trim() || files.length);
+  const ready = () => !busy && files.every(({ id }) => id) && Boolean(input.value.trim() || files.length || notes.length);
+
+  // ---- what can be added, and commands ----
+  const { menu } = words();
+  function more(control) {
+    const item = (icon, [label, hint], run) => ({ icon, label, hint, run });
+    popup.open("more", control, menu.add, [item("file", menu.file, () => picker.click()), item("folder", menu.folder, () => folders.click()), item("book", menu.note, () => type("@")), item("slash", menu.command, () => type("/"))]);
+  }
+  /** Put a sign where the cursor is, as if it had been typed. */
+  function type(sign) {
+    const at = sign === "/" ? 0 : input.selectionStart, before = input.value.slice(0, at);
+    if (sign === "/") input.value = "/"; else input.setRangeText(`${before && !/\s$/.test(before) ? " " : ""}@`, at, input.selectionEnd, "end");
+    input.focus({ preventScroll: true });
+    grow(); update(); offer();
+  }
+  /** Show the commands or notes that fit what is being typed. */
+  function offer() {
+    const wish = asked(input.value, input.selectionStart);
+    if (!wish) { if (popup.kind() === "commands" || popup.kind() === "notes") popup.close(); return; }
+    const clear = () => { input.setRangeText("", wish.from, input.selectionStart, "end"); grow(); update(); };
+    if (wish.list === "commands") {
+      const fitting = commands().filter(({ name, label }) => matches(name, wish.typed) || matches(label, wish.typed));
+      return popup.open("commands", input, menu.commands, fitting.map(({ name, label, icon, say, run }) => ({ icon, label: `/${name}`, hint: label, run: () => { clear(); if (say) { input.value = say; grow(); update(); input.focus({ preventScroll: true }); } else run(); } })), menu.noCommands);
+    }
+    const fitting = books().filter((book) => !notes.some(({ path }) => path === book.path) && matches(book.title, wish.typed)).slice(0, 8);
+    // An @ in the middle of a sentence that names no note is only an @.
+    if (!fitting.length && wish.typed.includes(" ")) return popup.close();
+    popup.open("notes", input, menu.notes, fitting.map((book) => ({ icon: "book", label: book.title, hint: book.kind, run: () => { clear(); if (notes.length < MOST_NOTES) notes.push({ path: book.path, title: book.title }); show(); input.focus({ preventScroll: true }); } })), menu.noNotes);
+  }
+
+  // ---- who answers ----
+  const modelName = () => { const { models = [], model } = agent() ?? {}; return models.find(({ id }) => id === model)?.name ?? menu.standard[0]; };
+  function drawWho() {
+    const now = agent();
+    who.hidden = !now;
+    if (!now) return;
+    who.replaceChildren(el("span", { class: `mark ${now.id}` }, brandMark(now.id, 16)), el("span", { class: "who-name" }, el("strong", {}, now.name), el("small", {}, modelName())), now.models?.length ? icon("down") : "");
+    who.disabled = !now.models?.length;
+    who.setAttribute("aria-label", menu.change(now.name, modelName()));
+    who.title = menu.change(now.name, modelName());
+  }
+  function models(control) {
+    const { models: offered, model } = agent();
+    const item = (id, label, hint) => ({ label, hint, checked: model === id, run: async () => {
+      problem.textContent = "";
+      try { Object.assign(agent(), await call("POST", "agent/model", { model: id })); drawWho(); } catch (error) { if (!lost(error)) problem.textContent = explain(error); }
+    } });
+    popup.open("models", control, menu.model, [item(null, ...menu.standard), ...offered.map(({ id, name }) => item(id, name))]);
+  }
   function update() {
     globe?.setAttribute("aria-pressed", String(web));
     globe?.setAttribute("aria-label", web ? words().web.on : words().web.off);
@@ -75,7 +139,7 @@ export function createComposer({ send, stop, lost, web: canSearch, agent }) {
     go.firstChild.replaceChildren(icon(busy ? "stop" : "send"));
   }
   function show() {
-    cards.replaceChildren(...files.map((file) => fileCard(file.id ? file : { name: file.name }, [file.id ? null : el("small", {}, words().files.sending, dots()),
+    cards.replaceChildren(...notes.map((note) => noteCard(note, el("button", { type: "button", class: "drop", "aria-label": words().files.remove(note.title), title: words().files.remove(note.title), onclick: () => { notes = notes.filter((other) => other !== note); show(); } }, icon("close")))), ...files.map((file) => fileCard(file.id ? file : { name: file.name }, [file.id ? null : el("small", {}, words().files.sending, dots()),
       el("button", { type: "button", class: "drop", "aria-label": words().files.remove(file.name), title: words().files.remove(file.name), onclick: () => { files = files.filter((other) => other !== file); show(); } }, icon("close"))])));
     update();
   }
@@ -93,11 +157,20 @@ export function createComposer({ send, stop, lost, web: canSearch, agent }) {
     show();
     input.focus({ preventScroll: true });
   }
+  async function addFolder(entries) {
+    if (!entries.length) return;
+    problem.textContent = told.textContent = "";
+    const made = await bundle(entries);
+    if (!made) { problem.textContent = words().files.emptyFolder; return; }
+    told.textContent = words().files.folder(made.name, made.count, made.left);
+    add([made.file]);
+  }
   function submit() {
     if (!ready()) return;
     voice.stop();
-    const said = { text: input.value.trim(), files, web, spoken: spoken && Boolean(input.value.trim()) };
-    input.value = ""; files = []; spoken = false; problem.textContent = "";
+    popup.close();
+    const said = { text: input.value.trim(), files, notes, web, spoken: spoken && Boolean(input.value.trim()) };
+    input.value = ""; files = []; notes = []; spoken = false; problem.textContent = told.textContent = "";
     grow();
     show();
     send(said);
@@ -133,16 +206,27 @@ export function createComposer({ send, stop, lost, web: canSearch, agent }) {
 
   showVoice();
   show();
+  drawWho();
   return {
     node, add,
     pick: () => picker.click(),
+    pickFolder: () => folders.click(),
+    pickNote: () => type("@"),
+    toggleWeb: () => globe?.click(),
+    /** Take what was dropped on the page: files as they are, and folders as one text each. */
+    async drop(transfer) {
+      const entries = [...transfer.items].map((item) => item.webkitGetAsEntry?.()), dropped = [...transfer.files];
+      const single = dropped.filter((_file, index) => !entries[index]?.isDirectory);
+      if (single.length) add(single);
+      for (const entry of entries.filter((entry) => entry?.isDirectory)) await addFolder(await walk(entry));
+    },
     focus: () => input.focus({ preventScroll: true }),
     /** Put a message in the field: an idea, a draft, or one that could not be sent. */
-    fill(draft) { input.value = draft.text ?? ""; if (draft.files) files = draft.files; if (draft.web) { web = true; remember(true); } spoken = Boolean(draft.spoken); grow(); show(); },
-    draft: () => ({ text: input.value, files: files.filter(({ id }) => id), spoken }),
+    fill(draft) { input.value = draft.text ?? ""; if (draft.files) files = draft.files; if (draft.notes) notes = draft.notes; if (draft.web) { web = true; remember(true); } spoken = Boolean(draft.spoken); grow(); show(); },
+    draft: () => ({ text: input.value, files: files.filter(({ id }) => id), notes, spoken }),
     busy(now) { busy = now; update(); },
     web: () => web,
     problem(message) { problem.textContent = message; },
-    close: () => voice.stop()
+    close: () => { popup.close(); voice.stop(); }
   };
 }

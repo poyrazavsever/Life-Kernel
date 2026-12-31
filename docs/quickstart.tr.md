@@ -173,6 +173,9 @@ Ayarlar config içinde `agent` altındadır: `dailyTurns` (günlük cevap sayıs
 Sohbet tüm sayfayı kaplar. Toplantılar ve önceki konuşmalar yanda durur, **Yeni konuşma** baştan başlatır; konuşmalar 30 gün saklanır. Claude Code, Codex, Gemini ve Antigravity ile aynı şekilde çalışır.
 
 - **Dosyalar:** **+** düğmesine bas, yapıştır ya da sayfaya bırak; bir seferde en fazla 5 dosya: görsel ve PDF (her biri 10 MB), Markdown, CSV veya kod gibi metin dosyaları (her biri 400 KB), toplam 14 MB. Codex PDF'in görsellerini değil, metnini alır. Dosya konuşmasıyla birlikte durur, vault'una eklenmez; saklamak istediğini yoldaşına yazdır.
+- **Klasörler:** **+** altındaki **Klasör**, klasörün metin dosyalarını tek parça olarak gönderir (en fazla 200 dosya, yaklaşık 380 KB). Derlenmiş, kurulmuş ve gizli dosyalar ile genellikle anahtar ya da parola tutan dosyalar dışarıda kalır.
+- **Notlar ve komutlar:** `@` ile bir nota değinirsin, yoldaşın cevap vermeden önce onu okur. Mesajın başına yazılan `/` yapabileceklerini listeler.
+- **Model:** Programın adının yazdığı düğme, sunduğu modelleri gösterir. Seçim konuşmalar için geçerlidir; arka plandaki düzenleme config'teki modeli kullanır.
 - **İnternet:** Dünya düğmesi internet aramasını açıp kapatır. Yoldaşın kaynaklarını söyler. Aramalar AI sağlayıcına gider ve planından ya da API ücretinden düşer. Aramayı tümden kapatmak için config içinde `agent` altına `"web": false` yaz.
 
 ### Konuşarak yaz

@@ -140,3 +140,12 @@ export function byAge(talks, now = new Date()) {
 }
 /** 340 KB, 1.2 MB. */
 export const sizeText = (bytes, locale) => bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toLocaleString(locale, { maximumFractionDigits: 1 })} MB`;
+
+/** Whether letters that are typed lead to a name: case and accents do not matter, and a word may begin in the middle. */
+export const fold = (value) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ı/g, "i");
+export const matches = (name, typed) => { const wanted = fold(typed.trim()), given = fold(name); return !wanted || given.startsWith(wanted) || given.includes(` ${wanted}`) || (wanted.length > 2 && given.includes(wanted)); };
+/** What is being typed for a list: a command at the start of the message, or a note after an @. */
+export function asked(value, caret) {
+  const before = value.slice(0, caret), command = /^\/(\S*)$/.exec(before), note = /(?:^|\s)@([^@\n]{0,40})$/.exec(before);
+  return command ? { list: "commands", typed: command[1], from: 0 } : note ? { list: "notes", typed: note[1], from: before.length - note[1].length - 1 } : null;
+}

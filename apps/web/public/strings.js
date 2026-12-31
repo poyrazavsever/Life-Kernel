@@ -77,11 +77,18 @@ export const STRINGS = {
         problems: { blocked: "The browser may not use the microphone. Allow it for this page, then press the microphone again.", microphone: "No microphone was found.", network: "The browser could not reach its speech service. You can go on in writing.", quiet: "I have not heard you for a while, so I stopped listening. Press the microphone to go on.", failed: "Listening did not work in this browser. You can go on in writing." }
       },
       meet: "Let's meet", begin: "Start", meetingHelp: "I will prepare first, then we begin.",
-      write: "Write to your companion", send: "Send", stop: "Stop", fresh: "New conversation", again: "Try again", opening: "Opening",
+      write: "Write a message, / for commands, @ for notes", send: "Send", stop: "Stop", fresh: "New conversation", again: "Try again", opening: "Opening",
       thinking: "Thinking", reading: "Reading your notes", searching: "Looking through the shelves", writing: "Writing it down", browsing: "Searching the web",
       greet: { dawn: "Good morning", day: "Good day", dusk: "Good evening", night: "Good night" },
-      page: { back: "Back to the library", menu: "Conversations", meetings: "Meetings", none: "Your conversations will be listed here.", today: "Today", yesterday: "Yesterday", week: "Last 7 days", older: "Older", untitled: "Conversation", answers: (name) => `Answered by ${name}` },
-      files: { add: "Add a file", drop: "Drop the files here", remove: (name) => `Remove ${name}`, sending: "Uploading", failed: "Not sent", tooMany: "You can send 5 files at a time." },
+      page: { back: "Back to the library", menu: "Conversations", meetings: "Meetings", none: "Your conversations will be listed here.", today: "Today", yesterday: "Yesterday", week: "Last 7 days", older: "Older", untitled: "Conversation", fold: "Make the list narrow", unfold: "Make the list wide", search: "Search conversations", found: (n) => `${n} found`, nothing: "Nothing found" },
+      menu: { add: "Add something", file: ["File", "A picture, PDF, or text"], folder: ["Folder", "Its text files, read together"], note: ["Note", "Point to a book with @"], command: ["Command", "Everything you can do with /"], notes: "Notes", noNotes: "No note has this name.", commands: "Commands", noCommands: "There is no such command.", model: "Model", standard: ["Default", "What the program chooses itself"], change: (agent, model) => `${agent}, ${model}. Change the model` },
+      commands: {
+        fresh: ["new", "Start a new conversation"], plan: ["plan", "Plan my day", "Help me plan my day."], sum: ["sum", "Sum up where I am", "Sum up where I am with my goals and projects right now, and what is stuck."], next: ["next", "What should I do now?", "What should I do now? Look at my plan, the time, and my energy."],
+        note: ["note", "Point to a note"], file: ["file", "Send a file"], folder: ["folder", "Send a folder"], web: ["web", "Turn web search on or off"], find: ["find", "Look for a conversation"],
+        "morning-plan": "morning", "daily-circle": "daily", "weekly-review": "weekly", "monthly-review": "monthly", "quarterly-review": "quarterly", onboarding: "meet"
+      },
+      copy: "Copy the answer", copied: "Copied",
+      files: { add: "Add a file", drop: "Drop the files here", remove: (name) => `Remove ${name}`, sending: "Uploading", failed: "Not sent", tooMany: "You can send 5 files at a time.", folder: (name, count, left) => `${name}: ${count} files go along${left ? `, ${left} left out (built, hidden, secret, or too large)` : ""}.`, emptyFolder: "No text files were found in this folder." },
       web: { on: "Web search is on", off: "Web search is off", label: "Web" },
       ideas: { plan: ["Plan my day", "Help me plan my day."], web: ["Look something up", "Search the web for "], file: ["Go through a file", "Read this file and sum it up."] },
       tidyHelp: "Your companion can sort the inbox, mend links, and refresh the plan between conversations.", tidyNow: "Tidy now", tidying: "Tidying the library.", tidied: (when, what) => `Last tidied ${when}. ${what}`, tidyFailed: (when) => `Tidying on ${when} did not finish.`
@@ -176,11 +183,18 @@ export const STRINGS = {
         problems: { blocked: "Tarayıcının mikrofonu kullanma izni yok. Bu sayfa için izin ver, sonra mikrofona yeniden bas.", microphone: "Mikrofon bulunamadı.", network: "Tarayıcı konuşma servisine ulaşamadı. Yazarak devam edebilirsin.", quiet: "Bir süredir seni duymadım, dinlemeyi bıraktım. Devam etmek için mikrofona bas.", failed: "Dinleme bu tarayıcıda çalışmadı. Yazarak devam edebilirsin." }
       },
       meet: "Tanışalım", begin: "Başla", meetingHelp: "Önce ben hazırlanacağım, sonra başlayacağız.",
-      write: "Yoldaşına yaz", send: "Gönder", stop: "Durdur", fresh: "Yeni konuşma", again: "Tekrar dene", opening: "Açılıyor",
+      write: "Bir şey yaz; komut için /, not için @", send: "Gönder", stop: "Durdur", fresh: "Yeni konuşma", again: "Tekrar dene", opening: "Açılıyor",
       thinking: "Düşünüyor", reading: "Notlarını okuyor", searching: "Raflara bakıyor", writing: "Yazıyor", browsing: "İnternette arıyor",
       greet: { dawn: "Günaydın", day: "İyi günler", dusk: "İyi akşamlar", night: "İyi geceler" },
-      page: { back: "Kütüphaneye dön", menu: "Konuşmalar", meetings: "Toplantılar", none: "Konuşmaların burada listelenecek.", today: "Bugün", yesterday: "Dün", week: "Son 7 gün", older: "Daha eski", untitled: "Konuşma", answers: (name) => `Cevaplayan: ${name}` },
-      files: { add: "Dosya ekle", drop: "Dosyaları buraya bırak", remove: (name) => `${name} dosyasını kaldır`, sending: "Yükleniyor", failed: "Gönderilemedi", tooMany: "Bir seferde 5 dosya gönderebilirsin." },
+      page: { back: "Kütüphaneye dön", menu: "Konuşmalar", meetings: "Toplantılar", none: "Konuşmaların burada listelenecek.", today: "Bugün", yesterday: "Dün", week: "Son 7 gün", older: "Daha eski", untitled: "Konuşma", fold: "Listeyi daralt", unfold: "Listeyi genişlet", search: "Konuşmalarda ara", found: (n) => `${n} sonuç`, nothing: "Bir şey bulunamadı" },
+      menu: { add: "Bir şey ekle", file: ["Dosya", "Görsel, PDF ya da metin"], folder: ["Klasör", "İçindeki metin dosyaları birlikte okunur"], note: ["Not", "@ ile bir kitaba değin"], command: ["Komut", "/ ile yapabileceğin her şey"], notes: "Notlar", noNotes: "Bu adda bir not yok.", commands: "Komutlar", noCommands: "Böyle bir komut yok.", model: "Model", standard: ["Varsayılan", "Programın kendi seçtiği"], change: (agent, model) => `${agent}, ${model}. Modeli değiştir` },
+      commands: {
+        fresh: ["yeni", "Yeni bir konuşma başlat"], plan: ["plan", "Günümü planla", "Günümü planlamama yardım et."], sum: ["özet", "Nerede olduğumu özetle", "Hedeflerimde ve projelerimde şu an nerede olduğumu ve neyin takıldığını özetle."], next: ["sıradaki", "Şimdi ne yapmalıyım?", "Şimdi ne yapmalıyım? Planıma, saate ve enerjime bak."],
+        note: ["not", "Bir nota değin"], file: ["dosya", "Dosya gönder"], folder: ["klasör", "Klasör gönder"], web: ["internet", "İnternet aramasını aç ya da kapat"], find: ["bul", "Eski bir konuşmayı ara"],
+        "morning-plan": "sabah", "daily-circle": "günlük", "weekly-review": "haftalık", "monthly-review": "aylık", "quarterly-review": "üçaylık", onboarding: "tanışma"
+      },
+      copy: "Cevabı kopyala", copied: "Kopyalandı",
+      files: { add: "Dosya ekle", drop: "Dosyaları buraya bırak", remove: (name) => `${name} dosyasını kaldır`, sending: "Yükleniyor", failed: "Gönderilemedi", tooMany: "Bir seferde 5 dosya gönderebilirsin.", folder: (name, count, left) => `${name}: ${count} dosya gidiyor${left ? `, ${left} dosya dışarıda kaldı (derlenmiş, gizli, parola içeren ya da çok büyük)` : ""}.`, emptyFolder: "Bu klasörde metin dosyası bulunamadı." },
       web: { on: "İnternet araması açık", off: "İnternet araması kapalı", label: "İnternet" },
       ideas: { plan: ["Günümü planla", "Günümü planlamama yardım et."], web: ["İnternette ara", "İnternette şunu ara: "], file: ["Bir dosyayı incele", "Bu dosyayı oku ve özetle."] },
       tidyHelp: "Yoldaşın konuşmaların arasında gelen kutusunu ayırabilir, bağlantıları onarabilir ve planı güncelleyebilir.", tidyNow: "Şimdi düzenle", tidying: "Kütüphaneyi düzenliyor.", tidied: (when, what) => `Son düzenleme: ${when}. ${what}`, tidyFailed: (when) => `${when} düzenlemesi tamamlanamadı.`

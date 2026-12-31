@@ -36,7 +36,7 @@ function room(demo, { version }) {
   return {
     vault: "personal", vaults: ["personal"], version: `demo-${saved.step}`, now, interview: false, backupStopped: false,
     rituals: saved.step === 0 ? [{ id: "daily-circle", state: "due", dueAt: now }] : [{ id: "weekly-review", state: "upcoming", dueAt: `${demo.sunday}T18:00:00` }],
-    agent: { name: "Codex", used: 0, limit: 80, busy: Boolean(answering), tidying: false, tidy: null, home: true },
+    agent: { id: "codex", name: "Codex", models: [{ id: "gpt-6.3-astra", name: "GPT-6.3-Astra" }, { id: "gpt-6.2-sol", name: "GPT-6.2-Sol" }], model: saved.model ?? null, used: 0, limit: 80, busy: Boolean(answering), tidying: false, tidy: null, home: true },
     companion: { name: companion.name, look: companion.look }, ...(version === `demo-${saved.step}` ? {} : { books: state.books, areas: state.areas })
   };
 }
@@ -89,11 +89,15 @@ const answers = {
   "change": (demo, { requestId }) => at(demo).changes.find((change) => change.requestId === requestId),
   "links": () => [], "backup": () => ({ vaultId: "personal", connected: false }),
   "talk": (_demo, { kind }) => talkOf(kind),
-  "talks": () => Object.entries(saved.talks).filter(([, messages]) => messages.length).map(([kind, messages]) => ({ id: kind, kind, title: messages.find(({ from }) => from === "owner")?.text.slice(0, 80) ?? "", updatedAt: messages.at(-1).at })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-  "talk/say": (demo, { kind, text: body, fresh }) => {
+  "agent/model": (_demo, { model }) => { saved.model = model; keep(); return { model }; },
+  "talks": (_demo, { query = "" }) => Object.entries(saved.talks).filter(([, messages]) => messages.length).map(([kind, messages]) => ({ id: kind, kind, title: messages.find(({ from }) => from === "owner")?.text.slice(0, 80) ?? "", updatedAt: messages.at(-1).at })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).flatMap((talk) => {
+    const said = query && saved.talks[talk.kind].find((message) => fold(message.text).includes(fold(query)));
+    return !query ? [talk] : said ? [{ ...talk, found: said.text.slice(0, 110) }] : [];
+  }),
+  "talk/say": (demo, { kind, text: body, notes = [], fresh }) => {
     if (answering) return { status: 409, error: "busy" };
     if (fresh || !saved.talks[kind]) saved.talks[kind] = [];
-    if (body) saved.talks[kind].push({ from: "owner", text: body, at: new Date().toISOString() });
+    if (body || notes.length) saved.talks[kind].push({ from: "owner", text: body ?? "", ...(notes.length ? { notes: notes.map((path) => ({ path, title: noteAt(demo, path)?.title ?? path })) } : {}), at: new Date().toISOString() });
     answering = { kind, text: "", tool: "", send: () => {} };
     void answer(demo, kind);
     return talkOf(kind);

@@ -28,9 +28,11 @@ export { parseTasks, type Task, type TaskPriority, type TaskStatus } from "./tas
 export { readFrontmatter, setFrontmatter, type FieldValue } from "./frontmatter.js";
 export { startHistory } from "./history.js";
 export { BACKUP_SETTINGS, BackupError, backupKey, Backups, parseRemote, restoreBackup, type BackupProblem, type BackupView, type Remote, type RestoredSettings } from "./backup.js";
-export { AgentSchema, agentEnv, checkAgent, findAgent, RUNNER_NAMES, RUNNERS, setAgent, type AgentCheck, type AgentConfig, type Runner } from "./agent.js";
+export { AgentSchema, agentEnv, agentModels, checkAgent, findAgent, RUNNER_NAMES, RUNNERS, setAgent, type AgentCheck, type AgentConfig, type AgentModel, type Runner } from "./agent.js";
 export { replaceFile } from "./files.js";
 export { applyWaiting } from "./pending.js";
+export { fold } from "./text.js";
+export { noteTitle } from "./notes.js";
 export { OwnerLibrary, type Book, type Change, type ChangeDetail } from "./library.js";
 export { resolveMarkdownPath } from "./notes.js";
 export { readSection, replaceSection } from "./sections.js";

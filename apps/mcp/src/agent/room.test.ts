@@ -400,7 +400,7 @@ withCli("talking over the web", () => {
 
   it("needs the owner's session and the page's own origin", async () => {
     const { send } = await web();
-    for (const path of ["/web/talk", "/web/talks", "/web/talk/say", "/web/talk/follow", "/web/talk/stop", "/web/tidy"]) {
+    for (const path of ["/web/talk", "/web/talks", "/web/talk/say", "/web/talk/follow", "/web/talk/stop", "/web/tidy", "/web/agent/model"]) {
       expect((await send(path, {}, { cookie: "" })).status, path).toBe(401);
       expect((await send(path, {}, { cookie: "", authorization: `Bearer ${token}` })).status, path).toBe(401);
       expect((await send(path, {}, { origin: "https://evil.example" })).status, path).toBe(403);
@@ -421,6 +421,28 @@ withCli("talking over the web", () => {
     expect(await (await send("/web/talk/follow", { kind: "chat" })).text()).toMatch(/"end"/);
     expect(await (await send("/web/library")).json()).toMatchObject({ interview: true, agent: { used: 1, busy: false, home: true } });
     expect((await kernel.readNote("personal", "goals/Goals.md")).content).toContain("- Run a race");
+  });
+
+  it("offers only the agent's own models, and keeps the choice", async () => {
+    const { helper, send } = await web();
+    helper.config.model = "configured";
+    expect(await (await send("/web/agent/model", { model: "--sandbox" })).json()).toMatchObject({ error: "invalid" });
+    expect(await (await send("/web/agent/model", { model: "configured" })).json()).toMatchObject({ id: "codex", model: "configured", models: [{ id: "configured" }] });
+    expect((await send("/web/agent/model", { model: null })).status).toBe(200);
+  });
+
+  it("finds conversations by what was said in them, and hands over the notes a message points to", async () => {
+    const { send, kernel, turn, helper } = await web();
+    await turn(DO({ say: "Büyük plan: İstanbul'a taşınmak." }));
+    const list = async (query: string) => (await send("/web/talks", { query })).json() as Promise<Array<{ found: string }>>;
+    expect((await list("istanbul"))[0]!.found).toContain("İstanbul");
+    expect(await list("ankara")).toEqual([]);
+    await expect(helper.say("chat", "en", { requestId: id(), text: "x", notes: ["../../secret.md"] })).rejects.toMatchObject({ code: "not_found" });
+    const file = join(kernel.config.vaults[0]!.path, "goals/Closed.md");
+    await writeFile(file, "---\nprivacy: restricted\nai_access: explicit-only\n---\n\n# Closed\n");
+    expect((await send("/web/talk/say", { kind: "chat", lang: "en", requestId: id(), text: "x", notes: ["goals/Closed.md"] })).status).toBe(404);
+    await send("/web/talk/say", { kind: "chat", lang: "en", requestId: id(), text: DO({ say: "ok" }), notes: ["goals/Goals.md"] });
+    expect((await helper.show("chat")).messages.filter(({ from }) => from === "owner").at(-1)!.notes).toMatchObject([{ path: "goals/Goals.md" }]);
   });
 
   it("works without an agent", async () => {

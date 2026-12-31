@@ -1,11 +1,10 @@
 // Starting to talk when nobody answers in the room yet: put an agent here, or go on in an AI app the owner already uses.
 import { appLinks } from "./library.js";
 import { speak } from "./company.js";
-import { button, call, el, explain, text } from "./shared.js";
+import { brandMark as mark, button, call, el, explain, text } from "./shared.js";
 
 const HELP = { antigravity: "https://antigravity.google/docs/sdk/quickstart/", claude: "https://code.claude.com/docs/en/setup", codex: "https://developers.openai.com/codex/cli" };
 const SIGN_IN = { claude: "claude auth login", codex: "codex login" };
-const mark = (id) => id === "gemini" || id === "antigravity" ? el("strong", { "aria-hidden": "true" }, id === "gemini" ? "✦" : "△") : el("img", { src: id === "claude" ? "brand-claude.svg" : "brand-openai.svg", alt: "", width: 26, height: 26 });
 
 /** `prompt` is what an app should be asked; `begin` runs once an agent is in the room. */
 export async function showMeet(place, { intro, prompt, begin, signedOut }) {

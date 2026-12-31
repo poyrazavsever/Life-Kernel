@@ -1,10 +1,10 @@
 // Talking with the companion, on a page of its own: messages, the answer as it is written, earlier conversations, and starting a meeting.
-import { chatPage } from "./chat-page.js";
+import { chatPage, talkIcon } from "./chat-page.js";
 import { createCompany, dots, speak } from "./company.js";
-import { createComposer, fileCard } from "./composer.js";
+import { createComposer, fileCard, noteCard } from "./composer.js";
 import { countWords, doing, events, firstWords } from "./library.js";
 import { parseMarkdown } from "./markdown.js";
-import { button, call, calm, el, explain, language, text } from "./shared.js";
+import { button, call, calm, el, explain, icon, language, text } from "./shared.js";
 
 const words = () => text().talk;
 export const TALKS = ["chat", "onboarding", "morning-plan", "daily-circle", "weekly-review", "monthly-review", "quarterly-review"];
@@ -27,7 +27,8 @@ export function createTalk(room) {
   const real = () => matchMedia("(hover: hover)").matches;
 
   const bubble = (from, children, extra = {}) => el("li", { class: from, ...extra }, el("span", { class: "visually-hidden" }, from === "owner" ? `${text().room.you}: ` : `${room.name()}: `), el("div", { class: "speech" }, children));
-  const message = ({ from, text: said, files = [] }) => bubble(from, from === "owner" ? [files.length ? el("ul", { class: "files" }, files.map((file) => fileCard(file))) : null, said ? el("p", {}, said) : null] : room.render(parseMarkdown(said)));
+  const message = ({ from, text: said, files = [], notes = [] }) => bubble(from, from === "owner" ? [files.length || notes.length ? el("ul", { class: "files" }, notes.map((note) => noteCard(note)), files.map((file) => fileCard(file))) : null, said ? el("p", {}, said) : null] : [...room.render(parseMarkdown(said)), navigator.clipboard ? copy(said) : null]);
+  const copy = (said) => { const node = el("button", { type: "button", class: "copy", "aria-label": words().copy, title: words().copy, onclick: async () => { try { await navigator.clipboard.writeText(said); node.title = words().copied; node.replaceChildren(icon("check")); setTimeout(() => { node.title = words().copy; node.replaceChildren(icon("copy")); }, 1500); } catch { /* the text can still be selected */ } } }, icon("copy")); return node; };
 
   /** Where the next word will come: the end of the last paragraph or list item. */
   function pen(speech) {
@@ -59,6 +60,14 @@ export function createTalk(room) {
   /** The answer is complete; wait until its last word stands on the page. */
   const writtenOut = () => new Promise((resolve) => { answer.ended = true; finished = () => { finished = undefined; resolve(); }; repaint(); });
 
+  /** What a slash offers here. */
+  function commands() {
+    const names = words().commands, go = (icon, [name, label, say], run) => ({ icon, name, label, say, run });
+    return [go("pen", names.fresh, startFresh), go("sun", names.plan), go("flag", names.sum), go("talk", names.next), go("book", names.note, () => composer.pickNote()), go("file", names.file, () => composer.pick()), go("folder", names.folder, () => composer.pickFolder()),
+      ...(room.agent()?.web ? [go("web", names.web, () => composer.toggleWeb())] : []), go("search", names.find, () => page.seek()),
+      ...room.meetings().filter(([id]) => names[id]).map(([id, label]) => go(talkIcon(id), [names[id], label], () => { location.hash = `#/talk/${id}`; }))];
+  }
+  function startFresh() { if (kind === "chat") begin(); else { afresh = true; location.hash = "#/talk/chat"; } }
   function ideas() {
     const { plan, web, file } = words().ideas;
     const idea = ([label, say], then) => button(label, () => { composer.fill({ text: say, ...then }); composer.focus(); }, { class: "button small" });
@@ -73,7 +82,7 @@ export function createTalk(room) {
     const failed = !busy && talk.error && talk.error !== "agent_stopped" ? talk.error : "";
     const help = chat ? words().chatHelp : kind === "onboarding" ? words().onboardingHelp : words().meetingHelp;
     page.node.classList.toggle("empty", empty);
-    page.title.textContent = empty && chat ? "" : title();
+    page.title.textContent = empty ? "" : chat ? messages.find(({ from, text: said }) => from === "owner" && said)?.text.slice(0, 90) ?? title() : title();
     body.replaceChildren(...[
       empty ? null : list,
       company.node,
@@ -93,23 +102,23 @@ export function createTalk(room) {
     try { const talks = await call("POST", "talks", {}); if (here === page) page?.conversations(talks, talk?.id); } catch (error) { lost(error); }
   }
 
-  async function say({ text: said = "", files = [], web, spoken = false }) {
-    const mine = turn, before = talk, sent = Boolean(said || files.length);
-    if (sent) talk = { ...talk, messages: [...talk.messages, { from: "owner", text: said, files }] };
+  async function say({ text: said = "", files = [], notes = [], web, spoken = false }) {
+    const mine = turn, before = talk, sent = Boolean(said || files.length || notes.length);
+    if (sent) talk = { ...talk, messages: [...talk.messages, { from: "owner", text: said, files, notes }] };
     delete talk.error;
     answer = { text: "", tool: "" };
     written = 0;
     draw();
     toEnd();
     try {
-      const begun = await call("POST", "talk/say", { kind, lang: language(), requestId: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, web, ...(said ? { text: said } : {}), ...(files.length ? { files: files.map(({ id }) => id) } : {}), ...(fresh ? { fresh: true } : talk.id ? { id: talk.id } : {}), ...(spoken ? { spoken } : {}) });
+      const begun = await call("POST", "talk/say", { kind, lang: language(), requestId: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, web, ...(said ? { text: said } : {}), ...(files.length ? { files: files.map(({ id }) => id) } : {}), ...(notes.length ? { notes: notes.map(({ path }) => path) } : {}), ...(fresh ? { fresh: true } : talk.id ? { id: talk.id } : {}), ...(spoken ? { spoken } : {}) });
       if (mine !== turn) return;
       talk.id = begun.id;
     } catch (error) {
       if (mine !== turn) return void lost(error);
       answer = null;
       company?.act("idle");
-      if (sent) composer.fill({ text: said, files, spoken });
+      if (sent) composer.fill({ text: said, files, notes, spoken });
       if (lost(error)) return;
       talk = before;
       return draw(explain(error));
@@ -195,8 +204,8 @@ export function createTalk(room) {
       place = target; kind = wanted; talk = null; answer = null; fresh = false;
       company = createCompany({ ...room.company(), title: title() });
       body = el("div", { class: "column talk-body" }, el("p", { role: "status" }, words().opening));
-      page = chatPage({ meetings: room.meetings(), link: (id) => `#/talk/${id}`, kind: which ? "" : wanted, leave: room.leave, fresh: () => { if (kind === "chat") begin(); else { afresh = true; location.hash = "#/talk/chat"; } } });
-      composer = createComposer({ send: say, stop: () => call("POST", "talk/stop").catch(lost), lost, web: Boolean(room.agent()?.web), agent: room.agent()?.name });
+      page = chatPage({ meetings: room.meetings(), link: (id) => `#/talk/${id}`, kind: which ? "" : wanted, leave: room.leave, fresh: startFresh, search: async (query) => { try { return await call("POST", "talks", { query }); } catch (error) { lost(error); return []; } } });
+      composer = createComposer({ send: say, stop: () => call("POST", "talk/stop").catch(lost), lost, web: Boolean(room.agent()?.web), agent: room.agent, books: room.books, commands });
       composer.node.hidden = true;
       page.scroll.append(body);
       page.scroll.addEventListener("scroll", () => { stick = atEnd(); });
@@ -207,7 +216,7 @@ export function createTalk(room) {
       shell.dataset.drop = words().files.drop;
       shell.addEventListener("dragover", (event) => { if (composer.node.hidden || !event.dataTransfer.types.includes("Files")) return; event.preventDefault(); over(true); });
       shell.addEventListener("dragleave", (event) => { if (!shell.contains(event.relatedTarget)) over(false); });
-      shell.addEventListener("drop", (event) => { over(false); if (composer.node.hidden || !event.dataTransfer.files.length) return; event.preventDefault(); composer.add([...event.dataTransfer.files]); });
+      shell.addEventListener("drop", (event) => { over(false); if (composer.node.hidden || !event.dataTransfer.files.length) return; event.preventDefault(); void composer.drop(event.dataTransfer); });
       place.replaceChildren(shell);
       const draft = drafts.get(kind);
       if (draft) composer.fill(draft);

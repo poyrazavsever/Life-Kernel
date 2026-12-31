@@ -7,7 +7,7 @@ import { z } from "zod";
 import { AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
 import { FileError, MAX_FILE, MAX_FILES } from "./agent/files.js";
 import { TALKS } from "./agent/prompt.js";
-import { TalkError, type RoomAgent, type TalkEvent } from "./agent/room.js";
+import { MAX_NOTES, TalkError, type RoomAgent, type TalkEvent } from "./agent/room.js";
 import { AttemptGuard, secretMatches } from "./attempts.js";
 
 export interface WebOptions {
@@ -112,7 +112,9 @@ const ResolveSchema = z.object({ ...VaultPick, keep: z.enum(["here", "backup"]),
 
 const talk = { kind: z.enum(TALKS), id: z.uuid().optional() };
 const TalkSchema = z.object(talk);
-const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional(), spoken: z.boolean().optional(), web: z.boolean().optional(), files: z.array(z.uuid()).max(MAX_FILES).optional() });
+const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional(), spoken: z.boolean().optional(), web: z.boolean().optional(), files: z.array(z.uuid()).max(MAX_FILES).optional(), notes: z.array(notePath).max(MAX_NOTES).optional() });
+const TalksSchema = z.object({ query: z.string().max(200).optional() });
+const ModelSchema = z.strictObject({ model: z.string().max(100).nullable() });
 const ChooseSchema = z.strictObject({ runner: z.enum(RUNNERS) });
 const TidySchema = z.object({ lang: z.enum(["en", "tr"]) });
 
@@ -329,7 +331,13 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
     } finally { choosing = false; }
     return { chosen: runner };
   }));
-  api.post("/talks", signedIn, handle(() => present().list()));
+  api.post("/talks", signedIn, handle((req) => present().list(parse(TalksSchema, req.body ?? {}).query)));
+  // Only a model the agent offers itself; the program and its other settings stay on the server.
+  api.post("/agent/model", signedIn, handle(async (req) => {
+    await present().choose(parse(ModelSchema, req.body).model);
+    await audit("web_agent_model");
+    return present().status();
+  }));
   api.post("/talk", signedIn, handle((req) => { const { kind, id } = parse(TalkSchema, req.body); return present().show(kind, id); }));
   // The file is the body as it is. Its name is a header, so it stays out of access logs.
   api.post("/talk/file", signedIn, express.raw({ type: "application/octet-stream", limit: MAX_FILE }), handle(async (req) => {
@@ -345,8 +353,8 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
     res.type(file.type).send((await files.open(file)).data);
   }));
   api.post("/talk/say", signedIn, handle(async (req) => {
-    const { kind, lang, requestId: request, text, fresh, spoken, id, files, web } = parse(SaySchema, req.body);
-    const talkId = await present().say(kind, lang, { requestId: request, ...(id ? { id } : {}), ...(files ? { files } : {}), ...(web === undefined ? {} : { web }), ...(text ? { text } : {}), ...(fresh ? { fresh } : {}), ...(spoken ? { spoken } : {}) });
+    const { kind, lang, requestId: request, text, fresh, spoken, id, files, notes, web } = parse(SaySchema, req.body);
+    const talkId = await present().say(kind, lang, { requestId: request, ...(id ? { id } : {}), ...(files ? { files } : {}), ...(notes ? { notes } : {}), ...(web === undefined ? {} : { web }), ...(text ? { text } : {}), ...(fresh ? { fresh } : {}), ...(spoken ? { spoken } : {}) });
     return present().show(kind, talkId);
   }));
   api.post("/talk/stop", signedIn, handle(async () => { present().stop(); return { ok: true }; }));

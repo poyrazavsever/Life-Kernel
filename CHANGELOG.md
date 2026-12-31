@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **The companion writes without asking.** In the library it no longer needs a yes for goals, decisions, or your profile. **Changes** shows everything it wrote and can undo it, now including new books. What was waiting in an older version is written at the first start.
+- **A new conversation page.** The list at the side has drawings, a search through everything that was said, and can be made narrow. Under **+** are files, whole folders, notes, and commands; `/` opens commands and `@` points to a note. The composer shows which program answers and lets you pick its model. An answer can be copied.
 - The companion's look, name, personality, and purposes are saved by themselves as you choose them.
 - The speech cloud leaves the screen together with the companion, the meeting sign is larger, and the shirt and tie are redrawn.
 
