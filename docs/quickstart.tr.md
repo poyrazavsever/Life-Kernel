@@ -20,13 +20,13 @@ AI'ı nasıl kullandığına göre yolunu seç:
 macOS ya da Linux'ta:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh -s -- --lang tr
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/mentor-agent/main/install.sh | sh -s -- --lang tr
 ```
 
 Windows'ta, PowerShell içinde:
 
 ```powershell
-irm https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/poyrazavsever/mentor-agent/main/install.ps1 | iex
 ```
 
 Birkaç soru sorar; emin olmadığında Enter'a bas. Ev klasöründeki `life-mentor` klasörüne kurar ve sunucuyu başlatır. Sunucu, sen oturum açınca (Linux'ta makine açılınca) ve çökerse kendiliğinden yeniden başlar. Sonunda bir adres ve bir parola gösterir. Adresi aç, yoldaşını giydir (seçimlerin kendiliğinden kaydedilir), sonra **Kütüphaneye geç**'e bas. Kurulumu yeniden çalıştırmanın zararı olmaz.
@@ -47,8 +47,8 @@ Son komut, notlarının bir kopyasını özel bir GitHub reposunda tutar; bkz. [
 <summary>Elle kurulum, kendiliğinden başlayan sunucu olmadan</summary>
 
 ```bash
-git clone https://github.com/poyrazavsever/life-mentor-agent.git
-cd life-mentor-agent
+git clone https://github.com/poyrazavsever/mentor-agent.git
+cd mentor-agent
 npm install
 npm run build
 npm run cli -- init ./vaults/personal --lang tr
@@ -78,8 +78,8 @@ Docker, Node.js 22 ya da üstü ve Git gerekir.
 1. **Kodu ve bir vault al.**
 
    ```bash
-   git clone https://github.com/poyrazavsever/life-mentor-agent.git
-   cd life-mentor-agent
+   git clone https://github.com/poyrazavsever/mentor-agent.git
+   cd mentor-agent
    npm install && npm run build
    npm run cli -- init ./vaults/personal --lang tr
    cp life-mentor.config.docker.example.json life-mentor.config.json
@@ -120,7 +120,7 @@ Docker, Node.js 22 ya da üstü ve Git gerekir.
 
 7. **AI uygulamanı bağla.**
    - **Claude.ai:** Settings, Connectors, özel bağlayıcı ekle ve `https://life-mentor.example.com/mcp` yaz.
-   - **ChatGPT:** ayarlarda Apps (Connectors) bölümünü bul, geliştirici modunu aç, aynı adresle ve OAuth girişiyle bir bağlayıcı oluştur. ChatGPT henüz uçtan uca denenmedi; bağlanamazsa gösterdiği hatayla [bir issue aç](https://github.com/poyrazavsever/life-mentor-agent/issues).
+   - **ChatGPT:** ayarlarda Apps (Connectors) bölümünü bul, geliştirici modunu aç, aynı adresle ve OAuth girişiyle bir bağlayıcı oluştur. ChatGPT henüz uçtan uca denenmedi; bağlanamazsa gösterdiği hatayla [bir issue aç](https://github.com/poyrazavsever/mentor-agent/issues).
 
    İki üründe de menü adları zaman zaman değişir; "custom connector" ya da "developer mode" ara.
 

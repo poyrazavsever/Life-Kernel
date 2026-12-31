@@ -8,7 +8,7 @@
 <p align="center"><strong>A pixel companion that remembers your life, in a library you own.</strong></p>
 
 <p align="center">
-  <a href="https://poyrazavsever.github.io/life-mentor-agent/">Try the demo</a> ·
+  <a href="https://poyrazavsever.github.io/mentor-agent/">Try the demo</a> ·
   <a href="assets/video/life-mentor-agent-en.mp4">Watch the film</a> ·
   <a href="docs/quickstart.md">Quick start</a> ·
   <a href="README.tr.md">Türkçe</a>
@@ -69,14 +69,14 @@ The [quick-start guide](docs/quickstart.md) walks through both paths: five minut
 Requirements: Node.js 22+ and Git. On macOS or Linux (for Windows, see the guide):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/mentor-agent/main/install.sh | sh
 ```
 
 It asks a few questions, starts the server now and whenever the machine starts, and shows the address of your library. `mentor-agent status` checks it, `mentor-agent update` updates it, and `mentor-agent backup connect` keeps a copy in a private GitHub repository. To do the steps by hand instead:
 
 ```bash
-git clone https://github.com/poyrazavsever/life-mentor-agent.git
-cd life-mentor-agent
+git clone https://github.com/poyrazavsever/mentor-agent.git
+cd mentor-agent
 npm install
 npm run build
 npm run cli -- init ./vaults/personal
@@ -176,7 +176,7 @@ See [Ritual reminders](docs/notifications.md#what-is-sent-where) and the [securi
 
 ## Contributing
 
-[Make your first contribution](CONTRIBUTING.md) · [Report a bug](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=bug.yml) · [Request a feature](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=feature.yml) · [Get help](.github/SUPPORT.md)
+[Make your first contribution](CONTRIBUTING.md) · [Report a bug](https://github.com/poyrazavsever/mentor-agent/issues/new?template=bug.yml) · [Request a feature](https://github.com/poyrazavsever/mentor-agent/issues/new?template=feature.yml) · [Get help](.github/SUPPORT.md)
 
 Try drawing a hat, translating the room or improving a starter shelf. Security issues should follow [SECURITY.md](SECURITY.md).
 

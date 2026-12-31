@@ -2,7 +2,7 @@
 services:
   life-mentor:
     # `docker compose pull` fetches the published image; `docker compose up -d --build` builds this checkout instead.
-    image: ghcr.io/poyrazavsever/life-mentor-agent:${LIFE_MENTOR_VERSION:-${LIFEKERNEL_VERSION:-latest}}
+    image: ghcr.io/poyrazavsever/mentor-agent:${LIFE_MENTOR_VERSION:-${LIFEKERNEL_VERSION:-latest}}
     build: .
     restart: unless-stopped
     # Run as the user that owns ./vaults so Obsidian on the host can still edit what the server writes.

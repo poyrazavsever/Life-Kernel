@@ -39,7 +39,7 @@ Tek bir repoyu aynı anda iki makinede çalışmak için kullanma; ikinci bilgis
 ## Yeni bir makineyi kopyadan kur
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh -s -- --restore hesap/repo
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/mentor-agent/main/install.sh | sh -s -- --restore hesap/repo
 ```
 
 GitHub CLI ile giriş yaptıysan hepsi bu. Yapmadıysan repoya ekleyeceğin bir anahtar gösterir, sonra komutu yeniden çalıştırırsın. Ardından yeni makinede Claude Code'a ya da Codex'e giriş yap, uygulamalarını ve bilgisayarlarını yeniden bağla. Eski makinenin anahtarını GitHub'dan sil.

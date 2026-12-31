@@ -2,7 +2,7 @@
 
 ## From Life Mentor Agent
 
-Life Mentor Agent became Mentor Agent in January 2027. The command is now `mentor-agent`; `life-mentor` keeps working for one release. Update as usual with `life-mentor update` (or `git pull`, `npm install`, `npm run build`), and use the new command afterwards. Your folder, config file, `LIFE_MENTOR_` variables, services, tokens, and connected AI apps keep their names and need no change.
+Life Mentor Agent became Mentor Agent in January 2027. The command is now `mentor-agent`; `life-mentor` keeps working for one release. Update as usual with `life-mentor update` (or `git pull`, `npm install`, `npm run build`), and use the new command afterwards. The repository is now `poyrazavsever/mentor-agent`; GitHub forwards the old address, so `update` keeps working. Your folder, config file, `LIFE_MENTOR_` variables, services, tokens, and connected AI apps keep their names and need no change.
 
 Mentorship rooms need two new folders and routes (vault layout 5). See what would be added, add it, and restart the server:
 
@@ -50,7 +50,7 @@ docker compose up -d --build --remove-orphans
 
 `--remove-orphans` removes the old `lifekernel` container, which would otherwise keep port 8787. Your `.env` works unchanged. The state volume is still called `lifekernel-state`, so connected apps stay signed in.
 
-Use `--build` until a release newer than `0.2.0-beta.0` is published. From then on images are at `ghcr.io/poyrazavsever/life-mentor-agent`; the old `life-kernel` image stays available but no longer updates.
+Use `--build` until a release newer than `0.2.0-beta.0` is published. From then on images are at `ghcr.io/poyrazavsever/mentor-agent`; the old `life-kernel` image stays available but no longer updates.
 
 ## Webhooks and API clients
 

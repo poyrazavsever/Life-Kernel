@@ -8,7 +8,7 @@ const NOTE = {
   en: ["Demo: Deniz is invented, and the answers are prepared. Nothing you type is sent anywhere.", "Set up your own", "Start over"],
   tr: ["Demo: Deniz uydurma biri, cevaplar da hazır. Yazdıkların hiçbir yere gitmez.", "Kendininkini kur", "Baştan başlat"]
 };
-const REPO = "https://github.com/poyrazavsever/life-mentor-agent";
+const REPO = "https://github.com/poyrazavsever/mentor-agent";
 
 // What the visitor did, kept until the tab is closed: how far the story is, the companion, and the conversations.
 const KEY = "life-mentor-demo-2";

@@ -8,7 +8,7 @@
 <p align="center"><strong>Hayatını hatırlayan bir piksel yoldaş, sana ait bir kütüphanede.</strong></p>
 
 <p align="center">
-  <a href="https://poyrazavsever.github.io/life-mentor-agent/">Demoyu dene</a> ·
+  <a href="https://poyrazavsever.github.io/mentor-agent/">Demoyu dene</a> ·
   <a href="assets/video/life-mentor-agent-tr.mp4">Filmi izle</a> ·
   <a href="docs/quickstart.tr.md">Hızlı başlangıç</a> ·
   <a href="README.md">English</a>
@@ -36,7 +36,7 @@ Kendi aboneliğinle Claude Code veya Codex’i, Google API anahtarıyla [Gemini 
 Node.js 22 ya da üstü ve Git gerekir. macOS ya da Linux'ta:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh -s -- --lang tr
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/mentor-agent/main/install.sh | sh -s -- --lang tr
 ```
 
 Birkaç soru sorar, sunucuyu başlatır, bundan sonra makineyle birlikte açılmasını sağlar ve kütüphanenin adresini gösterir. Windows ve internetten erişim için [hızlı başlangıç](docs/quickstart.tr.md) sayfasına bak.
@@ -71,7 +71,7 @@ Mimari, güvenlik modeli ve not biçimi gibi teknik sayfalar İngilizce: [tüm b
 
 ## Katkı
 
-[İlk katkını yap](CONTRIBUTING.md) · [Hata bildir](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=bug.yml) · [Özellik öner](https://github.com/poyrazavsever/life-mentor-agent/issues/new?template=feature.yml) · [Yardım al](.github/SUPPORT.md)
+[İlk katkını yap](CONTRIBUTING.md) · [Hata bildir](https://github.com/poyrazavsever/mentor-agent/issues/new?template=bug.yml) · [Özellik öner](https://github.com/poyrazavsever/mentor-agent/issues/new?template=feature.yml) · [Yardım al](.github/SUPPORT.md)
 
 Yeni bir kıyafet çizmek ya da yeni bir raf önermek iyi bir başlangıç: [CONTRIBUTING.md](CONTRIBUTING.md). Güvenlik açıklarını herkese açık bir issue yerine [SECURITY.md](SECURITY.md) içindeki yolla bildir.
 

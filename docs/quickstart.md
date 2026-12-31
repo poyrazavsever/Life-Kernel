@@ -20,13 +20,13 @@ You need [Node.js](https://nodejs.org) 22 or newer and Git. For [Gemini or Antig
 On macOS or Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/mentor-agent/main/install.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/poyrazavsever/mentor-agent/main/install.ps1 | iex
 ```
 
 It asks a few questions; when you are not sure, press Enter. It installs to `life-mentor` in your home folder, and starts the server. The server starts again by itself whenever you sign in, or on Linux with the machine, and after a crash. At the end it shows an address and a password. Open the address, dress your companion (your choices are saved by themselves), then press **Go to the library**. Running the installer again is safe.
@@ -47,8 +47,8 @@ The last command keeps a copy of your notes in a private GitHub repository; see 
 <summary>By hand, without a server that starts by itself</summary>
 
 ```bash
-git clone https://github.com/poyrazavsever/life-mentor-agent.git
-cd life-mentor-agent
+git clone https://github.com/poyrazavsever/mentor-agent.git
+cd mentor-agent
 npm install
 npm run build
 npm run cli -- init ./vaults/personal
@@ -78,8 +78,8 @@ You need Docker, Node.js 22 or newer, and Git.
 1. **Get the code and a vault.**
 
    ```bash
-   git clone https://github.com/poyrazavsever/life-mentor-agent.git
-   cd life-mentor-agent
+   git clone https://github.com/poyrazavsever/mentor-agent.git
+   cd mentor-agent
    npm install && npm run build
    npm run cli -- init ./vaults/personal
    cp life-mentor.config.docker.example.json life-mentor.config.json
@@ -120,7 +120,7 @@ You need Docker, Node.js 22 or newer, and Git.
 
 7. **Connect your AI app.**
    - **Claude.ai:** Settings, Connectors, add a custom connector, and enter `https://life-mentor.example.com/mcp`.
-   - **ChatGPT:** in Settings, find Apps (Connectors) and turn on developer mode, then create a connector with the same URL and OAuth sign-in. ChatGPT has not been verified end to end yet; if it cannot connect, [open an issue](https://github.com/poyrazavsever/life-mentor-agent/issues) with the error it shows.
+   - **ChatGPT:** in Settings, find Apps (Connectors) and turn on developer mode, then create a connector with the same URL and OAuth sign-in. ChatGPT has not been verified end to end yet; if it cannot connect, [open an issue](https://github.com/poyrazavsever/mentor-agent/issues) with the error it shows.
 
    Menu names in both products change from time to time; look for "custom connector" or "developer mode".
 

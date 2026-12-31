@@ -12,7 +12,7 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:22-alpine
 # These link the published image to this repository, so GitHub shows it under the repo and its license applies.
-LABEL org.opencontainers.image.source="https://github.com/poyrazavsever/life-mentor-agent" \
+LABEL org.opencontainers.image.source="https://github.com/poyrazavsever/mentor-agent" \
       org.opencontainers.image.description="Self-hosted, Markdown-native context layer for planning with AI agents" \
       org.opencontainers.image.licenses="MIT"
 ENV NODE_ENV=production

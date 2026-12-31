@@ -39,7 +39,7 @@ Do not use one repository as a way to work on two machines at once; connect the 
 ## Set up a new machine from the copy
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/poyrazavsever/life-mentor-agent/main/install.sh | sh -s -- --restore owner/name
+curl -fsSL https://raw.githubusercontent.com/poyrazavsever/mentor-agent/main/install.sh | sh -s -- --restore owner/name
 ```
 
 With the GitHub CLI signed in, that is all. Otherwise it prints a key to add to the repository, and you run it again. Then sign in to Claude Code or Codex on the new machine, and connect your apps and computers again. Remove the old machine's key on GitHub.

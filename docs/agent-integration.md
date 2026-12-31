@@ -7,7 +7,7 @@ Build the repository and configure your MCP client to execute:
 ```json
 {
   "command": "node",
-  "args": ["/absolute/path/to/life-mentor-agent/apps/mcp/dist/stdio.js"],
+  "args": ["/absolute/path/to/mentor-agent/apps/mcp/dist/stdio.js"],
   "env": { "LIFE_MENTOR_CONFIG": "/absolute/path/to/life-mentor.config.json" }
 }
 ```

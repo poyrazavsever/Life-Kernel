@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-> **Life Mentor Agent is now Mentor Agent.** The command is `mentor-agent`; `life-mentor` keeps working for one release, and nothing on your disk is renamed. See [upgrading](docs/upgrading.md).
+> **Life Mentor Agent is now Mentor Agent.** The command is `mentor-agent`; `life-mentor` keeps working for one release, and nothing on your disk is renamed. The repository moved to `poyrazavsever/mentor-agent`; GitHub forwards the old address. See [upgrading](docs/upgrading.md).
 
 - **Mentorship rooms.** Open a room for a subject under **Mentorships**: software, school or an exam, economy, a part of life, or something else. A short interview becomes a roadmap on the wall. Lessons explain, work through an example with you, and set a task for you alone; questions and short exams have a screen of their own (choices, gaps, "what does this print?", your own words). Topics you got wrong come back on later days. Your companion is the same everywhere, and wears and teaches what you pick for the room. See [mentorship rooms](docs/mentorships.md). Needs vault layout 5, see [upgrading](docs/upgrading.md).
 - **Homework on your own computer.** Run `node ~/.life-mentor/link.mjs homework` in the folder of a task, and your mentor can read it, build it, and run its tests. It never changes a file, runs only commands on a list on your computer, and shows there everything it does.
