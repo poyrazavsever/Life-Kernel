@@ -18,6 +18,17 @@ To let your companion answer, run `mentor-agent agent install claude` (or `codex
 
 If the installer says the service could not be kept running without a sign-in, run `sudo loginctl enable-linger <user>` once.
 
+### Speech recognition
+
+The microphone in the library works without this: the browser writes down what you say. Your own server does it better, above all with technical words and with two languages in one sentence, and the sound then stays on it:
+
+```bash
+mentor-agent speech install
+mentor-agent service restart
+```
+
+It needs Python 3.10 or newer with `venv` (on Debian and Ubuntu `sudo apt install python3-venv`; `--python <path>` picks another one), about 2.5 GB on the disk, and 1.8 GB of free memory while somebody speaks. The recognizer starts when the microphone is pressed and leaves the memory after a quarter of an hour. On two processor cores a sentence takes two to three seconds. It is [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with the Whisper large-v3-turbo model, both under the MIT license, kept in `speech/` in the state folder. `mentor-agent speech` tells whether it is ready, and `mentor-agent speech off` goes back to the browser. `speech.threads` in the config limits the processor cores. The Docker image has no Python, so there the browser keeps listening.
+
 ### Updating by itself
 
 `mentor-agent update` brings a server installed this way up to date, and puts the old version back if the new one does not answer. In your own fork, GitHub can run it over SSH after each push to `main` that passes the tests:

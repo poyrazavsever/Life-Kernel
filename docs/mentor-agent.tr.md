@@ -4,13 +4,13 @@ Life Mentor Agent, istediğin konuda mentorluk yapan **Mentor Agent**'a dönüş
 
 ## Ürün
 
-Tek bir yoldaşın ve birden fazla odan var. Hayat odası merkezdedir; C#, SQL, sınav ya da ekonomi gibi mentorluklar orada konuştuklarından doğar ve kendi odasını alır. Aynı yoldaş her odada seni tanır, odaya göre kıyafetini ve öğretme tarzını değiştirir. Bütün hafıza yine sana ait düz Markdown dosyalarıdır.
+Tek bir yoldaşın ve birden fazla odan var. Hayat odası merkezdedir; C#, SQL, sınav ya da ekonomi gibi mentorluklar orada konuştuklarından doğar ve kendi odasını alır. Aynı yoldaş her odada seni tanır, kıyafeti ve öğretme tarzı da her yerde aynıdır. Bütün hafıza yine sana ait düz Markdown dosyalarıdır.
 
 ## Verilen kararlar
 
 | Konu | Karar |
 | --- | --- |
-| Karakter | Bütün odalarda aynı yoldaş. Öğretme tarzı odaya göre değişir; kıyafeti sol üstteki karakter sayfasından seçersin. |
+| Karakter | Bütün odalarda aynı yoldaş. Nasıl anlattığı, sol üstteki karakter sayfasında bir kez seçtiğin kişilikten gelir; kıyafeti de orada. |
 | Odaların ilişkisi | Hayat odası merkez. Diğer mentorluklar oradaki konuşmalardan doğar; notlar ve plan birbirine bağlıdır. |
 | Yeni mentorluk | Hazır bir tür seçilir, ardından kısa bir görüşme yol haritasını çıkarır. |
 | İlerleme | Mentor önerir, kullanıcı karar verir. Hiçbir adım kilitli değildir; zayıf konular yeniden sorulur. |

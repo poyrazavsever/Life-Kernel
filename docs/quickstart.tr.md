@@ -185,6 +185,7 @@ Sohbet tüm sayfayı kaplar. Toplantılar ve önceki konuşmalar yanda durur, **
 Yazı alanının yanındaki mikrofona bas ve konuş. Söylediklerin, arada duraklasan da, konuştukça alana yazılır. **Gönder** ya da Enter ile gönder; önce düzeltmek istersen mikrofona yeniden basıp dinlemeyi bitir. Yoldaşın yazarak cevap verir. Yazmaya başlayınca, sayfadan ayrılınca ya da bir süre konuşmayınca dinleme kendiliğinden de durur.
 
 - **Senin sesin:** Konuşmayı yazıya tarayıcı çevirir. Chrome ve Edge bunun için sesi kendi şirketlerinin sunucularına gönderir. Mentor Agent'a yalnızca yazı gelir, elle yazdığın bir mesaj gibi. Firefox dinleyemediği için orada mikrofon görünmez.
+- **Daha iyisi, kendi sunucunda:** Bir kez `mentor-agent speech install` çalıştır. Söylediklerini artık kendi sunucun yazar, Türkçe cümledeki İngilizce sözcükleri tanır ve odalarındaki adları bilir. Ses başka bir yere gitmez ve saklanmaz; Firefox'ta da çalışır. Bkz. [sunucunda ses tanıma](self-hosting.tr.md#ses-tanıma).
 - **Telefonda ya da başka bir bilgisayarda:** Tarayıcılar mikrofona yalnızca https üzerinden izin verir; [uzak adresini](remote.tr.md) kullan. Sunucunun çalıştığı bilgisayarda `http://localhost:8787` yeterlidir.
 
 ## Diğer işlerini getir
