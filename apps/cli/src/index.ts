@@ -4,7 +4,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AgentSchema, BackupError, backupKey, Backups, defaultStateDir, parseRemote, restoreBackup, type RestoredSettings, briefAgenda, checkAgent, RUNNER_NAMES, RUNNERS, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, SessionLinks, sendTestNotification, setAgent, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultLocale, vaultMetaDir, type RitualId, type Runner } from "@life-mentor/core";
+import { AgentSchema, BackupError, backupKey, Backups, defaultStateDir, parseRemote, restoreBackup, type RestoredSettings, briefAgenda, checkAgent, RUNNER_NAMES, RUNNERS, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, installSpeech, SessionLinks, sendTestNotification, setAgent, setSpeech, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultLocale, vaultMetaDir, type RitualId, type Runner } from "@life-mentor/core";
 import { CLIENTS, connectSnippet, isClient } from "./connect.js";
 import { addLayoutRoutes } from "./routes.js";
 import { checkRemote } from "./remote-check.js";
@@ -87,6 +87,19 @@ ${content}
     if (runner === "gemini" || runner === "antigravity") return output({ agent, next: googleSetup(runner) });
     const login = runner === "claude" ? "claude auth login" : "codex login";
     return output({ agent, next: `Sign in with "${login}" as the user that runs the server, then run "mentor-agent service install", which also restarts it. A server you start by hand only needs a restart.` });
+  }
+  if (command === "speech") {
+    const restart = "Restart the server: mentor-agent service restart";
+    if (args[0] === "off") { await setSpeech(configPath, null); return output({ speech: null, next: restart }); }
+    const config = await loadConfig(configPath);
+    if (args[0] === "install") {
+      const speech = await installSpeech(config.stateDir, flag("--python"), (line) => { process.stderr.write(`${line}\n`); });
+      await setSpeech(configPath, speech);
+      return output({ speech, next: restart });
+    }
+    if (args[0]) throw new Error("Usage: mentor-agent speech [install [--python <path>] | off]");
+    const { speech } = config;
+    return output({ speech: speech ?? null, ready: speech ? existsSync(speech.python) && existsSync(speech.model) : false, ...(speech ? {} : { next: "mentor-agent speech install" }) });
   }
   if (command === "setup") return setup();
   if (command === "update") {

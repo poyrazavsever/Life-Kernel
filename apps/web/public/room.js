@@ -11,7 +11,8 @@ import { showMeet } from "./meet.js";
 import { COVERS, PATTERNS, spine as drawSpine, WINDOW, windowView } from "./scenery.js";
 import { chatPage } from "./chat-page.js";
 import { button, call, door as signInDoor, el, explain, icon, language, setLanguage, text } from "./shared.js";
-import { lessonLink, roomLink, roomSettings, showHall, takeAct } from "./mentorship.js";
+import { colored, languageOf } from "./code.js";
+import { lessonLink, roomLink, showHall, takeAct } from "./mentorship.js";
 import { openQuiz } from "./quiz.js";
 import { bookMoves, pageTurn, setSound, soundOn } from "./sound.js";
 import { keep, openStudio } from "./studio.js";
@@ -24,7 +25,7 @@ const REFRESH_MS = 10_000;
 /** The server answers a search with at most this many books. */
 const MOST_HITS = 40;
 const app = document.getElementById("app");
-const state = { catalog: null, vault: undefined, vaults: [], version: "", books: [], areas: {}, companion: null, now: "", rituals: [], query: "", arrivals: [], fresh: new Set(), base: "#/", home: "#/", ready: false, agent: null, interview: false };
+const state = { catalog: null, vault: undefined, vaults: [], version: "", books: [], areas: {}, companion: null, now: "", rituals: [], query: "", arrivals: [], fresh: new Set(), base: "#/", home: "#/", ready: false, agent: null, ears: false, interview: false };
 /** The library, and the mentorship room that covers it while one stands in there. `state.home` is the address of the one in sight. */
 let world = null, subject = null;
 const queue = [];
@@ -162,7 +163,7 @@ const phase = () => light(Number(state.now.slice(11, 13)));
 /** The meetings that can be opened beside a conversation; the interview only until it is done. */
 const meetings = () => [...(state.interview ? [["onboarding", text().talk.onboarding]] : []), ...TALKS.filter((kind) => words().meetings[kind]).map((kind) => [kind, words().meetings[kind][0]])];
 const conversation = createTalk({
-  render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: phase() }), phase, meetings, agent: () => state.agent, books: () => state.books.filter(({ locked }) => !locked).sort((a, b) => b.touched - a.touched).map((book) => ({ path: book.path, title: titleOf(book), kind: kindName(book.type) })), locale, leave: () => leave("sheet"), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
+  render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: phase() }), phase, meetings, agent: () => state.agent, ears: () => state.ears, books: () => state.books.filter(({ locked }) => !locked).sort((a, b) => b.touched - a.touched).map((book) => ({ path: book.path, title: titleOf(book), kind: kindName(book.type) })), locale, leave: () => leave("sheet"), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
   signedOut: (error) => door(explain(error))
 });
 
@@ -276,6 +277,7 @@ function render(nodes) {
       return book ? el("a", { href: noteLink(book.path) }, children) : el("span", { class: "missing" }, children);
     }
     if (node.tag === "a") return el("a", { href: node.href, target: "_blank", rel: "noopener noreferrer" }, children);
+    if (node.tag === "pre" && node.language) return el("pre", {}, el("code", {}, colored(node.children[0].children[0], languageOf(node.language))));
     if (node.tag === "table") return el("div", { class: "wide", tabindex: "0" }, el("table", {}, children));
     if (node.tag === "li" && node.done !== undefined) return el("li", { class: `task${node.done ? " done" : ""}` }, el("span", { class: "visually-hidden" }, `${node.done ? words().done : words().open}: `), children);
     if (!TAGS.has(node.tag)) return el("span", {}, children);
@@ -445,7 +447,7 @@ const sheets = {
   rooms() { void showHall(openWindow("sheet", "hall-window", text().rooms.title, []), mentoring()); },
   async road(key) {
     const place = openWindow("sheet", "hall-window", text().rooms.roadmap, [el("p", { class: "quiz-wait", role: "status" }, text().talk.opening)]);
-    try { const room = await findRoom(state.vault, key); if (place.isConnected) showRoad(place, room, canTalk()); } catch (error) {
+    try { const room = await findRoom(state.vault, key); if (place.isConnected) showRoad(place, room, { ...mentoring(), changed: (next) => { if (subject?.path === next.path) subject.set(next); } }); } catch (error) {
       if (!mentoring().lost(error) && place.isConnected) place.replaceChildren(el("p", { class: "quiz-wait error", role: "alert" }, explain(error)));
     }
   },
@@ -515,8 +517,7 @@ const sheets = {
   character() {
     const place = openWindow("sheet", "studio-window", text().title, []);
     void openStudio(place, {
-      catalog: state.catalog, signedOut: (error) => door(explain(error)), close: () => leave("sheet"),
-      room: () => subject?.room ? roomSettings(subject.room, { ...mentoring(), changed: (room) => subject?.set(room) }) : null,
+      catalog: state.catalog, signedOut: (error) => door(explain(error)), close: () => leave("sheet"), inside: Boolean(subject),
       shown: (companion) => { state.companion = companion; drawBar(); world?.act("idle"); subject?.dress(); }, saved: (companion) => { state.companion = companion; drawBar(); }
     });
   },
@@ -638,8 +639,8 @@ function draw() {
 }
 
 function adopt(answer) {
-  const { books, areas, vault, vaults, version, now, rituals, companion, agent = null, interview, backupStopped } = answer;
-  Object.assign(state, { vault, vaults, version, now, rituals, companion, agent, interview, backupStopped });
+  const { books, areas, vault, vaults, version, now, rituals, companion, agent = null, ears = false, interview, backupStopped } = answer;
+  Object.assign(state, { vault, vaults, version, now, rituals, companion, agent, ears, interview, backupStopped });
   if (!books) return [];
   const before = state.books;
   Object.assign(state, { books, areas });

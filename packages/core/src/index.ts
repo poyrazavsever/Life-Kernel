@@ -13,6 +13,7 @@ import { commitPaths, contentBefore, requestCommit, type HistoryResult } from ".
 import { ritualCalendar } from "./ics.js";
 import { aliasEnv, defaultStateDir, vaultMetaDir } from "./legacy.js";
 import { AgentSchema } from "./agent.js";
+import { SpeechSchema } from "./speech.js";
 import { NotificationsSchema } from "./nudges.js";
 import { evaluateRituals, parseQuietHours, RITUAL_FIELDS, RITUAL_IDS, type Outcome, type QuietHours, type RitualId, type RitualStatus } from "./rituals.js";
 import { rankNotes, type Candidate } from "./ranking.js";
@@ -28,6 +29,7 @@ export { parseTasks, type Task, type TaskPriority, type TaskStatus } from "./tas
 export { readFrontmatter, setFrontmatter, type FieldValue } from "./frontmatter.js";
 export { startHistory } from "./history.js";
 export { BACKUP_SETTINGS, BackupError, backupKey, Backups, parseRemote, restoreBackup, type BackupProblem, type BackupView, type Remote, type RestoredSettings } from "./backup.js";
+export { installSpeech, setSpeech, SOFTWARE_TERMS, SpeechSchema, type SpeechConfig } from "./speech.js";
 export { AgentSchema, agentEnv, agentModels, checkAgent, findAgent, RUNNER_NAMES, RUNNERS, setAgent, type AgentCheck, type AgentConfig, type AgentModel, type Runner } from "./agent.js";
 export { replaceFile } from "./files.js";
 export { applyWaiting } from "./pending.js";
@@ -41,9 +43,9 @@ export { BriefsSchema, briefAgenda, defaultCreateMessage, prepareBrief, type Bri
 export { createAgentToken, findAgentToken, grantScopes, grantsFromScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, type AgentToken, type VaultGrants } from "./access.js";
 export { capture, inboxItems, type CaptureResult, type InboxNote } from "./capture.js";
 export { actionLink, actionSecret, verifyAction, NUDGE_ACTIONS, type NudgeAction } from "./actions.js";
-export { COMPANION_NOTE, PURPOSES, readCompanion, readPurposes, SLIDERS, type Companion, type Purpose, type Slider } from "./companion.js";
+export { COMPANION_NOTE, PURPOSES, readCompanion, readPurposes, SLIDERS, teachingLines, type Companion, type Purpose, type Slider } from "./companion.js";
 export { TURKISH_HEADINGS } from "./headings.js";
-export { KIND_LINES, MENTORSHIP_KINDS, MentorshipError, Mentorships, PRACTICE_STEPS, practise, readMentorship, readPractice, readRoadmap, TEACHING_LINES, TEACHING_STYLES, type Lesson, type Mentorship, type MentorshipKind, type TeachingStyle } from "./mentorship.js";
+export { KIND_LINES, MENTORSHIP_KINDS, MentorshipError, Mentorships, PRACTICE_STEPS, practise, readMentorship, readPractice, readRoadmap, type Lesson, type Mentorship, type MentorshipKind } from "./mentorship.js";
 export { currentScopes, defaultConfigPath, defaultStateDir, VAULT_META_DIR, vaultLocale, vaultMetaDir } from "./legacy.js";
 export { HOMEWORK_LIMITS, homeworkCommand, LINK_TOOLS, plainName, withoutSecrets, type HomeworkResult, type HomeworkTask, type LinkTool, type SessionReport } from "./link-client.js";
 export { LinkError, SessionLinks, type LinkView, type ReportResult } from "./links.js";
@@ -108,7 +110,9 @@ const ConfigSchema = z.object({
   /** Ritual reminders; absent means none are sent. */
   notifications: NotificationsSchema.optional(),
   /** The agent that answers in the library room; absent means conversations happen only in connected AI apps. */
-  agent: AgentSchema.optional()
+  agent: AgentSchema.optional(),
+  /** Speech recognition on this computer; absent means the browser does it. */
+  speech: SpeechSchema.optional()
 });
 
 function FieldValueSchema() {

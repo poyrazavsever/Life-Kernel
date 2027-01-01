@@ -32,7 +32,7 @@ The starter vault is a method-neutral scaffold in English or Turkish (`mentor-ag
 | `state/Current State.md` | Dated snapshot of where things stand | `state` |
 | `state/Open Questions.md` | What an agent needs to know and must not guess | `state` |
 | `courses/`, `books/` | One note per course or book; those with `status: active` appear in reviews | `course`, `book` |
-| `mentorships/` | One note per mentorship room: `kind`, `teaching`, the roadmap, and the topics to practise | `mentorship` |
+| `mentorships/` | One note per mentorship room: `kind`, the roadmap, and the topics to practise | `mentorship` |
 | `lessons/` | One note per lesson; `mentorship` is the path of its room | `lesson` |
 | `ideas/` | Ideas that are not commitments; `new`, `adopted`, or `dropped` | `idea` |
 | `finances/` | Income, subscriptions, debts, savings; new notes are `restricted` | `finance` |

@@ -10,9 +10,9 @@ const room = (change) => ({ kind: "software", total: 5, practice: { due: [], lat
 describe("a mentorship room", () => {
   it("offers only the interview until there is a roadmap", () => expect(actsOf(room({ total: 0 }))).toEqual(["interview"]));
   it("puts what is due before the next lesson", () => {
-    expect(actsOf(room())).toEqual(["lesson", "homework", "exam", "next"]);
-    expect(actsOf(room({ practice: { due: ["Joins"], later: 1 } }))).toEqual(["practice", "lesson", "homework", "exam", "next"]);
-    expect(actsOf(room({ kind: "life", practice: { due: [], later: 2 } }))).toEqual(["lesson", "exam", "practice", "next"]);
+    expect(actsOf(room())).toEqual(["lesson", "drill", "homework", "exam", "next"]);
+    expect(actsOf(room({ practice: { due: ["Joins"], later: 1 } }))).toEqual(["practice", "lesson", "drill", "homework", "exam", "next"]);
+    expect(actsOf(room({ kind: "life", practice: { due: [], later: 2 } }))).toEqual(["lesson", "drill", "exam", "practice", "next"]);
   });
   it("goes on at the first step that is not done", () => {
     expect(nextStep([{ steps: [{ done: true }] }, { steps: [{ done: true }, { done: false }] }])).toEqual([1, 1]);

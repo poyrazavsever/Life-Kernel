@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import express from "express";
 import { describe, expect, it } from "vitest";
-import { AgentSchema, Backups, PURPOSES, SLIDERS, startHistory, MENTORSHIP_KINDS, TEACHING_STYLES } from "@life-mentor/core";
+import { AgentSchema, Backups, PURPOSES, SLIDERS, startHistory, MENTORSHIP_KINDS } from "@life-mentor/core";
 import { RoomAgent } from "./agent/room.js";
 import { createHttpApp, type HttpAppOptions } from "./app.js";
 import { session } from "./testkit.js";
@@ -15,12 +15,11 @@ const token = "static-token-for-the-web-tests";
 const ownerSecret = "owner-secret-for-the-web-tests";
 
 it("offers every slider and purpose in the studio", async () => {
-  const { STRINGS } = await import(new URL("../../web/public/strings.js", import.meta.url).href) as { STRINGS: Record<string, { sliders: object; purposes: object; rooms: { kinds: object; teachings: object; } }> };
+  const { STRINGS } = await import(new URL("../../web/public/strings.js", import.meta.url).href) as { STRINGS: Record<string, { sliders: object; purposes: object; rooms: { kinds: object; } }> };
   expect(Object.keys(STRINGS.en!.sliders)).toEqual([...SLIDERS]);
   expect(Object.keys(STRINGS.en!.purposes)).toEqual([...PURPOSES]);
   const { rooms } = STRINGS.en!;
   expect(Object.keys(rooms.kinds)).toEqual([...MENTORSHIP_KINDS]);
-  expect(Object.keys(rooms.teachings)).toEqual([...TEACHING_STYLES]);
 });
 
 async function studio(options: Partial<HttpAppOptions> = {}) {

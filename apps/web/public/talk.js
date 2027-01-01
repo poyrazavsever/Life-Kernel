@@ -1,6 +1,6 @@
 // Talking with the companion, on a page of its own: messages, the answer as it is written, earlier conversations, and starting a meeting.
 import { chatPage, talkIcon } from "./chat-page.js";
-import { createCompany, dots, speak } from "./company.js";
+import { createCompany, speak } from "./company.js";
 import { createComposer, fileCard, noteCard } from "./composer.js";
 import { countWords, doing, events, firstWords } from "./library.js";
 import { parseMarkdown } from "./markdown.js";
@@ -45,7 +45,10 @@ export function createTalk(room) {
     const speech = last.querySelector(".speech"), all = written >= countWords(answer.text);
     speech.replaceChildren(...room.render(parseMarkdown(firstWords(answer.text, written))));
     if (written && !(all && answer.tool)) pen(speech);
-    if (all && (answer.tool || !answer.text)) speech.append(el("p", { class: "doing" }, words()[doing(answer.tool)], dots()));
+    // Its figure shows that it is thinking or reading; here only screen readers are told, and the bubble waits for words.
+    last.classList.toggle("waiting", !written);
+    const now = all && (answer.tool || !answer.text) ? words()[doing(answer.tool)] : "", told = last.querySelector(".doing");
+    if (told && told.textContent !== now) told.textContent = now;
     company?.act(!all ? "talk" : !answer.text && !answer.tool ? "think" : answer.tool ? "read" : "talk");
     if (stay) toEnd();
   }
@@ -82,7 +85,7 @@ export function createTalk(room) {
     if (!place || !talk) return;
     const { messages } = talk, busy = Boolean(answer), empty = messages.length === 0 && !busy, chat = kind === "chat";
     const list = el("ol", { class: "messages" }, messages.map(message));
-    if (busy) { if (messages.at(-1)?.from === "owner") list.lastElementChild.classList.add("new"); list.append(bubble("companion", [], { class: "companion answer new" })); }
+    if (busy) { if (messages.at(-1)?.from === "owner") list.lastElementChild.classList.add("new"); const next = bubble("companion", [], { class: "companion answer new waiting" }); next.append(el("p", { class: "doing visually-hidden", role: "status" })); list.append(next); }
     const failed = !busy && talk.error && talk.error !== "agent_stopped" ? talk.error : "";
     const help = mentorship ? (mentorship.nextAction ? text().rooms.sayNext(mentorship.nextAction) : text().rooms.then) : chat ? words().chatHelp : kind === "onboarding" ? words().onboardingHelp : words().meetingHelp;
     page.node.classList.toggle("empty", empty);
@@ -211,7 +214,7 @@ export function createTalk(room) {
       company = createCompany({ ...room.company(), title: title() });
       body = el("div", { class: "column talk-body" }, el("p", { role: "status" }, words().opening));
       page = chatPage({ meetings: mentorship ? [] : room.meetings(), link: (id) => `#/talk/${id}`, kind: which ? "" : wanted, leave: mentorship ? () => { location.hash = roomLink(within.path); } : room.leave, ...(mentorship ? { back: text().rooms.shelfBack, listed: (id) => lessonLink(within.path, id) } : {}), fresh: startFresh, search: async (query) => { try { return await call("POST", "talks", { query, ...where() }); } catch (error) { lost(error); return []; } } });
-      composer = createComposer({ send: say, stop: () => call("POST", "talk/stop").catch(lost), lost, web: Boolean(room.agent()?.web), agent: room.agent, books: room.books, commands });
+      composer = createComposer({ send: say, stop: () => call("POST", "talk/stop").catch(lost), lost, web: Boolean(room.agent()?.web), agent: room.agent, books: room.books, commands, ears: room.ears, place: () => mentorship?.path });
       composer.node.hidden = true;
       page.scroll.append(body);
       page.scroll.addEventListener("scroll", () => { stick = atEnd(); });

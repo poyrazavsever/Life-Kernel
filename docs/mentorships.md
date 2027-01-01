@@ -2,7 +2,7 @@
 
 *[Türkçe](mentorships.tr.md)*
 
-Your companion knows your whole life. For a subject you want to learn or work on for weeks, such as C#, an exam, or speaking in public, you open a room of its own. The companion is the same person everywhere; its way of teaching changes with the room.
+Your companion knows your whole life. For a subject you want to learn or work on for weeks, such as C#, an exam, or speaking in public, you open a room of its own. The companion is the same person everywhere; how it teaches follows from the one character you gave it, not from the room.
 
 The first door is always your **life mentorship**: the conversations and meetings about your whole life. Nothing replaces it, and the other rooms are parts of it. They all stand in one vault, so what you learn in a room is known in your evening circle, and the other way round. You do not need a vault for each subject.
 
@@ -10,7 +10,7 @@ You need the library with an agent in it, see [quickstart](quickstart.md). An in
 
 ## Open a room
 
-Press **Mentorships** in the library, then **New mentorship**, and choose what it is about. An interview follows, a few numbered questions at a time: what you want to do with the subject, what you can already do and where you get stuck, which parts matter to you, how you want to be taught, and when you have time. To settle how you are taught, your mentor explains one small idea in several ways and you pick the one you like, say how detailed it may be, and how strict. What your companion already knows from your life is not asked again. Out of it comes a roadmap. Say what you would change; nothing on it is locked.
+Press **Mentorships** in the library, then **New mentorship**, and choose what it is about. An interview follows, a few numbered questions at a time: what you want to do with the subject, what you can already do and where you get stuck, which parts matter to you, and when you have time. What your companion already knows from your life is not asked again. Out of it comes a roadmap. Say what you would change; nothing on it is locked.
 
 ## The room
 
@@ -22,21 +22,32 @@ The room is a place like the library: walk with the arrow keys or drag it, and c
 - **The bookcase** holds the room's note and its lessons.
 - What you can do now stands in the bar at the top, and the door leads back to the library.
 
-To change how your mentor teaches here, or to let the room rest, open the character page at the top left and choose **Personality**.
+To let the room rest or to call it finished, open the roadmap and go to its end.
+
+How your mentor teaches is part of its character: order, pace, initiative, curiosity, and the other sliders under **Personality** on the character page at the top left hold in every room.
 
 ## A lesson
 
 1. The idea, starting from something you know, in text you can go back to.
 2. A small example that you work through together.
-3. Questions on a screen of their own: choosing, filling a gap, saying what a program prints, or answering in your own words.
+3. Questions and exercises on a screen of their own, see below.
 4. A task of your own.
 5. What is next. The mentor recommends, you decide.
 
 **Short exam** asks about everything so far, with more on what was hard. Topics you got wrong come back after some days under **Practise**, until you have them right several times.
 
+## Exercises
+
+**Exercises** in the bar gives you something to do with your hands, and lessons have them too:
+
+- **Write code** in an editor with colors and line numbers. **Check** has your mentor read it and say what is right and wrong on which line; change it and check again as often as you like. The code is read, not run.
+- **Put lines in order**, drag words into gaps, sort things into boxes, or connect what belongs together with a cable.
+
+Everything can be dragged, clicked, or done with the keyboard. Each check counts as one of the agent's turns of the day.
+
 ## Homework
 
-You write code on your own computer, not in the browser. [Connect the computer](connections.md) once, then run this in the folder of the task and leave it open:
+Programs that have to run are written on your own computer, not in the browser. [Connect the computer](connections.md) once, then run this in the folder of the task and leave it open:
 
 ```bash
 node ~/.life-mentor/link.mjs homework

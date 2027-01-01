@@ -17,6 +17,17 @@ Yoldaşının cevap verebilmesi için `mentor-agent agent install claude` (ya da
 
 Kurulum programı hizmetin giriş yapılmadan çalışır tutulamadığını söylerse, `sudo loginctl enable-linger <user>` komutunu bir kez çalıştır.
 
+### Ses tanıma
+
+Kütüphanedeki mikrofon bu olmadan da çalışır: konuşmanı tarayıcı yazar. Kendi sunucun bunu daha iyi yapar, özellikle teknik sözcüklerde ve bir cümlede iki dil geçtiğinde; ses de sunucunda kalır:
+
+```bash
+mentor-agent speech install
+mentor-agent service restart
+```
+
+`venv` içeren Python 3.10 ya da üstü (Debian ve Ubuntu'da `sudo apt install python3-venv`; `--python <yol>` başka birini seçer), diskte yaklaşık 2,5 GB ve konuşurken 1,8 GB boş bellek gerekir. Tanıyıcı mikrofona basınca başlar, on beş dakika sonra bellekten çıkar. İki işlemci çekirdeğinde bir cümle iki üç saniye sürer. Kullanılan, Whisper large-v3-turbo modeliyle [faster-whisper](https://github.com/SYSTRAN/faster-whisper); ikisi de MIT lisanslıdır ve durum klasöründe `speech/` altında durur. `mentor-agent speech` hazır olup olmadığını söyler, `mentor-agent speech off` tarayıcıya geri döner. Config'teki `speech.threads` kullanacağı çekirdekleri sınırlar. Docker imajında Python yoktur; orada tarayıcı dinlemeye devam eder.
+
 ### Kendiliğinden güncelleme
 
 `mentor-agent update` bu yolla kurulmuş bir sunucuyu günceller; yeni sürüm yanıt vermezse eskisini geri koyar. Kendi fork'unda GitHub bu komutu, `main`'e yapılan ve testleri geçen her push'tan sonra SSH ile çalıştırabilir:

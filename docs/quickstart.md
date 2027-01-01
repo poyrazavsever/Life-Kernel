@@ -179,6 +179,7 @@ A conversation fills the page. Meetings and earlier conversations stand at the s
 Press the microphone beside the text field and talk. Your words appear in the field as you say them, through pauses too. Send them with **Send** or Enter, or press the microphone again to stop and correct something first. Your companion answers in writing. Listening also stops when you type, leave the page, or say nothing for a while.
 
 - **Your speech:** the browser turns speech into text. Chrome and Edge send the sound to their makers' servers for that. Mentor Agent receives only the text, like a message you typed. Firefox cannot listen, so it shows no microphone.
+- **Better, and on your own server:** run `mentor-agent speech install` once. Your server then writes down what you say, understands English words in Turkish sentences, and is given the names from your rooms. The sound goes nowhere else and is not stored, and it works in Firefox too. See [speech recognition on your server](self-hosting.md#speech-recognition).
 - **On a phone or another computer:** browsers allow the microphone only over https, so use your [remote address](remote.md). On the computer that runs the server, `http://localhost:8787` is enough.
 
 ## Bring in your other work

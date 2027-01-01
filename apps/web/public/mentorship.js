@@ -4,7 +4,7 @@ import { button, call, el, explain, icon, text } from "./shared.js";
 import { drawn, picture } from "./world.js";
 
 const words = () => text().rooms;
-const KINDS = ["software", "study", "economy", "life", "blank"], TEACHING = ["balanced", "examples", "questions", "practice", "brief", "thorough"];
+const KINDS = ["software", "study", "economy", "life", "blank"];
 export const roomLink = (path) => `#/in/${encodeURIComponent(path)}`;
 export const lessonLink = (path, id) => `#/lesson/${encodeURIComponent(path)}${id ? `/${id}` : ""}`;
 const once = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -60,18 +60,16 @@ export const takeAct = () => { const act = wanted; wanted = ""; return act; };
 /** Go into the room's conversation with what a button asks for. */
 export function ask(path, act) { wanted = act; location.hash = lessonLink(path); }
 
-/** How the mentor teaches in this room and whether it is open, for the character page. */
-export function roomSettings(room, { vault, lost, changed }) {
+/** Whether the room is open, rests, or is finished; it stands under the roadmap. */
+export function roomState(room, { vault, lost, changed }) {
   const box = el("section", { class: "room-settings" }), problem = el("p", { class: "error", role: "alert" });
-  async function set(change) {
-    try { room = await call("POST", "mentorship/set", { vault, path: room.path, requestId: once(), ...change }); problem.textContent = ""; changed(room); draw(); box.querySelector(`[data-set="${Object.keys(change)[0]}"] [aria-pressed=true]`)?.focus(); } catch (error) {
+  async function set(status) {
+    try { room = await call("POST", "mentorship/set", { vault, path: room.path, requestId: once(), status }); problem.textContent = ""; changed(room); draw(); box.querySelector("[aria-pressed=true]")?.focus(); } catch (error) {
       if (!lost(error)) problem.textContent = explain(error);
     }
   }
-  const choices = (key, all, names) => el("div", { class: "choices", role: "group", "aria-label": words()[key], "data-set": key }, all.map((id) => el("button", { type: "button", class: "choice", "aria-pressed": String(room[key] === id), onclick: () => { if (room[key] !== id) void set({ [key]: id }); } }, names[id])));
   function draw() {
-    box.replaceChildren(el("h3", {}, words().inRoom(room.title)), el("p", { class: "label" }, words().teaching), choices("teaching", TEACHING, words().teachings),
-      el("p", { class: "label" }, words().status), choices("status", ["active", "paused", "done"], words().statuses), problem);
+    box.replaceChildren(el("h3", {}, words().status), el("div", { class: "choices", role: "group", "aria-label": words().status }, ["active", "paused", "done"].map((id) => el("button", { type: "button", class: "choice", "aria-pressed": String(room.status === id), onclick: () => { if (room.status !== id) void set(id); } }, words().statuses[id]))), problem);
   }
   draw();
   return box;

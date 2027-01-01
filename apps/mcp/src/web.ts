@@ -4,12 +4,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, TEACHING_STYLES, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
+import { AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, SOFTWARE_TERMS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
 import { FileError, MAX_FILE, MAX_FILES } from "./agent/files.js";
 import { ACTS, TALKS } from "./agent/prompt.js";
 import { AnswerSchema, QuizError } from "./agent/quiz.js";
 import { MAX_NOTES, TalkError, type RoomAgent, type TalkEvent } from "./agent/room.js";
 import { AttemptGuard, secretMatches } from "./attempts.js";
+import { EarError, MAX_SOUND, type Ear } from "./ear.js";
 
 export interface WebOptions {
   /** What the owner types to sign in. */
@@ -21,6 +22,8 @@ export interface WebOptions {
   agent?: RoomAgent;
   /** Puts one of the known agents in the room when none is configured yet, and keeps the choice in the config. */
   chooseAgent?: (runner: Runner) => Promise<RoomAgent>;
+  /** Writes down what the owner says; without it the browser does. */
+  ear?: Ear;
   /** Injectable clock in milliseconds, for tests. */
   now?: () => number;
 }
@@ -113,9 +116,10 @@ const ResolveSchema = z.object({ ...VaultPick, keep: z.enum(["here", "backup"]),
 
 const once = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
 const NewRoomSchema = z.strictObject({ ...VaultPick, requestId: once, title: z.string().trim().min(1).max(80).regex(/^[^\r\n[\]|]*$/), kind: z.enum(MENTORSHIP_KINDS) });
-const SetRoomSchema = z.strictObject({ ...VaultPick, requestId: once, path: notePath, teaching: z.enum(TEACHING_STYLES).optional(), status: z.enum(["active", "paused", "done"]).optional() });
+const SetRoomSchema = z.strictObject({ ...VaultPick, requestId: once, path: notePath, status: z.enum(["active", "paused", "done"]) });
 const QuizSchema = z.object({ id: z.uuid() });
 const AnswerQuizSchema = z.object({ id: z.uuid(), at: z.number().int().min(0).max(11), answer: AnswerSchema });
+const CheckSchema = z.object({ id: z.uuid(), at: z.number().int().min(0).max(11), code: z.string().min(1).max(8000), lang: z.enum(["en", "tr"]) });
 const FinishSchema = z.object({ id: z.uuid(), lang: z.enum(["en", "tr"]) });
 
 const talk = { kind: z.enum(TALKS), id: z.uuid().optional(), room: notePath.optional() };
@@ -133,7 +137,7 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 }
 
 /** The library room: shelves, books, search, and what agents changed. Reading only, except for undo. */
-function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined) {
+function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined, ear: Ear | undefined) {
   const library = new OwnerLibrary(kernel), links = new SessionLinks(kernel), backups = new Backups(kernel), mentorships = new Mentorships(kernel);
   const copy = async <T>(work: Promise<T>): Promise<T> => {
     try { return await work; } catch (error) { throw error instanceof BackupError ? new WebError(409, `backup_${error.code}`, error.message) : error; }
@@ -162,6 +166,7 @@ function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined) {
         vault, vaults: kernel.config.vaults.map((candidate) => candidate.id), version: shelves.version, now: rituals.now,
         rituals: rituals.rituals.filter((ritual) => ritual.state !== "not-scheduled").map(({ id: ritual, state, dueAt }) => ({ id: ritual, state, dueAt })),
         ...(helper ? { agent: { ...helper, home: vault === agent!.vaultId } } : {}),
+        ears: Boolean(ear?.ready()),
         // Until the interview there is no rhythm and no record of a session, apart from what other computers sent.
         interview: !scheduled && (recorded.length === 0 || await links.filed().then((filed) => recorded.every(({ path }) => filed.has(path)))),
         backupStopped: backup.connected && Boolean(backup.problem?.notified),
@@ -173,6 +178,14 @@ function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined) {
     note(body: unknown) { const { vault, path } = parse(NoteSchema, body); return found(library.open(pick(vault), path)); },
     search(body: unknown) { const { vault, query } = parse(SearchSchema, body); return library.search(pick(vault), query); },
     async mentorships(body: unknown) { return mentorships.list(pick(parse(VaultSchema, body).vault)); },
+    /** Words that are likely to be said, so the recognizer spells them as the owner's notes do. */
+    async vocabulary(path: string | undefined): Promise<string> {
+      const all = await mentorships.list(pick()).catch(() => []), here = all.find((room) => room.path === path);
+      const steps = here?.stages.find(({ steps }) => steps.some(({ done }) => !done))?.steps.map(({ text }) => text) ?? [];
+      const software = here ? here.kind === "software" : all.some(({ kind, status }) => kind === "software" && status === "active");
+      // The recognizer keeps the end of a long list, so what matters most comes last.
+      return [...(here?.practice.due ?? []), ...steps, ...(here ? [] : all.map(({ title }) => title)), ...(here ? [here.title] : [])].join(", ").slice(0, 300) + (software ? `. ${SOFTWARE_TERMS.join(", ")}.` : ".");
+    },
     /** Homework folders that are open on connected computers. */
     desks(body: unknown) { const agent = current(); return agent ? agent.desks.list(agent.vaultId) : (pick(parse(VaultSchema, body).vault), []); },
     async openRoom(body: unknown) { const { vault, ...input } = parse(NewRoomSchema, body); return { path: await mentorships.create(pick(vault), input) }; },
@@ -305,7 +318,7 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   api.put("/companion", signedIn, handle((req) => save(kernel, req.body, now)));
   // Reads that name a note or carry a search are POSTs, so neither ends up in a proxy's access log.
   let { agent } = options;
-  const room = roomApi(kernel, () => agent);
+  const room = roomApi(kernel, () => agent, options.ear);
   api.post("/library", signedIn, handle((req) => room.room(req.body)));
   api.post("/note", signedIn, handle((req) => room.note(req.body)));
   api.post("/search", signedIn, handle((req) => room.search(req.body)));
@@ -365,10 +378,29 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
   // Questions the mentor gave. Right answers are sent only once they may be seen.
   api.post("/quiz", signedIn, handle((req) => present().quizzes.show(parse(QuizSchema, req.body).id)));
   api.post("/quiz/answer", signedIn, handle((req) => { const { id, at, answer } = parse(AnswerQuizSchema, req.body); return present().quizzes.answer(id, at, answer); }));
+  api.post("/quiz/check", signedIn, handle((req) => { const { id, at, code, lang } = parse(CheckSchema, req.body); return present().check(id, at, code, lang); }));
   api.post("/quiz/finish", signedIn, handle(async (req) => {
     const { id, lang } = parse(FinishSchema, req.body);
     await present().answered(id, lang);
     return present().quizzes.show(id);
+  }));
+  // ---- writing down what is said ----
+  const ears = (): Ear => {
+    if (!options.ear?.ready()) throw new WebError(404, "no_ears", "Speech recognition is not installed on the server.");
+    return options.ear;
+  };
+  api.post("/hear/wake", signedIn, handle(async () => { ears().wake(); return { ok: true }; }));
+  // A few seconds of sound: 16-bit samples, 16,000 in a second. It is written down and forgotten.
+  api.post("/hear", signedIn, express.raw({ type: "application/octet-stream", limit: MAX_SOUND }), handle(async (req) => {
+    const ear = ears(), lang = req.header("x-lang") === "tr" ? "tr" as const : "en" as const;
+    if (!Buffer.isBuffer(req.body) || req.body.length < 2 || req.body.length % 2) throw new WebError(400, "invalid", "Send 16-bit samples as application/octet-stream.");
+    let place: string | undefined;
+    try { place = decodeURIComponent(req.header("x-room") ?? "") || undefined; } catch { /* it is written down without the room's words */ }
+    try { return { text: await ear.hear(req.body, lang, await room.vocabulary(place)) }; } catch (error) {
+      if (!(error instanceof EarError)) throw error;
+      process.stderr.write(`Speech could not be written down: ${error.message}\n`);
+      throw new WebError(503, error.code, error.message);
+    }
   }));
   // The file is the body as it is. Its name is a header, so it stays out of access logs.
   api.post("/talk/file", signedIn, express.raw({ type: "application/octet-stream", limit: MAX_FILE }), handle(async (req) => {

@@ -26,6 +26,21 @@ const VOICE: Record<Slider, [low: string, high: string]> = {
   pace: ["Go slowly: one small step at a time, and check that it landed.", "Move fast: skip what the user already knows, and set a demanding pace."]
 };
 
+/** What the same settings mean when the companion teaches. They hold in every mentorship room; the middle needs no line. */
+const TEACHING: Partial<Record<Slider, [low: string, high: string]>> = {
+  talkativeness: ["Keep explanations short: the point, one example, and on.", "Explain in depth: how it works underneath, why it is made that way, and where it breaks."],
+  directness: ["Point at a mistake with a question, so that they find it themselves.", "Name a mistake at once and say what it leads to."],
+  curiosity: ["Explain first, and ask only whether it landed.", "Lead with questions, and let them find the next step before you explain it."],
+  initiative: ["Stay with the topic they asked about.", "Bring in exercises and links to their own projects without being asked."],
+  structure: ["Follow their questions through the topic instead of a fixed order.", "Number the parts of a lesson, say where they are in it, and sum up each part."],
+  pace: ["Take one small idea at a time, each with its own example, and check it before the next.", "Skip what they know, join several ideas in one example, and raise the difficulty quickly."]
+};
+/** How this companion teaches, from its settings. */
+export const teachingLines = (settings: Record<Slider, number>): string[] => SLIDERS.flatMap((slider) => {
+  const lines = TEACHING[slider], value = settings[slider];
+  return !lines || value === 3 ? [] : [lines[value < 3 ? 0 : 1]];
+});
+
 export interface Companion { name: string | null; settings: Record<Slider, number>; voice: string[] }
 
 /**

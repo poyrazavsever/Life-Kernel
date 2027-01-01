@@ -1,7 +1,7 @@
 // A mentorship as a place: its own room to walk in, with the roadmap on the wall, a corner to practise, a desk for homework, and its books.
 import { command, HOMEWORK } from "./links.js";
 import { bind, shelve } from "./library.js";
-import { ask, lessonLink, nextStep } from "./mentorship.js";
+import { ask, lessonLink, nextStep, roomState } from "./mentorship.js";
 import { armchair, desk, WINDOW } from "./scenery.js";
 import { button, call, el, explain, icon, text } from "./shared.js";
 import { createWorld, standing } from "./world.js";
@@ -21,7 +21,7 @@ export async function findRoom(vault, path) {
 /** What can be done in the room now, the most useful first. */
 export function actsOf({ total, kind, practice: { due, later } }) {
   if (!total) return ["interview"];
-  return [...(due.length ? ["practice", "lesson"] : ["lesson"]), ...(kind === "software" ? ["homework"] : []), "exam", ...(!due.length && later ? ["practice"] : []), "next"];
+  return [...(due.length ? ["practice", "lesson"] : ["lesson"]), "drill", ...(kind === "software" ? ["homework"] : []), "exam", ...(!due.length && later ? ["practice"] : []), "next"];
 }
 export const actButtons = (room, canTalk) => actsOf(room).map((act, index) => button(words().acts[act][0], () => ask(room.path, act), { class: `button${index ? "" : " primary"}`, "data-act": act, disabled: !canTalk }));
 
@@ -34,13 +34,13 @@ const isNow = (next, stage, step) => next?.[0] === stage && next[1] === step;
 const finished = ({ steps }) => steps.every(({ done }) => done);
 
 /** The whole way, with everything that stands under its steps. */
-export function showRoad(place, room, canTalk) {
+export function showRoad(place, room, { canTalk, ...host }) {
   const next = nextStep(room.stages);
   place.replaceChildren(el("section", { class: "road-page" },
     el("header", {}, el("h2", {}, room.title), el("p", {}, room.total ? words().progress(room.done, room.total) : words().noRoadmap)),
     el("ol", { class: "road-stages" }, room.stages.map((stage, index) => el("li", { class: `road-stage${next?.[0] === index ? " now" : ""}${finished(stage) ? " complete" : ""}` },
-      el("h3", {}, stage.title || words().roadmap), stage.about ? el("p", { class: "about" }, stage.about) : null, el("ul", { class: "steps" }, stage.steps.map((step, at) => stepItem(step, isNow(next, index, at), true)))))),
-    room.total ? el("footer", {}, el("p", { class: "quiet" }, words().roadHelp), button(words().acts.lesson[0], () => ask(room.path, "lesson"), { class: "button primary", disabled: !canTalk })) : null));
+      el("h3", {}, stage.title || words().roadmap), stage.about ? el("p", { class: "about" }, stage.about) : null, el("ul", { class: "steps" }, stage.steps.map((step, at) => stepItem(step, isNow(next, index, at), true)))))), roomState(room, host),
+    room.total ? el("footer", {}, el("p", { class: "quiet" }, words().roadHelp), button(words().acts.lesson[0], () => ask(room.path, "lesson"), { class: "button primary", disabled: !canTalk() })) : null));
   place.querySelector(".road-stage.now")?.scrollIntoView({ block: "center" });
 }
 
