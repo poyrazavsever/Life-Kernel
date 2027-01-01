@@ -19,16 +19,20 @@ export function nextStep(stages) {
 }
 const progress = ({ done, total }) => total ? el("span", { class: "road-bar", role: "img", "aria-label": words().progress(done, total) }, el("i", { style: { width: `${Math.round((done / total) * 100)}%` } })) : null;
 
-/** The hall: a door for each mentorship, and an empty frame for the next one. */
+/** Where the first door of the hall leads: the conversation about the whole life, or the library while nobody can answer. */
+export const lifeLink = (canTalk) => canTalk ? "#/talk/chat" : "#/";
+
+/** The hall: the life mentorship, which is always there, a door for each subject, and an empty frame for the next one. */
 export async function showHall(place, { vault, lost, canTalk }) {
   place.replaceChildren(el("p", { class: "quiz-wait", role: "status" }, text().talk.opening));
-  let rooms;
-  try { rooms = await call("POST", "mentorships", { vault }); } catch (error) { if (!lost(error)) place.replaceChildren(el("p", { class: "quiz-wait error", role: "alert" }, explain(error))); return; }
+  let rooms = [], problem;
+  try { rooms = await call("POST", "mentorships", { vault }); } catch (error) { if (lost(error)) return; problem = explain(error); }
   if (!place.isConnected) return;
   const gate = (room) => el("li", {}, el("a", { class: `gate${room.status === "active" ? "" : " resting"}`, href: roomLink(room.path) }, el("strong", {}, room.title), drawn(door(), 2, { "aria-hidden": "true" }),
     el("span", { class: "gate-note" }, progress(room), el("small", {}, room.status !== "active" ? words().statuses[room.status] ?? room.status : room.practice.due.length ? words().due(room.practice.due.length) : room.total ? words().progress(room.done, room.total) : words().fresh))));
-  place.replaceChildren(el("section", { class: "hall", style: { "--paper": picture(paper()), "--planks": picture(planks()) } }, el("header", {}, el("h2", {}, words().title), el("p", {}, words().help)),
-    el("ul", { class: "gates" }, rooms.map(gate), el("li", {}, el("button", { type: "button", class: "gate new", onclick: () => showNew(place, { vault, lost, canTalk, back: () => showHall(place, { vault, lost, canTalk }) }) }, el("strong", {}, words().add), el("span", { class: "frame", "aria-hidden": "true" }, icon("attach")), el("span", { class: "gate-note" }, el("small", {}, words().addHelp)))))));
+  const life = el("li", {}, el("a", { class: "gate life", href: lifeLink(canTalk()) }, el("strong", {}, words().life), drawn(door(), 2, { "aria-hidden": "true" }), el("span", { class: "gate-note" }, el("small", {}, words().lifeHelp))));
+  place.replaceChildren(el("section", { class: "hall", style: { "--paper": picture(paper()), "--planks": picture(planks()) } }, el("header", {}, el("h2", {}, words().title), el("p", {}, words().help), problem ? el("p", { class: "error", role: "alert" }, problem) : null),
+    el("ul", { class: "gates" }, life, rooms.map(gate), problem ? null : el("li", {}, el("button", { type: "button", class: "gate new", onclick: () => showNew(place, { vault, lost, canTalk, back: () => showHall(place, { vault, lost, canTalk }) }) }, el("strong", {}, words().add), el("span", { class: "frame", "aria-hidden": "true" }, icon("attach")), el("span", { class: "gate-note" }, el("small", {}, words().addHelp)))))));
 }
 
 function showNew(place, { vault, lost, canTalk, back }) {

@@ -4,6 +4,8 @@
 
 Yoldaşın bütün hayatını bilir. Haftalarca öğreneceğin ya da üzerinde çalışacağın bir konu için, örneğin C#, bir sınav ya da topluluk önünde konuşmak, ayrı bir oda açarsın. Yoldaşın her yerde aynı kişidir; kıyafeti ve anlatışı odaya göre değişir.
 
+İlk kapı her zaman **hayat mentorluğun**: hayatının bütünü üzerine konuşmalar ve toplantılar. Hiçbir oda onun yerine geçmez, diğerleri onun parçalarıdır. Hepsi tek bir vault'ta durur; bir odada öğrendiğin akşam değerlendirmesinde, hayatında olan da odada bilinir. Her konu için ayrı vault açman gerekmez.
+
 Bunun için içinde bir agent olan kütüphane gerekir, bkz. [hızlı başlangıç](quickstart.tr.md). 2027'den önceki bir kurulumda önce [iki yeni klasör](upgrading.md) eklenmeli.
 
 ## Oda aç
