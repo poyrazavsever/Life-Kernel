@@ -16,7 +16,7 @@ export const drawn = (rows, scale = PIXEL, attributes = {}) => {
   return canvas;
 };
 /** Something that stands on the floor, with a shadow as wide as its foot. */
-const standing = (rows, zoom, name = "") => {
+export const standing = (rows, zoom, name = "") => {
   const foot = rows.at(-3), from = foot.findIndex(Boolean), to = foot.findLastIndex(Boolean) + 1;
   return el("div", { class: `standing ${name}`, style: { "--foot": `${from * zoom}px`, "--foot-wide": `${(to - from) * zoom}px` } }, drawn(rows, zoom));
 };
@@ -26,8 +26,10 @@ const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 /**
  * `book(item, size)` makes the link of one book; `words` gives the texts; `catalog` and `look` dress the companion;
  * `entrance` holds what the room puts near the door; `onCompanion` runs when the companion is clicked.
+ * A room inside the library gives more: `out` is where its door leads, `furnish(size)` makes what stands between the door
+ * and the books, `crowded` says that the bar takes two lines, and `active` is false while another room covers this one.
  */
-export function createWorld({ catalog, look, book, words, areaName, entrance, onCompanion, label }) {
+export function createWorld({ catalog, look, book, words, areaName, entrance, onCompanion, label, out = null, furnish = null, crowded = () => false, active = () => true }) {
   const figure = el("div", { class: "figure" }, el("canvas", { width: 48, height: 72, "aria-hidden": "true" }));
   const words_ = el("p", { class: "words", hidden: true }, el("canvas", { "aria-hidden": "true" }), el("span", { role: "status" }));
   const cases = el("div", { class: "cases" });
@@ -47,7 +49,7 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
   /** How many boards fit, and how high each one is, so a bookcase always reaches from the floor to under the top bar. */
   function measure() {
     const height = node.clientHeight, narrow = node.clientWidth <= 820, low = height < 560;
-    const floor = low ? 104 : narrow ? 138 : 168, top = narrow ? 66 : 78, zoom = low || narrow ? 2 : 3;
+    const floor = low ? 104 : narrow ? 138 : 168, top = (narrow ? 66 : 78) + (crowded() && !low ? 62 : 0), zoom = low || narrow ? 2 : 3;
     const free = Math.max(120, height - floor + BASE - top - CROWN - PLINTH), rows = Math.max(1, Math.floor(free / 138));
     return { height, floor, zoom, stand: low ? 1.5 : zoom, rows, row: Math.min(178, Math.floor(free / rows)), inner: narrow ? Math.min(286, node.clientWidth - 84) : 336, narrow };
   }
@@ -113,8 +115,10 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
     scene.style.setProperty("--base", `${BASE}px`);
     near.disconnect();
     bays = new Map();
+    const way = drawn(door(), size.stand, { class: "door-way" }), parts = furnish?.(size) ?? [];
     cases.replaceChildren(
-      el("section", { class: "entrance", "data-area": "door", "aria-label": words().entrance }, drawn(door(), size.stand, { class: "door-way" }), entrance, drawn(rug(), size.stand, { class: "rug" }), standing(armchair(), size.stand, "chair")),
+      el("section", { class: `entrance${out ? " inner" : ""}`, "data-area": "door", "aria-label": words().entrance }, out ? el("a", { class: "way-out", href: out.href }, way, el("span", { class: "plate" }, out.label)) : way, entrance, ...(out ? [] : [drawn(rug(), size.stand, { class: "rug" }), standing(armchair(), size.stand, "chair")])),
+      ...parts.flatMap((part, at) => at ? [between(at), part] : [part]),
       ...(shelves.length ? shelves.flatMap((shelf, at) => [between(at), bookcase(shelf)]) : [el("section", { class: "case empty" }, el("p", { class: "blank" }, words().empty))]),
       between(shelves.length), el("div", { class: "between" }));
     // What is on the screen now is there at once; the rest as it comes near.
@@ -230,7 +234,7 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
 
   /** When the reader looks somewhere else, the companion comes along after a moment. */
   function comeAlong() {
-    if (actor.busy || actor.held || actor.goal !== null || gone) return;
+    if (actor.busy || actor.held || actor.goal !== null || gone || !active()) return;
     const left = node.scrollLeft, right = left + node.clientWidth;
     if (actor.x >= left && actor.x + wide() <= right) return;
     const fromLeft = actor.x < left;
@@ -250,6 +254,9 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
   const letGo = () => { actor.follow = false; };
   node.addEventListener("wheel", (event) => {
     if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return void letGo();
+    // A long paper on the wall scrolls by itself until its end is reached.
+    const long = event.target.closest?.(".scrolls");
+    if (long && (event.deltaY > 0 ? long.scrollTop + long.clientHeight < long.scrollHeight - 1 : long.scrollTop > 0)) return;
     event.preventDefault();
     letGo();
     node.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 32 : 1);
@@ -287,7 +294,7 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
   /** Arrow keys walk while no window is open and nothing is being typed. */
   const keys = (event) => {
     const way = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (!way || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!way || event.ctrlKey || event.metaKey || event.altKey || (!active() && event.type === "keydown")) return;
     if (event.type === "keyup") {
       if (actor.held !== way) return;
       actor.held = 0;
@@ -338,7 +345,7 @@ export function createWorld({ catalog, look, book, words, areaName, entrance, on
     clearTimeout(idle);
     idle = setTimeout(() => {
       if (gone) return;
-      if (!actor.busy && !document.hidden && !calm.matches && !actor.moving && !document.querySelector("dialog[open]")) {
+      if (!actor.busy && active() && !document.hidden && !calm.matches && !actor.moving && !document.querySelector("dialog[open]")) {
         if (!night() && Math.random() < 0.6) void walk(node.scrollLeft + 20 + Math.random() * Math.max(0, node.clientWidth - wide() - 40));
         else act(Math.random() < 0.75 ? "read" : "idle");
       }

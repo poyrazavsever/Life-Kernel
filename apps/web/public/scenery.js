@@ -242,6 +242,24 @@ export const armchair = () => made(98, 88, (tools) => {
     box(deep, x + 2, 73, 15, 1); for (const y of [56, 60, 64, 68]) { box(BRASS[0], x + 3, y, 1, 1); box(BRASS[0], x + 15, y, 1, 1); }
   }
 });
+/** A desk with a computer, a lamp, and a cup, for the homework. */
+export const desk = () => made(130, 96, (tools) => {
+  const { box, disc, line } = tools;
+  // The screen with a program on it.
+  box("#2B3048", 30, 2, 58, 40); box("#4A5272", 30, 2, 58, 1); box("#4A5272", 30, 2, 1, 40); box("#1B2242", 33, 5, 52, 33);
+  [["#FFC73B", 0, 9], ["#8FC4F2", 11, 16], ["#58B382", 4, 14], ["#F7E6C4", 20, 18], ["#8FC4F2", 8, 10], ["#FF93A0", 20, 12], ["#58B382", 8, 24], ["#F7E6C4", 4, 7], ["#FFC73B", 0, 5]].forEach(([color, at, long], index) => box(color, 36 + at, 8 + [0, 0, 4, 4, 8, 8, 12, 16, 20][index], long, 2));
+  box("#FFFDF6", 42, 28, 3, 3); box("#3A415E", 53, 42, 12, 7); box("#2B3048", 46, 48, 26, 3); box("#4A5272", 46, 48, 26, 1);
+  // A small lamp at the left, and a cup and papers at the right.
+  box(BRASS[0], 8, 48, 14, 3); box(BRASS[1], 8, 48, 14, 1); line(BRASS[0], 15, 48, 10, 32, 2); line(BRASS[0], 10, 32, 18, 22, 2); disc("#C2503F", 20, 21, 6, 4.4); disc("#E27460", 19, 20, 4, 2.6); box("#FFE9A8", 16, 25, 9, 1);
+  box(BLUE[0], 98, 40, 10, 11); box(BLUE[1], 98, 40, 2, 11); box(BLUE[2], 106, 40, 2, 11); box(BLUE[0], 108, 43, 3, 1); box(BLUE[0], 110, 43, 1, 5); box(BLUE[0], 108, 47, 3, 1); box("#5E2F1D", 99, 40, 8, 1);
+  box("#FFFDF6", 76, 48, 18, 1); box("#D3DEF0", 75, 49, 20, 1); box("#FFFDF6", 77, 50, 18, 1);
+  // The top, drawers at the right, and a leg at the left.
+  box(WOOD[0], 2, 51, 124, 7); box(WOOD[3], 2, 51, 124, 1); box(WOOD[1], 2, 52, 124, 1); box(WOOD[2], 2, 57, 124, 1);
+  box(EDGE, 18, 58, 66, 26); box("#3A2230", 18, 58, 66, 3);
+  box(WOOD[0], 6, 58, 12, 34); box(WOOD[1], 6, 58, 2, 34); box(WOOD[2], 16, 58, 2, 34);
+  box(WOOD[0], 84, 58, 38, 34); box(WOOD[1], 84, 58, 2, 34); box(WOOD[2], 120, 58, 2, 34);
+  for (const y of [61, 71, 81]) { panel(tools, WOOD, 88, y, 30, 9); box(BRASS[0], 100, y + 4, 6, 2); box(BRASS[1], 100, y + 4, 6, 1); }
+});
 /** A round rug, seen almost from the side. */
 export const rug = () => made(126, 16, ({ disc, box }) => {
   disc("#6B1E2C", 62, 8.4, 60, 6.4); disc("#9C3040", 62, 7.8, 60, 6.2); disc("#E3CB9C", 62, 7.6, 55, 4.8); disc("#2F5E7E", 62, 7.5, 52, 4); disc("#3F7898", 62, 7.2, 47, 2.8);

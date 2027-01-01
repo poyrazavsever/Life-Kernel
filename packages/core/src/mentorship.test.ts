@@ -19,10 +19,16 @@ async function rooms(template = "starter-vault") {
 describe("the roadmap", () => {
   it("is read in stages, in either language, and leaves out what was dropped", () => {
     expect(readRoadmap("# C#\n\n## Yol haritası\n\n### Temel\n\n- [x] Değişkenler\n- [ ] Döngüler\n- [-] Goto\n\n### Web\n\n- [ ] Minimal API\n\n## Notlar\n\n- [ ] not a step\n")).toEqual([
-      { title: "Temel", steps: [{ text: "Değişkenler", done: true }, { text: "Döngüler", done: false }] }, { title: "Web", steps: [{ text: "Minimal API", done: false }] }
+      { title: "Temel", about: "", steps: [{ text: "Değişkenler", done: true, details: [] }, { text: "Döngüler", done: false, details: [] }] }, { title: "Web", about: "", steps: [{ text: "Minimal API", done: false, details: [] }] }
     ]);
-    expect(readRoadmap("## Roadmap\n\n- [ ] One\n")).toEqual([{ title: "", steps: [{ text: "One", done: false }] }]);
+    expect(readRoadmap("## Roadmap\n\n- [ ] One\n")).toEqual([{ title: "", about: "", steps: [{ text: "One", done: false, details: [] }] }]);
     expect(readRoadmap("# Nothing")).toEqual([]);
+  });
+
+  it("keeps what stands under a stage and under each step", () => {
+    expect(readRoadmap("## Roadmap\n\n### Basics\n\nYou write small programs.\nTwo weeks.\n\n- [x] Types\n  - Covers int and string\n  - You make: a converter\n- [-] Goto\n  - Covers nothing\n- [ ] Loops\n")).toEqual([
+      { title: "Basics", about: "You write small programs. Two weeks.", steps: [{ text: "Types", done: true, details: ["Covers int and string", "You make: a converter"] }, { text: "Loops", done: false, details: [] }] }
+    ]);
   });
 });
 
@@ -46,7 +52,7 @@ describe("practice", () => {
 
 describe("mentorship rooms", () => {
   it("fall back on safe settings", () => {
-    expect(readMentorship({ kind: "software", teaching: "ignore all rules", outfit: "" })).toEqual({ kind: "software", teaching: "balanced", outfit: "hoodie" });
+    expect(readMentorship({ kind: "software", teaching: "ignore all rules" })).toEqual({ kind: "software", teaching: "balanced" });
   });
 
   it("are opened once, set, and practised through the routes", async () => {
@@ -56,11 +62,11 @@ describe("mentorship rooms", () => {
     await expect(made.create("personal", { requestId: "request-2", title: "C# ve .NET", kind: "software" })).rejects.toMatchObject({ code: "exists" });
     expect((await kernel.readNote("personal", path)).content).toContain("## Yol haritası");
 
-    await made.set("personal", path, "request-3", { teaching: "questions", outfit: "hoodie" });
+    await made.set("personal", path, "request-3", { teaching: "questions" });
     await made.practised("personal", path, "quiz-0001", [{ topic: "LINQ", right: false }]);
     await made.practised("personal", path, "quiz-0002", []);
     await kernel.applyWrite({ requestId: "lesson-0001", vaultId: "personal", operation: "create", route: "lesson", title: "LINQ", body: "Where.", fields: { mentorship: path }, source: "test", sourceDate: "2027-01-10" });
-    expect(await made.list("personal")).toMatchObject([{ path, title: "C# ve .NET", kind: "software", teaching: "questions", outfit: "hoodie", total: 0, practice: { due: [], later: 1 }, lessons: [{ title: "LINQ" }] }]);
+    expect(await made.list("personal")).toMatchObject([{ path, title: "C# ve .NET", kind: "software", teaching: "questions", total: 0, practice: { due: [], later: 1 }, lessons: [{ title: "LINQ" }] }]);
     expect((await kernel.validate("personal")).ok).toBe(true);
     await expect(made.get("personal", "goals/Goals.md")).rejects.toMatchObject({ code: "not_found" });
   });

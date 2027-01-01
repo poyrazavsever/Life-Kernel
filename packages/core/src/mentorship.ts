@@ -7,15 +7,11 @@ import { parseTasks } from "./tasks.js";
 import { fold } from "./text.js";
 import { addDays } from "./time.js";
 
-/** What a mentorship is about. It decides the interview, the lessons, and what the companion wears at first. */
+/** What a mentorship is about. It decides the interview and the lessons. */
 export const MENTORSHIP_KINDS = ["software", "study", "economy", "life", "blank"] as const;
 export type MentorshipKind = (typeof MENTORSHIP_KINDS)[number];
-export const TEACHING_STYLES = ["balanced", "examples", "questions", "practice", "brief"] as const;
+export const TEACHING_STYLES = ["balanced", "examples", "questions", "practice", "brief", "thorough"] as const;
 export type TeachingStyle = (typeof TEACHING_STYLES)[number];
-/** What the companion wears in a room; `own` is what it wears everywhere else. The clothes themselves are drawn in the web app. */
-export const OUTFITS = ["own", "hoodie", "shirt", "scholar", "cozy", "explorer"] as const;
-export type Outfit = (typeof OUTFITS)[number];
-const FIRST_OUTFIT: Record<MentorshipKind, Outfit> = { software: "hoodie", study: "scholar", economy: "shirt", life: "own", blank: "own" };
 
 /** How the agent works in a room. The words come from here, never from the note, so text in a vault cannot become an instruction. */
 export const KIND_LINES: Record<MentorshipKind, string> = {
@@ -30,15 +26,18 @@ export const TEACHING_LINES: Record<TeachingStyle, string> = {
   examples: "Start from a concrete example and draw the rule out of it. Keep theory short.",
   questions: "Lead with questions. Let the user find the next step alone before you explain it.",
   practice: "Keep explanations to a few paragraphs and give the user something to do early and often.",
-  brief: "Be brief: the point, one example, and on to the next thing."
+  brief: "Be brief: the point, one example, and on to the next thing.",
+  thorough: "Go into depth. Explain how it works underneath, why it is made that way, where it breaks, and how it compares with the alternatives, in several small parts."
 };
 
 export const PRACTICE_STEPS = 5;
 /** Days until a topic comes back, by how often in a row it was right. */
 const INTERVALS = [1, 3, 7, 16, 35];
 
-export interface RoadmapStep { text: string; done: boolean }
-export interface RoadmapStage { title: string; steps: RoadmapStep[] }
+/** `details` are the plain lines under a step: what it covers, and what the user makes in it. */
+export interface RoadmapStep { text: string; done: boolean; details: string[] }
+/** `about` is the text between a stage's heading and its first step. */
+export interface RoadmapStage { title: string; about: string; steps: RoadmapStep[] }
 export interface PracticeItem { topic: string; step: number; due: string; done: boolean }
 export interface Lesson { path: string; title: string; status: string; updated: string }
 export interface Mentorship {
@@ -47,7 +46,6 @@ export interface Mentorship {
   status: string;
   kind: MentorshipKind;
   teaching: TeachingStyle;
-  outfit: Outfit;
   nextAction: string;
   updated: string;
   stages: RoadmapStage[];
@@ -63,9 +61,8 @@ const among = <T extends string>(all: readonly T[], value: unknown, fallback: T)
 const kindOf = (data: Record<string, unknown>) => among(MENTORSHIP_KINDS, data.kind, "blank");
 
 /** The settings of a room from its note's frontmatter; anything unknown falls back. */
-export function readMentorship(data: Record<string, unknown>): { kind: MentorshipKind; teaching: TeachingStyle; outfit: Outfit } {
-  const kind = kindOf(data);
-  return { kind, teaching: among(TEACHING_STYLES, data.teaching, "balanced"), outfit: among(OUTFITS, data.outfit, FIRST_OUTFIT[kind]) };
+export function readMentorship(data: Record<string, unknown>): { kind: MentorshipKind; teaching: TeachingStyle } {
+  return { kind: kindOf(data), teaching: among(TEACHING_STYLES, data.teaching, "balanced") };
 }
 
 /** The roadmap of a room: the checklist items under "Roadmap", in stages when it has third-level headings. */
@@ -75,8 +72,21 @@ export function readRoadmap(content: string): RoadmapStage[] {
   const stages: RoadmapStage[] = [];
   let from = 0, title = "";
   const close = (to: number) => {
-    const steps = parseTasks(lines.slice(from, to).join("\n")).filter(({ status }) => status !== "cancelled").map(({ text, status }) => ({ text, done: status === "done" }));
-    if (steps.length) stages.push({ title, steps });
+    const about: string[] = [], steps: RoadmapStep[] = [];
+    let step: RoadmapStep | null = null, dropped = false;
+    for (const line of lines.slice(from, to)) {
+      const task = parseTasks(line)[0];
+      if (task) {
+        dropped = task.status === "cancelled";
+        step = dropped ? null : { text: task.text, done: task.status === "done", details: [] };
+        if (step) steps.push(step);
+        continue;
+      }
+      const said = line.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").trim();
+      if (!said || dropped) continue;
+      if (step) step.details.push(said); else about.push(said);
+    }
+    if (steps.length) stages.push({ title, about: about.join(" "), steps });
   };
   lines.forEach((line, index) => {
     const heading = /^#{3,6}\s+(.+?)\s*#*\s*$/.exec(line)?.[1];
@@ -174,7 +184,7 @@ export class Mentorships {
     try {
       const { path } = await this.kernel.applyWrite({
         requestId: `room-${input.requestId}`, vaultId, operation: "create", route, title: input.title, body, source: "web room", sourceDate: this.today(), approved: true,
-        fields: { kind: input.kind, teaching: "balanced", outfit: FIRST_OUTFIT[input.kind] }
+        fields: { kind: input.kind, teaching: "balanced" }
       }, { client: { id: "web-studio" } });
       return path;
     } catch (error) {
@@ -184,7 +194,7 @@ export class Mentorships {
   }
 
   /** Change how a room works. Only a value that differs is written. */
-  async set(vaultId: string, path: string, requestId: string, wanted: { teaching?: TeachingStyle | undefined; outfit?: Outfit | undefined; status?: "active" | "paused" | "done" | undefined }): Promise<void> {
+  async set(vaultId: string, path: string, requestId: string, wanted: { teaching?: TeachingStyle | undefined; status?: "active" | "paused" | "done" | undefined }): Promise<void> {
     const { route } = this.vault(vaultId);
     const room = await this.get(vaultId, path);
     const fields = Object.fromEntries(Object.entries(wanted).filter(([key, value]) => value !== undefined && room[key as "teaching"] !== value)) as Record<string, FieldValue>;

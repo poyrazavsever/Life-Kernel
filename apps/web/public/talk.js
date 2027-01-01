@@ -4,7 +4,6 @@ import { createCompany, dots, speak } from "./company.js";
 import { createComposer, fileCard, noteCard } from "./composer.js";
 import { countWords, doing, events, firstWords } from "./library.js";
 import { parseMarkdown } from "./markdown.js";
-import { dressed } from "./companion.js";
 import { lessonLink, roomLink } from "./mentorship.js";
 import { quizCard } from "./quiz.js";
 import { button, call, calm, el, explain, icon, language, text } from "./shared.js";
@@ -209,7 +208,7 @@ export function createTalk(room) {
       leave();
       const mine = turn;
       place = target; kind = wanted; mentorship = within; talk = null; answer = null; fresh = false;
-      company = createCompany({ ...room.company(), ...(mentorship ? { look: () => dressed(room.company().look(), mentorship.outfit) } : {}), title: title() });
+      company = createCompany({ ...room.company(), title: title() });
       body = el("div", { class: "column talk-body" }, el("p", { role: "status" }, words().opening));
       page = chatPage({ meetings: mentorship ? [] : room.meetings(), link: (id) => `#/talk/${id}`, kind: which ? "" : wanted, leave: mentorship ? () => { location.hash = roomLink(within.path); } : room.leave, ...(mentorship ? { back: text().rooms.shelfBack, listed: (id) => lessonLink(within.path, id) } : {}), fresh: startFresh, search: async (query) => { try { return await call("POST", "talks", { query, ...where() }); } catch (error) { lost(error); return []; } } });
       composer = createComposer({ send: say, stop: () => call("POST", "talk/stop").catch(lost), lost, web: Boolean(room.agent()?.web), agent: room.agent, books: room.books, commands });
@@ -244,7 +243,8 @@ export function createTalk(room) {
       company.enter(talk.messages.length === 0);
       void relist();
       if (talk.messages.length) toEnd();
-      if (answer) void follow(); else if (act) void say({ text: text().rooms.acts[act][1], act, web: composer.web() }); else if (real()) composer.focus();
+      // An interview that was left half way goes on where it stopped.
+      if (answer) void follow(); else if (act && !(act === "interview" && talk.messages.length)) void say({ text: text().rooms.acts[act][1], act, web: composer.web() }); else if (real()) composer.focus();
     },
     /** Look again at what is on the page: questions were answered on their own screen, and the mentor is writing about them. */
     async reload() {

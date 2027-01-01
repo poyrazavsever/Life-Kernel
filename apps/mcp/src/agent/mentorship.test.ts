@@ -63,7 +63,7 @@ describe("a mentorship room", () => {
     const { kernel, runs, plays, get, say, idle, send } = await open();
     const { path } = await get<{ path: string }>("mentorship/new", { requestId: "new-room-1", title: "C# and .NET", kind: "software" });
     expect((await send("mentorship/new", { requestId: "new-room-2", title: "C# and .NET", kind: "software" })).status).toBe(409);
-    expect(await get("mentorships")).toMatchObject([{ path, kind: "software", outfit: "hoodie", stages: [] }]);
+    expect(await get("mentorships")).toMatchObject([{ path, kind: "software", stages: [] }]);
     expect(await get("mentorship/set", { requestId: "set-room-1", path, teaching: "questions" })).toMatchObject({ teaching: "questions" });
 
     const { id } = await say({ room: path, act: "interview", text: "Let's begin" });

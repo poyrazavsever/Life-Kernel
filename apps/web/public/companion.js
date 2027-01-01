@@ -39,18 +39,6 @@ export function normalizeLook(catalog, saved = {}) {
   return look;
 }
 
-/** What the companion can put on in a mentorship room, over its own look. A part that is not named stays as it is; `own` changes nothing. */
-export const OUTFITS = {
-  own: {},
-  hoodie: { top: "hoodie", top_color: "ink", headwear: "headphones", headwear_color: "red", accessory: "none" },
-  shirt: { top: "shirt-tie", top_color: "red", bottom: "trousers", bottom_color: "ink", headwear: "none", accessory: "none" },
-  scholar: { top: "cardigan", top_color: "brown", face: "round-glasses", headwear: "none", accessory: "satchel", accessory_color: "brown" },
-  cozy: { top: "sweater", top_color: "cream", headwear: "none", accessory: "scarf", accessory_color: "red" },
-  explorer: { top: "puffer-vest", top_color: "orange", headwear: "cap", headwear_color: "green", accessory: "backpack", accessory_color: "green" }
-};
-/** A look with an outfit put over it. */
-export const dressed = (look, outfit) => ({ ...look, ...(OUTFITS[outfit] ?? {}) });
-
 /** Frames per movement. `head` moves the head down, `look` the face to [right, down], `wave` lifts the right arm at that slope; arms and legs are shortened from the elbow and knee; `ms` is how long a frame stays. */
 export const ANIMATIONS = {
   idle: [{ ms: 700 }, { ms: 700, head: 1 }, { ms: 700 }, { ms: 700, head: 1 }, { ms: 140, face: "face-blink" }, { ms: 500 }, { ms: 700, head: 1 }],

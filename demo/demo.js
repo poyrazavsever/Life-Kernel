@@ -94,7 +94,7 @@ const mentorshipOf = (demo) => ({ ...demo.mentorship, ...saved.mentorship, ...(s
 
 const answers = {
   "mentorships": (demo) => [mentorshipOf(demo)],
-  "mentorship/set": (demo, { teaching, outfit, status }) => { saved.mentorship = { ...saved.mentorship, ...(teaching ? { teaching } : {}), ...(outfit ? { outfit } : {}), ...(status ? { status } : {}) }; keep(); return mentorshipOf(demo); },
+  "mentorship/set": (demo, { teaching, status }) => { saved.mentorship = { ...saved.mentorship, ...(teaching ? { teaching } : {}), ...(status ? { status } : {}) }; keep(); return mentorshipOf(demo); },
   "quiz": quizOf,
   "quiz/answer": (demo, { at: index, answer: given }) => { const all = [...(saved.quiz?.answers ?? [])]; all[index] = given; saved.quiz = { answers: Array.from({ length: demo.quiz.questions.length }, (_, one) => all[one] ?? null) }; keep(); return quizOf(demo); },
   "quiz/finish": (demo) => { saved.quiz = { ...saved.quiz, finished: true }; keep(); return quizOf(demo); },

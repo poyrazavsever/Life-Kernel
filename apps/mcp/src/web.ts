@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OUTFITS, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, TEACHING_STYLES, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
+import { AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, TEACHING_STYLES, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
 import { FileError, MAX_FILE, MAX_FILES } from "./agent/files.js";
 import { ACTS, TALKS } from "./agent/prompt.js";
 import { AnswerSchema, QuizError } from "./agent/quiz.js";
@@ -113,7 +113,7 @@ const ResolveSchema = z.object({ ...VaultPick, keep: z.enum(["here", "backup"]),
 
 const once = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
 const NewRoomSchema = z.strictObject({ ...VaultPick, requestId: once, title: z.string().trim().min(1).max(80).regex(/^[^\r\n[\]|]*$/), kind: z.enum(MENTORSHIP_KINDS) });
-const SetRoomSchema = z.strictObject({ ...VaultPick, requestId: once, path: notePath, teaching: z.enum(TEACHING_STYLES).optional(), outfit: z.enum(OUTFITS).optional(), status: z.enum(["active", "paused", "done"]).optional() });
+const SetRoomSchema = z.strictObject({ ...VaultPick, requestId: once, path: notePath, teaching: z.enum(TEACHING_STYLES).optional(), status: z.enum(["active", "paused", "done"]).optional() });
 const QuizSchema = z.object({ id: z.uuid() });
 const AnswerQuizSchema = z.object({ id: z.uuid(), at: z.number().int().min(0).max(11), answer: AnswerSchema });
 const FinishSchema = z.object({ id: z.uuid(), lang: z.enum(["en", "tr"]) });
