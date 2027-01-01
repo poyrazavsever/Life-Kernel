@@ -59,6 +59,10 @@ it("writes down what is said, piece after piece, and comes back after it broke",
 it("is not there when nothing was installed", async () => {
   expect((await (await open(false)).hear(new Uint8Array(3200))).status).toBe(404);
 });
+it("drops a sentence that the model wrote down twice", () => {
+  expect(spell("Sonra LINQ ve SQL çalışalım. Sonra LINQ ve SQL çalışalım. Tamam.")).toBe("Sonra LINQ ve SQL çalışalım. Tamam.");
+  expect(spell("Hayır. Hayır. ASP.NET Core kalsın.")).toBe("Hayır. Hayır. ASP.NET Core kalsın.");
+});
 it("spells technical names as they are written", () => {
   expect(spell("Ben C Sharp öğreniyorum, si şarp güzel. Dot net ve link q da.")).toBe("Ben C# öğreniyorum, C# güzel. .NET ve LINQ da.");
   expect(spell("Dün linki açtım, ASP.NET Core ve C-Sharp'ta async a wait var")).toBe("Dün linki açtım, ASP.NET Core ve C#'ta async await var");

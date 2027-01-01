@@ -23,7 +23,10 @@ const SPELLINGS: Array<[RegExp, string]> = [
   [/(?<![\p{L}\p{N}])(?:link\s?q|linq|link[yu]?u)(?![\p{L}\p{N}])/giu, "LINQ"],
   [/(?<![\p{L}\p{N}])(?:async|eysink)\s(?:await|aveyt|a wait)(?![\p{L}\p{N}])/giu, "async await"]
 ];
-export const spell = (text: string): string => SPELLINGS.reduce((said, [heard, written]) => said.replace(heard, written), text);
+export const spell = (text: string): string => once(SPELLINGS.reduce((said, [heard, written]) => said.replace(heard, written), text));
+
+/** The model sometimes writes a sentence down twice. Short ones may be meant ("No. No."), so only longer ones go. */
+const once = (text: string): string => text.split(/(?<=[.!?…])\s+/).filter((sentence, at, all) => sentence !== all[at - 1] || sentence.split(/\s+/).length < 4).join(" ");
 
 interface Waiting { resolve: (text: string) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }
 
