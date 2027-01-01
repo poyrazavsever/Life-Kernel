@@ -171,7 +171,7 @@ function lookPanel() {
 }
 
 function personalityPanel() {
-  return [el("p", { class: "lede" }, text().personalityHelp), ...Object.keys(text().sliders).map((id) => {
+  return [host.room?.() ?? null, el("p", { class: "lede" }, text().personalityHelp), ...Object.keys(text().sliders).map((id) => {
     const [name, low, high] = text().sliders[id];
     const fill = (value) => `${(value - 1) * 25}%`;
     const spoken = (value) => value <= 2 ? low : value >= 4 ? high : `${low} / ${high}`;
@@ -209,7 +209,7 @@ function drawFoot() {
       iconButton("back", text().reset, () => { state.look = { ...DEFAULT_LOOK }; changed(); }, "reset"),
       iconButton("surprise", text().shuffle, shuffle, "shuffle")
     ] : []),
-    failed ? button(text().retry, save, { class: "button primary" }) : button(text().goOn, () => host.close(), { class: "button", "data-focus": "go-on" }));
+    failed ? button(text().retry, save, { class: "button primary" }) : button(host.inside ? text().rooms.shelfBack : text().goOn, () => host.close(), { class: "button", "data-focus": "go-on" }));
 }
 
 function draw() {
@@ -235,11 +235,11 @@ export const keep = () => save();
 /**
  * Show the studio in `place`. `shown` hears the new name and look at once and `saved`
  * once they are kept, `signedOut` that the session ended, and `close`
- * leads back to the library. What was being edited before is still there.
+ * leads back to the library. `room` makes the settings of the mentorship room one stands in. What was being edited before is still there.
  */
-export async function openStudio(place, { catalog, shown, saved, signedOut, close }) {
+export async function openStudio(place, { catalog, shown, saved, signedOut, close, room }) {
   root = place;
-  host = { shown, saved, signedOut, close };
+  host = { shown, saved, signedOut, close, room, inside: Boolean(room?.()) };
   state.catalog = catalog;
   state.move = "idle";
   if (!state.dirty) {

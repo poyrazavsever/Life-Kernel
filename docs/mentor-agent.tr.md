@@ -10,7 +10,7 @@ Tek bir yoldaşın ve birden fazla odan var. Hayat odası merkezdedir; C#, SQL, 
 
 | Konu | Karar |
 | --- | --- |
-| Karakter | Bütün odalarda aynı yoldaş. Kıyafet ve öğretme tarzı odaya göre değişir. |
+| Karakter | Bütün odalarda aynı yoldaş. Öğretme tarzı odaya göre değişir; kıyafeti sol üstteki karakter sayfasından seçersin. |
 | Odaların ilişkisi | Hayat odası merkez. Diğer mentorluklar oradaki konuşmalardan doğar; notlar ve plan birbirine bağlıdır. |
 | Yeni mentorluk | Hazır bir tür seçilir, ardından kısa bir görüşme yol haritasını çıkarır. |
 | İlerleme | Mentor önerir, kullanıcı karar verir. Hiçbir adım kilitli değildir; zayıf konular yeniden sorulur. |

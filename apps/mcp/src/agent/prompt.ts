@@ -59,11 +59,11 @@ export function opening(kind: Talk): string {
 export const ACTS = ["interview", "lesson", "practice", "exam", "homework", "next"] as const;
 export type Act = (typeof ACTS)[number];
 export const ACT_LINES: Record<Act, string> = {
-  interview: "[Room: this mentorship room was just opened. Call skill_get with mentorship and hold the interview, starting with your first round of questions.]",
+  interview: "[Room: this mentorship room was just opened. Call skill_get with mentorship and hold the interview, one round at a time. Begin with what they want to learn and what they want to do with it. Do not skip the round about how you should teach, and write no roadmap before it.]",
   lesson: "[Room: the user wants a lesson. Follow \"A lesson\" in the mentorship skill: take up the unfinished lesson, or else the next step on the roadmap, and begin with the first part: explain the idea itself in your answer, not only what the lesson will be about.]",
   practice: "[Room: the user wants to practise. Give cards with quiz_give on the topics under \"Practice\" whose day has come, or else on the weakest ones. Ask each in a new way.]",
   exam: "[Room: the user wants a short exam. Give one with quiz_give, kind exam, on what the lessons so far covered, with weight on the hard spots.]",
-  homework: "[Room: the user finished the task you set and wants you to look at it. With the homework tools: list the files, read what belongs to the task, and run the build and the tests that are allowed. Then answer as a review, grounded in what you saw and in the result, and set next_action in the room's note to what is left to do. If there are no homework tools, the folder is not open: say that the homework box on the room's page shows how to open it, or that they can attach the files.]",
+  homework: "[Room: the user finished the task you set and wants you to look at it. With the homework tools: list the files, read what belongs to the task, and run the build and the tests that are allowed. Then answer as a review, grounded in what you saw and in the result, and set next_action in the room's note to what is left to do. If there are no homework tools, the folder is not open: say that the desk in the room shows how to open it, or that they can attach the files.]",
   next: "[Room: the user asks what to do next. Look at the roadmap, the topics to practise, and their plan; recommend one thing in a few sentences with the reason, and leave the choice to them.]"
 };
 

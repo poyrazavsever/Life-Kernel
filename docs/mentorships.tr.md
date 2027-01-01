@@ -2,7 +2,7 @@
 
 *[English](mentorships.md)*
 
-Yoldaşın bütün hayatını bilir. Haftalarca öğreneceğin ya da üzerinde çalışacağın bir konu için, örneğin C#, bir sınav ya da topluluk önünde konuşmak, ayrı bir oda açarsın. Yoldaşın her yerde aynı kişidir; kıyafeti ve anlatışı odaya göre değişir.
+Yoldaşın bütün hayatını bilir. Haftalarca öğreneceğin ya da üzerinde çalışacağın bir konu için, örneğin C#, bir sınav ya da topluluk önünde konuşmak, ayrı bir oda açarsın. Yoldaşın her yerde aynı kişidir; anlatışı odaya göre değişir.
 
 İlk kapı her zaman **hayat mentorluğun**: hayatının bütünü üzerine konuşmalar ve toplantılar. Hiçbir oda onun yerine geçmez, diğerleri onun parçalarıdır. Hepsi tek bir vault'ta durur; bir odada öğrendiğin akşam değerlendirmesinde, hayatında olan da odada bilinir. Her konu için ayrı vault açman gerekmez.
 
@@ -10,7 +10,19 @@ Bunun için içinde bir agent olan kütüphane gerekir, bkz. [hızlı başlangı
 
 ## Oda aç
 
-Kütüphanede **Mentorluklar**'a, sonra **Yeni mentorluk**'a bas ve konusunu seç. Kısa bir görüşme başlar: neyi yapabiliyorsun, nerede takılıyorsun, nereye varmak istiyorsun, nasıl öğrenmeyi seversin. Yoldaşının hayatından zaten bildikleri tekrar sorulmaz. Buradan bir yol haritası çıkar ve odanın duvarına asılır. Değiştirmek istediğini söyle; hiçbir adım kilitli değildir.
+Kütüphanede **Mentorluklar**'a, sonra **Yeni mentorluk**'a bas ve konusunu seç. Her turda birkaç numaralı soruyla bir görüşme başlar: bu konuyla ne yapmak istiyorsun, neyi yapabiliyorsun, nerede takılıyorsun, hangi kısımları senin için önemli, sana nasıl anlatılsın, ne zaman vaktin var. Anlatış için mentorun küçük bir fikri birkaç farklı biçimde anlatır; beğendiğini seçer, ne kadar ayrıntılı ve ne kadar sıkı olacağını söylersin. Yoldaşının hayatından zaten bildikleri tekrar sorulmaz. Buradan bir yol haritası çıkar. Değiştirmek istediğini söyle; hiçbir adım kilitli değildir.
+
+## Odanın içi
+
+Oda da kütüphane gibi bir yer: ok tuşlarıyla yürü ya da sürükle, konuşmak için mentoruna tıkla.
+
+- **Yol haritası** duvarda asılıdır, her aşama ayrı bir kâğıtta. Birine tıklayınca yolun tamamını okursun: her adım neyi kapsıyor, o adımda ne yapacaksın.
+- **Tekrar**, bugün yeniden sorulacakları gösterir.
+- **Masa**, yazılım odalarında ödev klasörünün açık olup olmadığını gösterir.
+- **Kitaplıkta** odanın notu ve dersleri durur.
+- O an yapabileceklerin üstteki barda durur, kapı seni kütüphaneye geri götürür.
+
+Mentorunun burada nasıl anlattığını değiştirmek ya da odayı dinlendirmek için sol üstten karakter sayfasını aç ve **Kişilik**'i seç.
 
 ## Bir ders
 

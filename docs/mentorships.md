@@ -2,7 +2,7 @@
 
 *[Türkçe](mentorships.tr.md)*
 
-Your companion knows your whole life. For a subject you want to learn or work on for weeks, such as C#, an exam, or speaking in public, you open a room of its own. The companion is the same person everywhere; its clothes and its way of teaching change with the room.
+Your companion knows your whole life. For a subject you want to learn or work on for weeks, such as C#, an exam, or speaking in public, you open a room of its own. The companion is the same person everywhere; its way of teaching changes with the room.
 
 The first door is always your **life mentorship**: the conversations and meetings about your whole life. Nothing replaces it, and the other rooms are parts of it. They all stand in one vault, so what you learn in a room is known in your evening circle, and the other way round. You do not need a vault for each subject.
 
@@ -10,7 +10,19 @@ You need the library with an agent in it, see [quickstart](quickstart.md). An in
 
 ## Open a room
 
-Press **Mentorships** in the library, then **New mentorship**, and choose what it is about. A short interview follows: what you can already do, where you get stuck, where you want to go, how you like to learn. What your companion already knows from your life is not asked again. Out of it comes a roadmap, which hangs on the wall of the room. Say what you would change; nothing on it is locked.
+Press **Mentorships** in the library, then **New mentorship**, and choose what it is about. An interview follows, a few numbered questions at a time: what you want to do with the subject, what you can already do and where you get stuck, which parts matter to you, how you want to be taught, and when you have time. To settle how you are taught, your mentor explains one small idea in several ways and you pick the one you like, say how detailed it may be, and how strict. What your companion already knows from your life is not asked again. Out of it comes a roadmap. Say what you would change; nothing on it is locked.
+
+## The room
+
+The room is a place like the library: walk with the arrow keys or drag it, and click your mentor to talk.
+
+- **The roadmap** hangs on the wall, a paper for each stage. Click one to read the whole way: what each step covers and what you make in it.
+- **Practise** shows what is due again today.
+- **The desk**, in software rooms, shows whether a homework folder is open.
+- **The bookcase** holds the room's note and its lessons.
+- What you can do now stands in the bar at the top, and the door leads back to the library.
+
+To change how your mentor teaches here, or to let the room rest, open the character page at the top left and choose **Personality**.
 
 ## A lesson
 

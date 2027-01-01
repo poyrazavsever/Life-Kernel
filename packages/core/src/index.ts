@@ -43,7 +43,7 @@ export { capture, inboxItems, type CaptureResult, type InboxNote } from "./captu
 export { actionLink, actionSecret, verifyAction, NUDGE_ACTIONS, type NudgeAction } from "./actions.js";
 export { COMPANION_NOTE, PURPOSES, readCompanion, readPurposes, SLIDERS, type Companion, type Purpose, type Slider } from "./companion.js";
 export { TURKISH_HEADINGS } from "./headings.js";
-export { KIND_LINES, MENTORSHIP_KINDS, MentorshipError, Mentorships, OUTFITS, PRACTICE_STEPS, practise, readMentorship, readPractice, readRoadmap, TEACHING_LINES, TEACHING_STYLES, type Lesson, type Mentorship, type MentorshipKind, type Outfit, type TeachingStyle } from "./mentorship.js";
+export { KIND_LINES, MENTORSHIP_KINDS, MentorshipError, Mentorships, PRACTICE_STEPS, practise, readMentorship, readPractice, readRoadmap, TEACHING_LINES, TEACHING_STYLES, type Lesson, type Mentorship, type MentorshipKind, type TeachingStyle } from "./mentorship.js";
 export { currentScopes, defaultConfigPath, defaultStateDir, VAULT_META_DIR, vaultLocale, vaultMetaDir } from "./legacy.js";
 export { HOMEWORK_LIMITS, homeworkCommand, LINK_TOOLS, plainName, withoutSecrets, type HomeworkResult, type HomeworkTask, type LinkTool, type SessionReport } from "./link-client.js";
 export { LinkError, SessionLinks, type LinkView, type ReportResult } from "./links.js";

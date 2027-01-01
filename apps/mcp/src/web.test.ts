@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import express from "express";
 import { describe, expect, it } from "vitest";
-import { AgentSchema, Backups, PURPOSES, SLIDERS, startHistory, MENTORSHIP_KINDS, OUTFITS, TEACHING_STYLES } from "@life-mentor/core";
+import { AgentSchema, Backups, PURPOSES, SLIDERS, startHistory, MENTORSHIP_KINDS, TEACHING_STYLES } from "@life-mentor/core";
 import { RoomAgent } from "./agent/room.js";
 import { createHttpApp, type HttpAppOptions } from "./app.js";
 import { session } from "./testkit.js";
@@ -15,13 +15,12 @@ const token = "static-token-for-the-web-tests";
 const ownerSecret = "owner-secret-for-the-web-tests";
 
 it("offers every slider and purpose in the studio", async () => {
-  const { STRINGS } = await import(new URL("../../web/public/strings.js", import.meta.url).href) as { STRINGS: Record<string, { sliders: object; purposes: object; rooms: { kinds: object; teachings: object; outfits: object } }> };
+  const { STRINGS } = await import(new URL("../../web/public/strings.js", import.meta.url).href) as { STRINGS: Record<string, { sliders: object; purposes: object; rooms: { kinds: object; teachings: object; } }> };
   expect(Object.keys(STRINGS.en!.sliders)).toEqual([...SLIDERS]);
   expect(Object.keys(STRINGS.en!.purposes)).toEqual([...PURPOSES]);
-  const drawn = await import(new URL("../../web/public/companion.js", import.meta.url).href) as { OUTFITS: object }, { rooms } = STRINGS.en!;
+  const { rooms } = STRINGS.en!;
   expect(Object.keys(rooms.kinds)).toEqual([...MENTORSHIP_KINDS]);
   expect(Object.keys(rooms.teachings)).toEqual([...TEACHING_STYLES]);
-  for (const names of [rooms.outfits, drawn.OUTFITS]) expect(Object.keys(names)).toEqual([...OUTFITS]);
 });
 
 async function studio(options: Partial<HttpAppOptions> = {}) {

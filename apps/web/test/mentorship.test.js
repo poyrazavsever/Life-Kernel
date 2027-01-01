@@ -1,18 +1,21 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { dressed, normalizeLook, OUTFITS } from "../public/companion.js";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
-const catalog = JSON.parse(readFileSync(new URL("../public/parts.json", import.meta.url), "utf8"));
+// The pages ask the browser for its settings as they load.
+vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {} }));
+vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
+let actsOf, nextStep;
+beforeAll(async () => { ({ actsOf } = await import("../public/subject.js")); ({ nextStep } = await import("../public/mentorship.js")); });
 
-describe("mentorship rooms", () => {
-  it("dress the companion only in parts that are drawn, and leave its skin and hair alone", () => {
-    const own = normalizeLook(catalog, { skin: "deep", hair: "afro", hair_color: "silver" });
-    for (const outfit of Object.keys(OUTFITS)) {
-      const look = dressed(own, outfit);
-      expect(normalizeLook(catalog, look), outfit).toEqual(look);
-      expect(look).toMatchObject({ skin: "deep", hair: "afro", hair_color: "silver" });
-    }
-    expect(dressed(own, "own")).toEqual(own);
-    expect(dressed(own, "unknown")).toEqual(own);
+const room = (change) => ({ kind: "software", total: 5, practice: { due: [], later: 0 }, ...change });
+describe("a mentorship room", () => {
+  it("offers only the interview until there is a roadmap", () => expect(actsOf(room({ total: 0 }))).toEqual(["interview"]));
+  it("puts what is due before the next lesson", () => {
+    expect(actsOf(room())).toEqual(["lesson", "homework", "exam", "next"]);
+    expect(actsOf(room({ practice: { due: ["Joins"], later: 1 } }))).toEqual(["practice", "lesson", "homework", "exam", "next"]);
+    expect(actsOf(room({ kind: "life", practice: { due: [], later: 2 } }))).toEqual(["lesson", "exam", "practice", "next"]);
+  });
+  it("goes on at the first step that is not done", () => {
+    expect(nextStep([{ steps: [{ done: true }] }, { steps: [{ done: true }, { done: false }] }])).toEqual([1, 1]);
+    expect(nextStep([{ steps: [{ done: true }] }])).toBeNull();
   });
 });

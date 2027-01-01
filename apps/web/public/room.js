@@ -11,10 +11,11 @@ import { showMeet } from "./meet.js";
 import { COVERS, PATTERNS, spine as drawSpine, WINDOW, windowView } from "./scenery.js";
 import { chatPage } from "./chat-page.js";
 import { button, call, door as signInDoor, el, explain, icon, language, setLanguage, text } from "./shared.js";
-import { lessonLink, roomLink, showHall, showRoom, takeAct } from "./mentorship.js";
+import { lessonLink, roomLink, roomSettings, showHall, takeAct } from "./mentorship.js";
 import { openQuiz } from "./quiz.js";
 import { bookMoves, pageTurn, setSound, soundOn } from "./sound.js";
 import { keep, openStudio } from "./studio.js";
+import { actButtons, createSubject, deskLink, findRoom, roadLink, showDesk, showRoad } from "./subject.js";
 import { createTalk, TALKS } from "./talk.js";
 import { createWorld } from "./world.js";
 
@@ -23,8 +24,9 @@ const REFRESH_MS = 10_000;
 /** The server answers a search with at most this many books. */
 const MOST_HITS = 40;
 const app = document.getElementById("app");
-const state = { catalog: null, vault: undefined, vaults: [], version: "", books: [], areas: {}, companion: null, now: "", rituals: [], query: "", arrivals: [], fresh: new Set(), base: "#/", ready: false, agent: null, interview: false };
-let world = null;
+const state = { catalog: null, vault: undefined, vaults: [], version: "", books: [], areas: {}, companion: null, now: "", rituals: [], query: "", arrivals: [], fresh: new Set(), base: "#/", home: "#/", ready: false, agent: null, interview: false };
+/** The library, and the mentorship room that covers it while one stands in there. `state.home` is the address of the one in sight. */
+let world = null, subject = null;
 const queue = [];
 const words = () => text().room;
 const locale = () => language() === "tr" ? "tr-TR" : "en-GB";
@@ -90,7 +92,9 @@ function drawWindow() {
   if (!canvas || !state.now) return;
   const hour = Number(state.now.slice(11, 13)) + Number(state.now.slice(14, 16)) / 60, phase = light(hour);
   world?.light(phase);
-  paint(canvas, windowView(phase, phase === "night" ? ((hour + 3) % 24) / 9 : (hour - 6) / 15));
+  const view = windowView(phase, phase === "night" ? ((hour + 3) % 24) / 9 : (hour - 6) / 15);
+  paint(canvas, view);
+  subject?.light(phase, (other) => paint(other, view));
 }
 
 function drawSign() {
@@ -127,9 +131,14 @@ function drawBar() {
     paint(face, compose(state.catalog, normalizeLook(state.catalog, state.companion?.look)), { x: 8, y: 8, width: 32, height: 32 });
     document.querySelector(".portrait strong").textContent = state.companion?.name || words().studio;
   }
-  const key = JSON.stringify([language(), state.interview, due?.id]);
+  const inside = subject?.room, key = JSON.stringify([language(), state.interview, due?.id, subject?.path, inside && [inside.total, inside.kind, inside.practice], canTalk()]);
   if (place.dataset.shown === key) return;
   place.dataset.shown = key;
+  if (subject) {
+    // In a mentorship room the bar holds what can be done there.
+    const out = el("button", { type: "button", class: "button square", "aria-label": text().rooms.out, title: text().rooms.out, onclick: () => { location.hash = "#/"; } }, el("span", {}, icon("left")));
+    return void place.replaceChildren(out, ...(inside ? actButtons(inside, canTalk()) : []), ...(inside?.total && canTalk() ? [el("a", { class: "button", href: lessonLink(inside.path) }, el("span", {}, talk.open))] : []), ...(inside && !canTalk() ? [el("a", { class: "button", href: meetLink("chat") }, el("span", {}, text().rooms.invite))] : []));
+  }
   place.replaceChildren(el("button", { type: "button", class: "button primary", onclick: openTalk }, el("span", {}, state.interview ? talk.meet : talk.open)),
     ...(due ? [el("button", { type: "button", class: "button due", onclick: () => showMeeting(due) }, el("span", {}, words().meetings[due.id][0]))] : []));
 }
@@ -169,14 +178,18 @@ function drawArrivals() {
   }));
 }
 /** The companion is in one place at a time: in the room, or facing you in a conversation. */
-const seat = () => world?.absent(/^#\/(talk|meet|in|lesson)/.test(state.base) && !world.actor.busy);
+const seat = () => {
+  const talking = /^#\/(talk|meet|lesson)/.test(state.base);
+  world?.absent((talking || state.home !== "#/") && !world.actor.busy);
+  subject?.absent(talking);
+};
 const night = () => light(Number(state.now.slice(11, 13))) === "night";
 
 /** Carry what came to its shelf, one book at a time, or all together when there are many. */
 async function deliver() {
   const here = world;
   // While you talk the conversation covers the room, so the books wait until you are back.
-  if (!here || here.actor.busy || !queue.length || /^#\/(talk|lesson)/.test(state.base)) return;
+  if (!here || here.actor.busy || !queue.length || state.home !== "#/" || /^#\/talk/.test(state.base)) return;
   here.actor.busy = true;
   seat();
   while (queue.length && here === world) {
@@ -239,12 +252,12 @@ function shut(layer) {
 function leave(layer) {
   if (layer === "volume-window") { bookMoves(); location.hash = state.base; if (!["note", "volume"].includes(address().view)) shut(layer); } else if (layer === "quiz-window") location.hash = state.base; else {
     if (state.base === "#/character") void keep();
-    location.hash = "#/";
+    location.hash = state.home;
   }
 }
 let quieting;
 function speakOnce(...parts) {
-  if (!world || world.actor.busy) return;
+  if (!world || world.actor.busy || state.home !== "#/") return;
   world.say(...parts);
   world.act("talk");
   clearTimeout(quieting);
@@ -430,7 +443,13 @@ function showQuiz(id) {
 
 const sheets = {
   rooms() { void showHall(openWindow("sheet", "hall-window", text().rooms.title, []), mentoring()); },
-  in(key) { void showRoom(openWindow("sheet", "chat-window", text().rooms.title, []), key, mentoring()); },
+  async road(key) {
+    const place = openWindow("sheet", "hall-window", text().rooms.roadmap, [el("p", { class: "quiz-wait", role: "status" }, text().talk.opening)]);
+    try { const room = await findRoom(state.vault, key); if (place.isConnected) showRoad(place, room, canTalk()); } catch (error) {
+      if (!mentoring().lost(error) && place.isConnected) place.replaceChildren(el("p", { class: "quiz-wait error", role: "alert" }, explain(error)));
+    }
+  },
+  desk() { showDesk(openWindow("sheet", "card-window", text().rooms.homework.title, []), mentoring()); },
   async lesson(key, which) {
     const act = takeAct(), place = el("div", { class: "chat-place" });
     openWindow("sheet", "chat-window", text().rooms.title, [place]);
@@ -497,7 +516,8 @@ const sheets = {
     const place = openWindow("sheet", "studio-window", text().title, []);
     void openStudio(place, {
       catalog: state.catalog, signedOut: (error) => door(explain(error)), close: () => leave("sheet"),
-      shown: (companion) => { state.companion = companion; drawBar(); world?.act("idle"); }, saved: (companion) => { state.companion = companion; drawBar(); }
+      room: () => subject?.room ? roomSettings(subject.room, { ...mentoring(), changed: (room) => subject?.set(room) }) : null,
+      shown: (companion) => { state.companion = companion; drawBar(); world?.act("idle"); subject?.dress(); }, saved: (companion) => { state.companion = companion; drawBar(); }
     });
   },
   talk(kind, which) {
@@ -521,6 +541,30 @@ const sheets = {
   }
 };
 
+// ---- the mentorship room one stands in ----
+
+/** Go into the room of this address, or back to the library. */
+function visit() {
+  const path = state.home === "#/" ? "" : decodeURIComponent(state.home.slice("#/in/".length));
+  if (path === (subject?.path ?? "")) return;
+  subject?.close();
+  subject = null;
+  const around = document.querySelector(".room");
+  around.classList.toggle("inside", Boolean(path));
+  for (const part of [world.node, world.map]) part.inert = Boolean(path);
+  world.tip.hidden = true;
+  if (path) {
+    subject = createSubject({
+      path, vault: state.vault, catalog: state.catalog, look: () => state.companion?.look, name: () => state.companion?.name ?? "", canTalk, lost: mentoring().lost,
+      spine: (item, size) => spine(item, size), books: () => state.books, active: () => state.base === state.home && !document.querySelector("dialog[open]"),
+      changed: () => { drawBar(); drawWindow(); }, missing: () => { location.replace("#/rooms"); state.home = "#/"; visit(); }
+    });
+    world.node.after(subject.node);
+  }
+  drawBar();
+  void deliver();
+}
+
 // ---- the page ----
 
 function route() {
@@ -531,17 +575,23 @@ function route() {
     // A conversation needs somebody to have it with; without one, the same address offers to find one.
     if (talks && (view === "talk") !== canTalk()) { location.replace((canTalk() ? talkLink : meetLink)(kind)); return; }
     if (view === "lesson" && !canTalk()) { location.replace(roomLink(key)); return; }
-    const base = view === "in" && key ? roomLink(key) : view === "lesson" && key ? lessonLink(key, which) : talks ? `#/${view}/${kind}${view === "talk" && which ? `/${which}` : ""}` : view === "changes" ? changesLink(key) : view === "map" ? mapLink(key) : Object.hasOwn(sheets, view) && !["talk", "meet", "in", "lesson"].includes(view) ? `#/${view}` : "#/";
+    const inside = ["in", "road", "desk", "lesson"].includes(view) && key;
+    if (inside) state.home = roomLink(key); else if (talks || !Object.hasOwn(sheets, view)) state.home = "#/";
+    const base = inside ? { in: roomLink, road: roadLink, desk: deskLink, lesson: (path) => lessonLink(path, which) }[view](key) : talks ? `#/${view}/${kind}${view === "talk" && which ? `/${which}` : ""}` : view === "changes" ? changesLink(key) : view === "map" ? mapLink(key) : Object.hasOwn(sheets, view) && !["talk", "meet", "road", "desk", "lesson"].includes(view) ? `#/${view}` : "#/";
+    visit();
     const open = app.querySelector("dialog.sheet");
-    if (base !== state.base || (base !== "#/") !== Boolean(open)) {
+    if (base !== state.base || (base !== state.home) !== Boolean(open)) {
+      const back = subject && base === state.home && state.base !== base;
       state.base = base;
       if (!/^#\/(talk|lesson)/.test(base)) conversation.close();
       seat();
-      if (base === "#/") shut("sheet"); else sheets[base.split("/")[1]](talks ? kind : key, which);
+      if (base === state.home) shut("sheet"); else sheets[base.split("/")[1]](talks ? kind : key, which);
+      // Something may have been learned or written since one left the room.
+      if (back) void subject.load(true);
       void deliver();
     }
   }
-  for (const control of document.querySelectorAll(".hud button[data-focus]")) control.toggleAttribute("aria-current", state.base.startsWith(`#/${control.dataset.focus}`));
+  for (const control of document.querySelectorAll(".hud button[data-focus]")) control.toggleAttribute("aria-current", state.base.startsWith(`#/${control.dataset.focus}`) || (control.dataset.focus === "rooms" && Boolean(subject) && state.base === state.home));
   if (view === "quiz") { shut("volume-window"); return showQuiz(key); }
   shut("quiz-window");
   if (view === "note") return void showNote(key);
@@ -556,12 +606,14 @@ function draw() {
   conversation.close();
   const before = world?.node.scrollLeft ?? 0;
   world?.close();
+  subject?.close();
+  subject = null;
   const tool = (name, label) => {
     const link = el("button", { type: "button", class: "button tool", "aria-label": label, title: label, "data-focus": name, onclick: () => { location.hash = `#/${name}`; } }, el("span", {}, icon(name), el("span", { class: "tool-name" }, label)));
     return el("span", { class: "tool-place", "data-focus": name }, link, name === "links" ? el("span", { class: "badge", hidden: true }, "!") : null);
   };
   world = createWorld({
-    catalog: state.catalog, look: () => state.companion?.look, words, areaName, label: words().title, book: (item, size) => spine(item, size), onCompanion: openTalk,
+    catalog: state.catalog, look: () => state.companion?.look, words, areaName, label: words().title, book: (item, size) => spine(item, size), onCompanion: openTalk, active: () => state.home === "#/",
     entrance: el("div", { class: "by-the-door" }, el("canvas", { class: "window", width: WINDOW.width, height: WINDOW.height, "aria-hidden": "true" }),
       el("div", { class: "arrivals" }, el("h2", {}, words().arrivals), el("div", { class: "books" })), el("div", { class: "sign-place" }))
   });
@@ -624,7 +676,9 @@ async function refresh(sure = false) {
     drawBar();
     if (state.base.startsWith("#/changes") && tidying && !state.agent?.tidying) { showTidy(); void showChanges(address().view === "changes" ? address().key : ""); }
     if (JSON.stringify(state.companion) !== look && !world.actor.busy) world.act("idle");
+    if (JSON.stringify(state.companion) !== look) subject?.dress();
     if (!changed) return;
+    void subject?.load();
     // A book that left goes from the shelves at once; one that came waits for the companion to carry it.
     const here = new Map(bind(state.books).map((item) => [item.key, item]));
     state.arrivals = state.arrivals.flatMap(({ key }) => here.has(key) ? [here.get(key)] : []);
@@ -656,7 +710,8 @@ function door(message = "") {
   clearTimeout(quieting);
   conversation.close();
   world?.close();
-  world = null;
+  subject?.close();
+  world = subject = null;
   state.ready = false;
   signInDoor({ app, catalog: state.catalog, look: normalizeLook(state.catalog, state.companion?.look), message, signedIn: enter });
 }
