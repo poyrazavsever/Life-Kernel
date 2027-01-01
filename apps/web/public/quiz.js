@@ -1,5 +1,8 @@
-// The question screen: one question at a time, apart from the conversation. Cards tell at once whether an answer was right; an exam tells at the end.
+// The question screen, with exercises to do by hand and an editor to write code in: one question at a time, apart from the conversation. Cards tell at once whether an answer was right; an exam tells at the end.
 import { button, call, el, explain, icon, language, text } from "./shared.js";
+import { createEditor, showCode } from "./code.js";
+import { dots } from "./company.js";
+import { byHand, GAP, gapText, handField, solution, untouched } from "./hands.js";
 import { parseMarkdown } from "./markdown.js";
 
 const words = () => text().quiz;
@@ -16,19 +19,42 @@ export function quizCard({ id, title, kind, count, answered, finished, right, ju
 
 /** `render` turns Markdown into elements, `lost` returns true when the session is over, `done` runs once the answers are sent, and `close` leaves the screen. */
 export async function openQuiz(place, id, { render, lost, done, close }) {
-  let quiz, at = 0, picked = null, busy = false;
+  let quiz, at = 0, picked = null, busy = false, checking = false;
   place.replaceChildren(el("p", { class: "quiz-wait", role: "status" }, text().talk.opening));
   try { quiz = await call("POST", "quiz", { id }); } catch (error) { if (!lost(error)) place.replaceChildren(el("p", { class: "quiz-wait error", role: "alert" }, explain(error))); return; }
   at = firstOpen(quiz.questions);
-  const code = (source) => el("pre", { class: "quiz-code", tabindex: "0" }, el("code", {}, source));
 
   /** What was right and why, once it may be seen. */
-  function lesson({ type, right, accepted = [], explain: why }) {
+  function lesson(question) {
+    const { type, right, accepted = [], language: written, explain: why } = question, prose = type === "open";
     return el("div", { class: `verdict ${right === null ? "open" : right ? "right" : "wrong"}`, role: "status" }, el("strong", {}, right === null ? words().judging : right ? words().right : words().wrong),
-      accepted.length && right !== true ? [el("p", {}, type === "open" ? words().model : words().expected), type === "open" ? el("div", {}, render(parseMarkdown(accepted[0]))) : code(accepted[0])] : null, el("div", {}, render(parseMarkdown(why))));
+      accepted.length && right !== true ? [el("p", {}, prose || type === "code" ? words().model : words().expected), prose ? el("div", {}, render(parseMarkdown(accepted[0]))) : showCode(accepted[0], written)] : null,
+      byHand(type) && right === false ? [el("p", {}, words().expected), solution(question)] : null, el("div", {}, render(parseMarkdown(why))));
+  }
+
+  /** What the check said about the code, each remark with the line it is about. */
+  function remarks({ review: { right, note, marks } }, jump) {
+    return el("section", { class: `review${right ? " right" : ""}` }, el("strong", {}, right ? words().code.right : words().code.wrong), el("p", {}, note),
+      marks.length ? el("ul", {}, marks.map(({ line, kind, text: said }) => el("li", { class: kind }, el("button", { type: "button", onclick: () => jump(line) }, words().code.line(line)), el("span", {}, said)))) : null);
+  }
+  function editor(question, locked) {
+    const shown = question.checked, place = el("div", { class: "code-field" });
+    const pad = createEditor({ source: picked ?? "", language: question.language, label: words().fields.code, help: words().code.help, locked, send: () => void (quiz.kind === "cards" ? review() : answer()), changed: (source) => {
+      picked = source;
+      // The colors belong to the code that was checked.
+      pad.mark(shown?.code === source ? shown.review.marks : []);
+      place.querySelector(".review")?.classList.toggle("old", shown?.code !== source);
+      ready();
+    } });
+    if (shown?.code === picked) pad.mark(shown.review.marks);
+    place.append(pad.node, ...(shown ? [remarks(shown, pad.line)] : []));
+    if (shown && shown.code !== picked) place.querySelector(".review").classList.add("old");
+    return place;
   }
 
   function field(question, locked) {
+    if (question.type === "code") return editor(question, locked);
+    if (byHand(question.type)) return handField(question, { picked, locked, change: (next) => { picked = next; ready(); } });
     if (question.options) {
       const many = question.type === "multiple", chosen = new Set(picked ?? []);
       return el("fieldset", { class: "options" }, el("legend", {}, many ? words().several : words().one), question.options.map((option, index) => {
@@ -46,8 +72,13 @@ export async function openQuiz(place, id, { render, lost, done, close }) {
     input.value = typeof picked === "string" ? picked : "";
     return input;
   }
-  const given = () => typeof picked === "string" ? picked.trim().length > 0 : Boolean(picked?.length);
-  const ready = () => { for (const node of place.querySelectorAll("[data-needs]")) node.disabled = busy || !given(); };
+  const given = () => typeof picked === "string" ? picked.trim().length > 0 : Boolean(picked?.length) && picked.every((one) => one !== null);
+  const ready = () => {
+    for (const node of place.querySelectorAll("[data-needs]")) node.disabled = busy || !given();
+    // Nothing else may be changed while the code is being read.
+    const pad = place.querySelector(".editor textarea");
+    if (pad && !place.querySelector(".editor.locked")) pad.readOnly = checking;
+  };
 
   async function send(work) {
     if (busy) return false;
@@ -58,7 +89,25 @@ export async function openQuiz(place, id, { render, lost, done, close }) {
       return false;
     } finally { busy = false; ready(); }
   }
-  const go = (next) => { at = next; picked = quiz.questions[at].answer; draw(); };
+  const go = (next) => {
+    at = next;
+    const question = quiz.questions[at];
+    picked = question.answer ?? (question.type === "code" ? question.checked?.code ?? question.code ?? "" : byHand(question.type) ? untouched(question) : null);
+    draw();
+  };
+  /** Have the mentor look at the code. It can be changed and looked at again until it is right or handed in. */
+  async function review() {
+    if (!given() || busy) return;
+    checking = true;
+    const source = picked, button = place.querySelector(".quiz-foot .primary span");
+    button.replaceChildren(words().code.reading, dots());
+    place.querySelector(".quiz-problem").replaceChildren();
+    const done = await send(() => call("POST", "quiz/check", { id, at, code: source, lang: language() }));
+    checking = false;
+    if (!place.isConnected) return;
+    if (!done) return button.replaceChildren(words().check);
+    draw(true);
+  }
   async function answer() {
     const question = quiz.questions[at];
     if (!given()) return;
@@ -78,18 +127,18 @@ export async function openQuiz(place, id, { render, lost, done, close }) {
   }
 
   function draw(answered = false) {
-    const question = quiz.questions[at], shown = question.explain !== undefined, last = at === quiz.questions.length - 1, all = quiz.questions.every(({ answer: given }) => given !== null);
+    const question = quiz.questions[at], shown = question.explain !== undefined, written = question.type === "code", looks = written && quiz.kind === "cards" && !shown, gaps = question.type === "blanks", last = at === quiz.questions.length - 1, all = quiz.questions.every(({ answer: given }) => given !== null);
     frame(
       el("div", { class: "quiz-body" }, el("p", { class: "quiet" }, `${words().which(at + 1, quiz.questions.length)}, ${question.topic}`),
-        el("div", { class: "quiz-prompt" }, render(parseMarkdown(question.prompt))), question.code ? code(question.code) : null, field(question, shown), shown ? lesson(question) : null),
+        gaps && !question.code?.includes(GAP) ? null : el("div", { class: "quiz-prompt" }, render(parseMarkdown(question.prompt))), question.code && !written && !(gaps && gapText(question) === question.code) ? showCode(question.code, question.language) : null, field(question, shown), shown ? lesson(question) : null),
       el("footer", { class: "quiz-foot" }, at > 0 ? button(words().back, () => go(at - 1)) : null,
         quiz.finished ? button(last ? words().toResult : words().next, () => last ? result() : go(at + 1), { class: "button primary" })
-          : shown ? button(last && all ? words().finish : words().next, () => last && all ? void finish() : go(last ? firstOpen(quiz.questions) : at + 1), { class: "button primary" })
+          : looks ? [button(words().code.pass, () => void answer(), { class: "button", "data-needs": "answer" }), button(words().check, () => void review(), { class: "button primary", "data-needs": "answer" })] : shown ? button(last && all ? words().finish : words().next, () => last && all ? void finish() : go(last ? firstOpen(quiz.questions) : at + 1), { class: "button primary" })
             : button(quiz.kind === "cards" ? words().check : last ? words().toEnd : words().keep, () => void answer(), { class: "button primary", "data-needs": "answer" })));
     ready();
-    const focus = answered ? place.querySelector(".quiz-foot .primary") : place.querySelector(".options input:not(:disabled), .quiz-field:not(:disabled)") ?? place.querySelector(".quiz-foot .primary");
+    const focus = answered && !looks ? place.querySelector(".quiz-foot .primary") : place.querySelector(".options input:not(:disabled), .quiz-field:not(:disabled), .editor textarea:not(:disabled), .hands :is(button, [tabindex]):not(:disabled)") ?? place.querySelector(".quiz-foot .primary");
     focus?.focus({ preventScroll: !answered });
-    if (answered) place.querySelector(".verdict")?.scrollIntoView({ block: "nearest" });
+    if (answered) (place.querySelector(".verdict") ?? place.querySelector(".review"))?.scrollIntoView({ block: "nearest" });
   }
 
   /** The end of an exam before it is handed in: what is still empty can be filled. */

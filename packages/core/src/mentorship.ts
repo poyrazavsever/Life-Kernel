@@ -10,8 +10,6 @@ import { addDays } from "./time.js";
 /** What a mentorship is about. It decides the interview and the lessons. */
 export const MENTORSHIP_KINDS = ["software", "study", "economy", "life", "blank"] as const;
 export type MentorshipKind = (typeof MENTORSHIP_KINDS)[number];
-export const TEACHING_STYLES = ["balanced", "examples", "questions", "practice", "brief", "thorough"] as const;
-export type TeachingStyle = (typeof TEACHING_STYLES)[number];
 
 /** How the agent works in a room. The words come from here, never from the note, so text in a vault cannot become an instruction. */
 export const KIND_LINES: Record<MentorshipKind, string> = {
@@ -20,14 +18,6 @@ export const KIND_LINES: Record<MentorshipKind, string> = {
   economy: "This room is for understanding the economy and personal finances. Teach how things work, with current figures from the web and their source. Never recommend buying, selling, or holding anything.",
   life: "This room is for one part of the user's life. There may be steps to try instead of lessons; talk each one through before and after.",
   blank: "This room is for a subject the user chose. Find out in the interview what kind of help fits."
-};
-export const TEACHING_LINES: Record<TeachingStyle, string> = {
-  balanced: "Explain first, then work through an example together, then ask.",
-  examples: "Start from a concrete example and draw the rule out of it. Keep theory short.",
-  questions: "Lead with questions. Let the user find the next step alone before you explain it.",
-  practice: "Keep explanations to a few paragraphs and give the user something to do early and often.",
-  brief: "Be brief: the point, one example, and on to the next thing.",
-  thorough: "Go into depth. Explain how it works underneath, why it is made that way, where it breaks, and how it compares with the alternatives, in several small parts."
 };
 
 export const PRACTICE_STEPS = 5;
@@ -45,7 +35,6 @@ export interface Mentorship {
   title: string;
   status: string;
   kind: MentorshipKind;
-  teaching: TeachingStyle;
   nextAction: string;
   updated: string;
   stages: RoadmapStage[];
@@ -61,8 +50,8 @@ const among = <T extends string>(all: readonly T[], value: unknown, fallback: T)
 const kindOf = (data: Record<string, unknown>) => among(MENTORSHIP_KINDS, data.kind, "blank");
 
 /** The settings of a room from its note's frontmatter; anything unknown falls back. */
-export function readMentorship(data: Record<string, unknown>): { kind: MentorshipKind; teaching: TeachingStyle } {
-  return { kind: kindOf(data), teaching: among(TEACHING_STYLES, data.teaching, "balanced") };
+export function readMentorship(data: Record<string, unknown>): { kind: MentorshipKind } {
+  return { kind: kindOf(data) };
 }
 
 /** The roadmap of a room: the checklist items under "Roadmap", in stages when it has third-level headings. */
@@ -184,7 +173,7 @@ export class Mentorships {
     try {
       const { path } = await this.kernel.applyWrite({
         requestId: `room-${input.requestId}`, vaultId, operation: "create", route, title: input.title, body, source: "web room", sourceDate: this.today(), approved: true,
-        fields: { kind: input.kind, teaching: "balanced" }
+        fields: { kind: input.kind }
       }, { client: { id: "web-studio" } });
       return path;
     } catch (error) {
@@ -193,11 +182,11 @@ export class Mentorships {
     }
   }
 
-  /** Change how a room works. Only a value that differs is written. */
-  async set(vaultId: string, path: string, requestId: string, wanted: { teaching?: TeachingStyle | undefined; status?: "active" | "paused" | "done" | undefined }): Promise<void> {
+  /** Open a room again, let it rest, or call it finished. Only a value that differs is written. */
+  async set(vaultId: string, path: string, requestId: string, wanted: { status?: "active" | "paused" | "done" | undefined }): Promise<void> {
     const { route } = this.vault(vaultId);
     const room = await this.get(vaultId, path);
-    const fields = Object.fromEntries(Object.entries(wanted).filter(([key, value]) => value !== undefined && room[key as "teaching"] !== value)) as Record<string, FieldValue>;
+    const fields = Object.fromEntries(Object.entries(wanted).filter(([key, value]) => value !== undefined && room[key as "status"] !== value)) as Record<string, FieldValue>;
     if (Object.keys(fields).length === 0) return;
     const { sha256 } = await this.kernel.readNote(vaultId, path);
     await this.kernel.applyWrite({ requestId: `room-${requestId}`, vaultId, operation: "set_frontmatter", route, targetPath: path, expectedSha256: sha256, fields, source: "web room", sourceDate: this.today(), approved: true }, { client: { id: "web-studio" } });

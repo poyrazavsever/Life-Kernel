@@ -9,6 +9,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { capture, findAgentToken, grantsFromScopes, notificationsVault, performLinkedAction, type LifeMentor, type Runner } from "@life-mentor/core";
 import type { RoomAgent } from "./agent/room.js";
+import type { Ear } from "./ear.js";
 import { AttemptGuard } from "./attempts.js";
 import { mountLinks } from "./link.js";
 import { LifeMentorOAuth, type OAuthOptions } from "./oauth.js";
@@ -35,6 +36,8 @@ export interface HttpAppOptions {
   agent?: RoomAgent;
   /** Lets the signed-in owner put an agent in the room when there is none. */
   chooseAgent?: (runner: Runner) => Promise<RoomAgent>;
+  /** Writes down what the owner says, when speech recognition is installed. */
+  ear?: Ear;
 }
 
 const safeEqual = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -58,7 +61,7 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
   app.get("/health", (_req, res) => res.json({ ok: true, service: "life-mentor", version: VERSION, startedAt }));
 
   // The web studio, behind the owner's own sign-in: the owner secret, or on a local install the API token.
-  mountWeb(app, kernel, { secret: oauth?.ownerSecret ?? token!, attempts, ...(options.agent ? { agent: options.agent } : {}), ...(options.chooseAgent ? { chooseAgent: options.chooseAgent } : {}), ...(oauth ? { publicUrl: oauth.publicUrl } : {}) });
+  mountWeb(app, kernel, { secret: oauth?.ownerSecret ?? token!, attempts, ...(options.agent ? { agent: options.agent } : {}), ...(options.chooseAgent ? { chooseAgent: options.chooseAgent } : {}), ...(options.ear ? { ear: options.ear } : {}), ...(oauth ? { publicUrl: oauth.publicUrl } : {}) });
 
   mountLinks(app, kernel, attempts, options.agent?.desks);
 

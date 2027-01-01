@@ -67,10 +67,11 @@ export function parseMarkdown(source, depth = 0) {
     if (!line.trim()) { at += 1; continue; }
     const fence = /^\s*(```+|~~~+)/.exec(line)?.[1];
     if (fence) {
+      const language = line.trim().slice(fence.length).trim();
       at += 1;
       const code = take((next) => !next.trim().startsWith(fence));
       at += 1;
-      blocks.push({ tag: "pre", children: [{ tag: "code", children: [code.join("\n")] }] });
+      blocks.push({ tag: "pre", ...(language ? { language } : {}), children: [{ tag: "code", children: [code.join("\n")] }] });
       continue;
     }
     const heading = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);

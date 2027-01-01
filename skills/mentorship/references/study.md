@@ -13,3 +13,4 @@ Ask in the interview: the course or exam and its date; what is asked and in what
 - Shape the questions like the real exam, and practise under time only in the last third.
 - For a proof, a calculation, or an essay, judge the way and not only the result. Name the first line where it went wrong.
 - Do not write graded homework for them. Help them do it.
+- Let them do it with their hands: `order` for the steps of a proof, an experiment, or a timeline, `match` for a term and its meaning, `sort` for telling kinds apart, `blanks` for a formula or a sentence. Write a formula as plain text.

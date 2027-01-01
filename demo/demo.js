@@ -81,12 +81,17 @@ function follow(kind) {
   }), { headers: { "content-type": "text/event-stream" } });
 }
 
+/** Nobody reads along in the demo, so its code is checked by a few rules. */
+function review(needs, code, { quiz: { review: said } }) {
+  const missing = needs.filter(([pattern]) => !new RegExp(pattern).test(code)), lines = code.split("\n"), body = lines.findIndex((line) => line.includes("{")) + 1;
+  return { right: !missing.length, note: `${missing.length ? said.wrong : said.right} ${said.demo}`, marks: missing.map(([, text, where]) => ({ line: where === "first" ? 1 : Math.max(1, Math.min(lines.length, body + 1)), kind: "wrong", text })) };
+}
 /** The questions of the demo, answered in the browser. */
 const quizOf = (demo) => {
   const { questions, ...rest } = demo.quiz, answers = saved.quiz?.answers ?? [], finished = Boolean(saved.quiz?.finished);
-  return { ...rest, id: "demo-quiz", kind: "cards", talk: "chat", room: demo.mentorship.path, finished, questions: questions.map(({ correct, accepted, explain, ...question }, index) => {
-    const answer = answers[index] ?? null, right = answer !== null && (correct ? answer.join() === correct.join() : accepted.some((one) => one.trim() === answer.trim()));
-    return { ...question, answer, ...(answer !== null || finished ? { right, correct: correct ?? [], accepted: accepted ?? [], explain } : {}) };
+  return { ...rest, id: "demo-quiz", kind: "cards", talk: "chat", room: demo.mentorship.path, finished, questions: questions.map(({ correct, accepted, explain, needs, ...question }, index) => {
+    const answer = answers[index] ?? null, kept = saved.quiz?.checks?.[index], right = answer !== null && (needs ? review(needs, answer, demo).right : correct ? answer.join() === correct.join() : accepted.some((one) => one.trim() === answer.trim()));
+    return { ...question, ...(kept ? { checked: kept } : {}), answer, ...(answer !== null || finished ? { right, correct: correct ?? [], accepted: accepted ?? [], explain } : {}) };
   }) };
 };
 
@@ -94,9 +99,17 @@ const mentorshipOf = (demo) => ({ ...demo.mentorship, ...saved.mentorship, ...(s
 
 const answers = {
   "mentorships": (demo) => [mentorshipOf(demo)],
-  "mentorship/set": (demo, { teaching, status }) => { saved.mentorship = { ...saved.mentorship, ...(teaching ? { teaching } : {}), ...(status ? { status } : {}) }; keep(); return mentorshipOf(demo); },
+  "mentorship/set": (demo, { status }) => { saved.mentorship = { ...saved.mentorship, status }; keep(); return mentorshipOf(demo); },
   "quiz": quizOf,
-  "quiz/answer": (demo, { at: index, answer: given }) => { const all = [...(saved.quiz?.answers ?? [])]; all[index] = given; saved.quiz = { answers: Array.from({ length: demo.quiz.questions.length }, (_, one) => all[one] ?? null) }; keep(); return quizOf(demo); },
+  "quiz/answer": (demo, { at: index, answer: given }) => { const all = [...(saved.quiz?.answers ?? [])]; all[index] = given; saved.quiz = { ...saved.quiz, answers: Array.from({ length: demo.quiz.questions.length }, (_, one) => all[one] ?? null) }; keep(); return quizOf(demo); },
+  "quiz/check": (demo, { at: index, code }) => {
+    const found = review(demo.quiz.questions[index].needs, code, demo), checks = [...(saved.quiz?.checks ?? [])], all = [...(saved.quiz?.answers ?? [])];
+    checks[index] = { code, review: found, tries: (checks[index]?.tries ?? 0) + 1 };
+    if (found.right) all[index] = code;
+    saved.quiz = { answers: Array.from({ length: demo.quiz.questions.length }, (_, one) => all[one] ?? null), checks: Array.from({ length: demo.quiz.questions.length }, (_, one) => checks[one] ?? null) };
+    keep();
+    return quizOf(demo);
+  },
   "quiz/finish": (demo) => { saved.quiz = { ...saved.quiz, finished: true }; keep(); return quizOf(demo); },
   "login": () => ({ ok: true }), "logout": () => ({ ok: true }),
   "library": room, "search": search,

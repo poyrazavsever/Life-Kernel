@@ -171,7 +171,7 @@ function lookPanel() {
 }
 
 function personalityPanel() {
-  return [host.room?.() ?? null, el("p", { class: "lede" }, text().personalityHelp), ...Object.keys(text().sliders).map((id) => {
+  return [el("p", { class: "lede" }, text().personalityHelp), ...Object.keys(text().sliders).map((id) => {
     const [name, low, high] = text().sliders[id];
     const fill = (value) => `${(value - 1) * 25}%`;
     const spoken = (value) => value <= 2 ? low : value >= 4 ? high : `${low} / ${high}`;
@@ -235,11 +235,11 @@ export const keep = () => save();
 /**
  * Show the studio in `place`. `shown` hears the new name and look at once and `saved`
  * once they are kept, `signedOut` that the session ended, and `close`
- * leads back to the library. `room` makes the settings of the mentorship room one stands in. What was being edited before is still there.
+ * leads back, into a mentorship room when one is `inside`. What was being edited before is still there.
  */
-export async function openStudio(place, { catalog, shown, saved, signedOut, close, room }) {
+export async function openStudio(place, { catalog, shown, saved, signedOut, close, inside = false }) {
   root = place;
-  host = { shown, saved, signedOut, close, room, inside: Boolean(room?.()) };
+  host = { shown, saved, signedOut, close, inside };
   state.catalog = catalog;
   state.move = "idle";
   if (!state.dirty) {

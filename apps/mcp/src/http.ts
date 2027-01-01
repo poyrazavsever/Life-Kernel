@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { Backups, checkAgent, replaceFile, defaultConfigPath, LifeMentor, loadConfig, loadEnvBeside, pollTelegram, setAgent, tick } from "@life-mentor/core";
 import { RoomAgent } from "./agent/room.js";
 import { createHttpApp } from "./app.js";
+import { Ear } from "./ear.js";
 import { validatePublicUrl } from "./oauth.js";
 import { companionVault } from "./web.js";
 
@@ -34,8 +35,12 @@ if (kernel.config.agent) {
   });
 }
 
+const ear = kernel.config.speech ? new Ear(kernel.config.speech) : undefined;
+if (ear && !ear.ready()) process.stderr.write("Speech recognition is set up but its files are gone. Run: mentor-agent speech install\n");
+// The recognizer ends when its input closes, so it never outlives the server.
 const app = createHttpApp(kernel, {
   ...(agent ? { agent } : {}),
+  ...(ear ? { ear } : {}),
   chooseAgent: async (runner) => {
     companionVault(kernel);
     const chosen = await setAgent(configPath, runner);

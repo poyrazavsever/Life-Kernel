@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { AgentSchema } from "@life-mentor/core";
 import { createHttpApp } from "../app.js";
 import { session } from "../testkit.js";
-import { mark } from "./quiz.js";
+import { mark, readReview } from "./quiz.js";
 import { RoomAgent } from "./room.js";
 import type { RunInput } from "./runner.js";
 
@@ -58,17 +58,84 @@ describe("answers", () => {
   });
 });
 
+describe("a review of code", () => {
+  it("is taken out of whatever stands around it, and only with lines that exist", () => {
+    const review = { right: false, note: "Close.", marks: [{ line: 2, kind: "wrong", text: "Returns nothing." }, { line: 40, kind: "hint", text: "No such line." }] };
+    expect(readReview(`Here it is:\n\`\`\`json\n${JSON.stringify(review)}\n\`\`\``, 3)).toEqual({ ...review, marks: [review.marks[0]] });
+    for (const broken of ["It is right.", "{\"right\": \"yes\"}", "}{"]) expect(readReview(broken, 3)).toBeNull();
+  });
+});
+
+describe("exercises done by hand", () => {
+  type Hand = { questions: Array<{ type: string; options?: string[]; left?: string[]; boxes?: string[]; correct?: number[]; answer: unknown; right?: boolean | null; checked?: unknown; accepted?: string[] }> };
+  const plain = { topic: "Queries", explain: "Because." };
+  const code = { ...plain, type: "code", prompt: "Write Double.", language: "csharp", code: "int Double(int n)\n{\n}", accepted: ["int Double(int n) => n * 2;"] };
+  const lines = ["open", "  read", "close"];
+  const hands = [
+    { ...plain, type: "order", prompt: "Order them.", language: "csharp", options: lines },
+    { ...plain, type: "match", prompt: "Connect.", pairs: [{ left: "Where", right: "filters" }, { left: "Select", right: "shapes" }] },
+    { ...plain, type: "sort", prompt: "Sort.", groups: [{ name: "Value", items: ["int", "bool"] }, { name: "Reference", items: ["string"] }] },
+    { ...plain, type: "blanks", prompt: "Fill.", language: "csharp", code: "___ x in ___", accepted: ["foreach", "list"], options: ["while"] },
+    code
+  ];
+
+  it("are refused when they cannot be done, and marked on the server", async () => {
+    const { plays, get, say, send } = await open();
+    plays.push(async (call) => {
+      const wrong = async (extra: Record<string, unknown>) => await call("quiz_give", { kind: "cards", title: "Hands", questions: [{ ...plain, prompt: "Do it.", ...extra }] });
+      expect(await wrong({ type: "order", options: ["a", "b"] })).toMatch(/order needs/);
+      expect(await wrong({ type: "match", pairs: [{ left: "a", right: "x" }, { left: "a", right: "y" }] })).toMatch(/match needs/);
+      expect(await wrong({ type: "sort", groups: [{ name: "one", items: ["a"] }] })).toMatch(/sort needs/);
+      expect(await wrong({ type: "blanks", code: "___ and ___", accepted: ["one"] })).toMatch(/There are 2 gaps/);
+      expect(await wrong({ type: "code", accepted: ["x"] })).toMatch(/needs language/);
+      await call("quiz_give", { kind: "cards", title: "Hands", questions: hands });
+      return "Your turn.";
+    });
+    const { id } = await say({ text: "Something for my hands" });
+    const quiz = (await get<{ messages: Array<{ quiz?: { id: string } }> }>("talk", { kind: "chat", id })).messages.at(-1)!.quiz!.id;
+    const shown = await get<Hand>("quiz", { id: quiz });
+    expect(JSON.stringify(shown)).not.toMatch(/"correct"|"accepted"|"pairs"|"groups"|=> n \* 2/);
+    const [order, match, sort, blanks] = shown.questions;
+    expect(order!.options).not.toEqual(lines);
+    const at = (options: string[] | undefined, all: string[]) => all.map((one) => options!.indexOf(one));
+    expect((await send("quiz/answer", { id: quiz, at: 0, answer: [0, 1] })).status).toBe(400);
+    const answers = [at(order!.options, lines), at(match!.options, ["shapes", "filters"]), sort!.options!.map((item) => item === "string" ? 1 : 0), at(blanks!.options, ["foreach", "list"])];
+    for (const [index, answer] of answers.entries()) await get("quiz/answer", { id: quiz, at: index, answer });
+    expect((await get<Hand>("quiz", { id: quiz })).questions.map(({ right }) => right)).toEqual([true, false, true, true, undefined]);
+  });
+
+  it("let code be checked until it is right, without the vault", async () => {
+    const { runs, plays, get, say, send } = await open();
+    const review = (right: boolean) => JSON.stringify({ right, note: right ? "It works." : "Nothing is returned.", marks: right ? [] : [{ line: 2, kind: "wrong", text: "The body is empty." }] });
+    plays.push(async (call) => { await call("quiz_give", { kind: "cards", title: "Code", questions: [code] }); return "Your turn."; });
+    const { id } = await say({ text: "Code please" });
+    const quiz = (await get<{ messages: Array<{ quiz?: { id: string } }> }>("talk", { kind: "chat", id })).messages.at(-1)!.quiz!.id, check = { id: quiz, at: 0, lang: "en" };
+
+    plays.push(async (call) => { const found = await call("vault_search", { query: "goal" }); expect(found).not.toMatch(/"path"/); return review(false); });
+    const first = await get<Hand>("quiz/check", { ...check, code: code.code });
+    expect(first.questions[0]).toMatchObject({ answer: null, checked: { tries: 1, review: { right: false, marks: [{ line: 2 }] } } });
+    expect(first.questions[0]!.accepted).toBeUndefined();
+    expect(runs.at(-1)!.prompt).toContain("2| {");
+    expect(runs.at(-1)!.system).not.toContain("personal");
+
+    plays.push(async () => "I cannot say.");
+    expect((await send("quiz/check", { ...check, code: "x" })).status).toBe(502);
+    plays.push(async () => review(true));
+    expect((await get<Hand>("quiz/check", { ...check, code: "int Double(int n) => n + n;" })).questions[0]).toMatchObject({ right: true, answer: "int Double(int n) => n + n;", checked: { tries: 2 } });
+    expect((await send("quiz/check", { ...check, code: "x" })).status).toBe(409);
+  });
+});
+
 describe("a mentorship room", () => {
   it("is opened from the web, taught in its own conversation, and examined", async () => {
     const { kernel, runs, plays, get, say, idle, send } = await open();
     const { path } = await get<{ path: string }>("mentorship/new", { requestId: "new-room-1", title: "C# and .NET", kind: "software" });
     expect((await send("mentorship/new", { requestId: "new-room-2", title: "C# and .NET", kind: "software" })).status).toBe(409);
     expect(await get("mentorships")).toMatchObject([{ path, kind: "software", stages: [] }]);
-    expect(await get("mentorship/set", { requestId: "set-room-1", path, teaching: "questions" })).toMatchObject({ teaching: "questions" });
+    expect(await get("mentorship/set", { requestId: "set-room-1", path, status: "paused" })).toMatchObject({ status: "paused" });
 
     const { id } = await say({ room: path, act: "interview", text: "Let's begin" });
     expect(runs[0]!.system).toContain("mentorship room");
-    expect(runs[0]!.system).toContain("Lead with questions");
     expect(runs[0]!.prompt).toContain(JSON.stringify(path));
     expect(runs[0]!.prompt).toContain("hold the interview");
     // The room keeps its conversations to itself, and the other way round.
@@ -139,7 +206,7 @@ describe("a mentorship room", () => {
 
   it("needs a signed-in owner and a room that exists", async () => {
     const { post, send } = await open();
-    for (const path of ["mentorships", "mentorship/new", "mentorship/set", "quiz", "quiz/answer", "quiz/finish"]) expect((await post(path, {})).status, path).toBe(401);
+    for (const path of ["mentorships", "mentorship/new", "mentorship/set", "quiz", "quiz/answer", "quiz/check", "quiz/finish", "hear/wake", "hear"]) expect((await post(path, {})).status, path).toBe(401);
     expect((await send("quiz", { id: "11111111-2222-4333-8444-555555555555" })).status).toBe(404);
     expect((await send("talk/say", { kind: "chat", lang: "en", requestId: "request-x", room: "goals/Goals.md", text: "Hi" })).status).toBe(404);
   });

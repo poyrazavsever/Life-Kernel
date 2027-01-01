@@ -6,8 +6,8 @@ import { Desks } from "../desks.js";
 import type { RoomAccess } from "../server.js";
 import { RunDoor } from "./door.js";
 import { Attachments, MAX_FILES, MAX_TURN, type Attachment, type RunFile } from "./files.js";
-import { ACT_LINES, opening, SPOKEN, systemPrompt, TIDY, type Act, type Lang, type Talk } from "./prompt.js";
-import { Quizzes } from "./quiz.js";
+import { ACT_LINES, opening, reviewPrompt, REVIEWER, SPOKEN, systemPrompt, TIDY, type Act, type Lang, type Talk } from "./prompt.js";
+import { Quizzes, readReview } from "./quiz.js";
 import { createRunner, RunError, type RunAgent, type RunErrorCode } from "./runner.js";
 
 export interface Message { from: "owner" | "companion"; text: string; at: string; requestId?: string; files?: Attachment[]; notes?: Mentioned[];
@@ -45,7 +45,7 @@ export class TalkError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) { super(message); }
 }
 
-const TURN_MS = 10 * 60_000;
+const TURN_MS = 10 * 60_000, CHECK_MS = 2 * 60_000;
 /** A meeting or a chat left this long starts afresh; the interview is always picked up again. */
 const FRESH_MS = 12 * 60 * 60_000;
 const KEEP_MS = 30 * 24 * 60 * 60_000;
@@ -76,6 +76,8 @@ export class RoomAgent {
   private readonly run: RunAgent;
   private readonly now: () => number;
   private turn?: Turn;
+  /** A piece of code being checked, apart from the conversation. */
+  private checking?: AbortController;
   private timer?: NodeJS.Timeout;
 
   /** Homework folders open on connected computers. */
@@ -250,6 +252,34 @@ export class RoomAgent {
       await this.save(held);
     }
     return where;
+  }
+
+  /**
+   * Look at a piece of code the user wrote for a question, and say what is right and wrong in it. The code is not run.
+   * This run has no conversation and no vault: nothing can be read or written through it, whatever the code says.
+   */
+  async check(id: string, at: number, code: string, lang: Lang) {
+    const question = await this.quizzes.checkable(id, at);
+    if (this.checking) throw new TalkError(409, "busy", "Your companion is still looking at it.");
+    const abort = this.checking = new AbortController();
+    try {
+      await this.spend();
+      const closed = async (): Promise<never> => { throw new Error("Nothing can be written here."); };
+      const cwd = join(this.folder, "empty"), model = await this.model();
+      await mkdir(cwd, { recursive: true, mode: 0o700 });
+      const run = await this.door.open(this.kernel.restrictTo({ read: [], write: [] }), { write: closed, mayTouch: closed });
+      let said = "";
+      try {
+        await this.run({ prompt: reviewPrompt(question, code, lang), system: REVIEWER, ...(model ? { model } : {}), mcpUrl: run.url, mcpToken: run.token, cwd, signal: abort.signal, timeoutMs: CHECK_MS, onText: (text, replace) => { said = replace ? text : said + text; }, onTool: () => undefined });
+      } catch (error) {
+        const reason = error instanceof RunError ? error.code : "agent_failed";
+        process.stderr.write(`The check of a piece of code failed (${reason}): ${error instanceof Error ? error.message : String(error)}\n`);
+        throw new TalkError(502, reason, "The code could not be checked.");
+      } finally { run.close(); }
+      const review = readReview(said, code.split("\n").length);
+      if (!review) throw new TalkError(502, "agent_failed", "The check gave no clear answer.");
+      return await this.quizzes.reviewed(id, at, code, review);
+    } finally { delete this.checking; }
   }
 
   stop(): void { if (this.turn?.id) this.turn.abort.abort(); }
@@ -441,6 +471,7 @@ export class RoomAgent {
 
   async close(): Promise<void> {
     clearInterval(this.timer);
+    this.checking?.abort();
     this.turn?.abort.abort();
     await this.turn?.done;
     await this.door.close();

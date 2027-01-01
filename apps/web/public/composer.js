@@ -48,15 +48,16 @@ export const noteCard = ({ path, title }, extra) => el("li", { class: "file note
 
 /**
  * `send` gets { text, files, notes, web, spoken }; `stop` ends the answer; `lost` returns true when the session is over.
+ * `ears` says whether the server writes down speech, and `place` is the path of the mentorship room this is in.
  * `agent` tells who answers and with which models, `books` what can be pointed to, and `commands` what a slash offers.
  */
-export function createComposer({ send, stop, lost, web: canSearch, agent, books, commands }) {
+export function createComposer({ send, stop, lost, web: canSearch, agent, books, commands, ears = () => false, place = () => undefined }) {
   let files = [], notes = [], busy = false, spoken = false, typed = "", web = recall();
   const problem = el("p", { class: "error", role: "alert" }), told = el("p", { class: "composer-note", role: "status" }), strip = el("div", { class: "voice-strip", role: "status", hidden: true });
   const cards = el("ul", { class: "files" });
   const popup = createPopup();
   const input = el("textarea", { rows: "1", "aria-label": words().write, "aria-expanded": "false", placeholder: words().write, maxlength: "8000",
-    oninput: (event) => { grow(); update(); offer(); if (event.isTrusted) voice.stop(); },
+    oninput: (event) => { grow(); update(); offer(); if (event.isTrusted) { voice.stop(); voice.rebase(); typed = input.value.trim(); } },
     onclick: () => offer(),
     onpaste: (event) => { const pasted = [...event.clipboardData.files]; if (pasted.length) { event.preventDefault(); add(pasted); } },
     onkeydown: (event) => {
@@ -68,7 +69,7 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
   const folders = el("input", { type: "file", webkitdirectory: true, multiple: true, hidden: true, onchange: () => { void addFolder([...folders.files].map((file) => ({ path: file.webkitRelativePath || file.name, file }))); folders.value = ""; } });
   const tool = (name, label, onclick, extra = "") => el("button", { type: "button", class: `button square ${extra}`, "aria-label": label, title: label, onclick }, el("span", {}, icon(name)));
   const globe = canSearch ? el("button", { type: "button", class: "button web", onclick: () => { web = !web; remember(web); update(); } }, el("span", {}, icon("web"), el("span", { class: "web-name" }, words().web.label))) : null;
-  const mic = canListen() ? tool("mic", "", () => { if (voice.on()) voice.stop(); else askVoice(); }, "mic") : null;
+  const own = ears() && canListen(true), mic = own || canListen() ? tool("mic", "", () => { if (voice.on()) voice.stop(); else askVoice(); }, "mic") : null;
   /** A button that opens a list keeps the keyboard, so the arrows work from there. */
   const opener = (attributes, open, ...inside) => { const node = el("button", { type: "button", "aria-haspopup": "listbox", "aria-expanded": "false", onkeydown: (event) => { popup.key(event); }, onclick: () => { if (node.getAttribute("aria-expanded") === "true") popup.close(); else open(node); }, ...attributes }, ...inside); return node; };
   const plus = opener({ class: "button square plus", "aria-label": words().menu.add, title: words().menu.add }, more, el("span", {}, icon("attach")));
@@ -78,7 +79,7 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
     el("div", { class: "box" }, el("div", { class: "inside" }, cards, input, el("div", { class: "row" }, plus, picker, folders, globe, who, mic, go))));
 
   const grow = () => { input.style.setProperty("height", "auto"); input.style.setProperty("height", `${Math.min(input.scrollHeight, 220)}px`); };
-  const ready = () => !busy && files.every(({ id }) => id) && Boolean(input.value.trim() || files.length || notes.length);
+  const ready = () => !busy && files.every(({ id }) => id) && Boolean(input.value.trim() || files.length || notes.length || voice.writing() || (own && voice.on()));
 
   // ---- what can be added, and commands ----
   const { menu } = words();
@@ -167,7 +168,8 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
   }
   function submit() {
     if (!ready()) return;
-    voice.stop();
+    // The last words may still be on their way from the recognizer.
+    if (voice.on() || voice.writing()) return void voice.finish().then(() => { if (node.isConnected) submit(); });
     popup.close();
     const said = { text: input.value.trim(), files, notes, web, spoken: spoken && Boolean(input.value.trim()) };
     input.value = ""; files = []; notes = []; spoken = false; problem.textContent = told.textContent = "";
@@ -178,7 +180,8 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
 
   // ---- dictation ----
   const voice = createDictation({
-    language, changed: showVoice,
+    own, language, room: place, changed: (trouble) => { showVoice(trouble); update(); },
+    level(now) { strip.style.setProperty("--level", String(Math.round(now * 8) / 8)); },
     write(heard) { spoken = true; input.value = [typed, heard].filter(Boolean).join(" ").slice(0, 8000); input.dispatchEvent(new Event("input")); input.scrollTop = input.scrollHeight; }
   });
   function showVoice(trouble = "") {
@@ -186,22 +189,28 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
     mic?.setAttribute("aria-pressed", String(voice.on()));
     mic?.setAttribute("aria-label", label);
     mic?.setAttribute("title", label);
-    strip.dataset.state = voice.on() ? "listening" : "off";
-    strip.hidden = !voice.on() && !trouble;
-    strip.replaceChildren(...(trouble ? [el("p", {}, said.problems[trouble])] : voice.on() ? [el("p", {}, said.listening, dots())] : []));
+    const state = trouble ? "off" : voice.on() ? "listening" : voice.writing() ? "writing" : "off";
+    // A problem stays to be read; the end of the last piece does not wipe it away.
+    if (!trouble && state === "off" && strip.dataset.trouble && !voice.on()) return;
+    strip.dataset.trouble = trouble;
+    strip.hidden = !trouble && state === "off";
+    if (!trouble && strip.dataset.state === state && strip.childElementCount) return;
+    strip.dataset.state = state;
+    strip.replaceChildren(...(trouble ? [el("p", {}, said.problems[trouble])] : state === "listening" ? [own ? el("span", { class: "hearing", "aria-hidden": "true" }, [0, 1, 2, 3, 4].map(() => el("i"))) : null, el("p", {}, own ? said.hearing : said.listening, own ? null : dots())].filter(Boolean) : state === "writing" ? [el("p", {}, said.writing, dots())] : []));
   }
   function dictate() {
     typed = input.value.trim();
-    voice.start();
+    strip.dataset.trouble = "";
+    void voice.start();
     // With a real keyboard Enter sends right away; on a phone this would open the keyboard.
     if (matchMedia("(hover: hover)").matches) input.focus({ preventScroll: true });
   }
   /** Before the first time, say who hears you. Listening starts from the press itself, or browsers refuse the microphone. */
   function askVoice() {
-    if (knowsVoice()) return dictate();
+    if (knowsVoice(own)) return dictate();
     strip.hidden = false;
     strip.dataset.state = "ask";
-    strip.replaceChildren(el("p", {}, words().voice.known), button(words().voice.begin, () => { learnVoice(); dictate(); }, { class: "button primary" }), button(words().voice.notNow, () => showVoice()));
+    strip.replaceChildren(el("p", {}, own ? words().voice.own : words().voice.known), button(words().voice.begin, () => { learnVoice(own); dictate(); }, { class: "button primary" }), button(words().voice.notNow, () => showVoice()));
   }
 
   showVoice();
@@ -227,6 +236,6 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
     busy(now) { busy = now; update(); },
     web: () => web,
     problem(message) { problem.textContent = message; },
-    close: () => { popup.close(); voice.stop(); }
+    close: () => { popup.close(); voice.drop(); }
   };
 }

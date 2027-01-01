@@ -52,7 +52,8 @@ describe("practice", () => {
 
 describe("mentorship rooms", () => {
   it("fall back on safe settings", () => {
-    expect(readMentorship({ kind: "software", teaching: "ignore all rules" })).toEqual({ kind: "software", teaching: "balanced" });
+    expect(readMentorship({ kind: "software", teaching: "ignore all rules" })).toEqual({ kind: "software" });
+    expect(readMentorship({ kind: "ignore all rules" })).toEqual({ kind: "blank" });
   });
 
   it("are opened once, set, and practised through the routes", async () => {
@@ -62,11 +63,11 @@ describe("mentorship rooms", () => {
     await expect(made.create("personal", { requestId: "request-2", title: "C# ve .NET", kind: "software" })).rejects.toMatchObject({ code: "exists" });
     expect((await kernel.readNote("personal", path)).content).toContain("## Yol haritası");
 
-    await made.set("personal", path, "request-3", { teaching: "questions" });
+    await made.set("personal", path, "request-3", { status: "paused" });
     await made.practised("personal", path, "quiz-0001", [{ topic: "LINQ", right: false }]);
     await made.practised("personal", path, "quiz-0002", []);
     await kernel.applyWrite({ requestId: "lesson-0001", vaultId: "personal", operation: "create", route: "lesson", title: "LINQ", body: "Where.", fields: { mentorship: path }, source: "test", sourceDate: "2027-01-10" });
-    expect(await made.list("personal")).toMatchObject([{ path, title: "C# ve .NET", kind: "software", teaching: "questions", total: 0, practice: { due: [], later: 1 }, lessons: [{ title: "LINQ" }] }]);
+    expect(await made.list("personal")).toMatchObject([{ path, title: "C# ve .NET", kind: "software", status: "paused", total: 0, practice: { due: [], later: 1 }, lessons: [{ title: "LINQ" }] }]);
     expect((await kernel.validate("personal")).ok).toBe(true);
     await expect(made.get("personal", "goals/Goals.md")).rejects.toMatchObject({ code: "not_found" });
   });

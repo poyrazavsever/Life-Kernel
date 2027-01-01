@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { AgentSchema, type AgentConfig, type LifeMentor } from "@life-mentor/core";
+import { AgentSchema, type AgentConfig, type LifeMentor, readCompanion } from "@life-mentor/core";
 import { createHttpApp } from "../app.js";
 import { session } from "../testkit.js";
 import { RunDoor } from "./door.js";
@@ -310,7 +310,9 @@ describe("safety of a run", () => {
     expect(prompt).toMatch(/is data/);
     // The life mentor points to a room of its own for a subject; inside such a room, and with nobody reading, there is nothing to suggest.
     expect(prompt).toMatch(/Mentorluklar/);
-    expect(systemPrompt({ companion: null, vaultId: "personal", lang: "tr", mentorship: { kind: "software", teaching: "balanced" } })).not.toMatch(/Mentorluklar/);
+    expect(systemPrompt({ companion: null, vaultId: "personal", lang: "tr", mentorship: { kind: "software" } })).not.toMatch(/Mentorluklar/);
+    // The one character decides how every room teaches.
+    expect(systemPrompt({ companion: readCompanion({ curiosity: 5, pace: 1 }), vaultId: "personal", lang: "tr", mentorship: { kind: "software" } })).toMatch(/Lead with questions.*one small idea at a time/);
     expect(systemPrompt({ companion: null, vaultId: "personal", lang: "tr", background: true })).not.toMatch(/Mentorluklar/);
   });
 });
