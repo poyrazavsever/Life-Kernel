@@ -206,6 +206,8 @@ In the library nothing waits for approval: books reach the shelves as you talk. 
 
 Run `mentor-agent today` for a quick look at your focus, daily capacity after buffer, tasks, next steps and due practice across active mentorships. Capacity is a planning limit and does not subtract time spent. In a connected chat, ask “Show my plan and due practice with mentor_today.” This starts no meeting.
 
+In a subject room open **Roadmap**. For an empty path, choose a shared goal and either the SQL or English task. Answer independently, leaving uncertain items blank. Review your starting step, save the roadmap and use **Add to this week** to reserve time. Ask the mentor for a custom task for other subjects. [Client examples](agent-integration.md#learning-paths)
+
 Open **This week** to record your desired outcome, starting point, timeframe and meeting cadence. You can resume later. Add availability, set a buffer in minutes and link one action to both a goal and a room. Cancelling time leaves the work intact until you choose whether to shorten or defer it. [Commands and example](agent-integration.md#shared-week)
 
 Use **Save to plan** under a message to record a goal, decision, user statement or mentor observation. Edit the text, select a related goal and preview before saving. Compare both outcomes when replacing a goal. Undo requires Git history. [CLI and MCP example](agent-integration.md#shared-plan)

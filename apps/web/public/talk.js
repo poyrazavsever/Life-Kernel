@@ -11,7 +11,7 @@ import { button, call, calm, el, explain, icon, language, text } from "./shared.
 
 const words = () => text().talk;
 export const TALKS = ["chat", "onboarding", "morning-plan", "daily-circle", "weekly-review", "monthly-review", "quarterly-review"];
-const WRITES = new Set(["write_apply", "plan_apply", "week_save"]);
+const WRITES = new Set(["write_apply", "plan_apply", "week_save", "learning_save"]);
 /** One more word every so many milliseconds; when much is waiting, more than one at a time. */
 const PACE = 55, BEHIND = 40, HURRY = 18;
 

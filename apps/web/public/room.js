@@ -140,7 +140,7 @@ function drawBar() {
   if (subject) {
     // In a mentorship room the bar holds what can be done there.
     const out = el("button", { type: "button", class: "button square", "aria-label": text().rooms.out, title: text().rooms.out, onclick: () => { location.hash = "#/"; } }, el("span", {}, icon("left")));
-    return void place.replaceChildren(out, ...calendarButton(subject.path), ...(inside ? actButtons(inside, canTalk()) : []), ...(inside?.total && canTalk() ? [el("a", { class: "button", href: lessonLink(inside.path) }, el("span", {}, talk.open))] : []), ...(inside && !canTalk() ? [el("a", { class: "button", href: meetLink("chat") }, el("span", {}, text().rooms.invite))] : []));
+    return void place.replaceChildren(out, ...calendarButton(subject.path), el("a", { class: "button", href: roadLink(subject.path) }, el("span", {}, text().rooms.roadmap)), ...(inside ? actButtons(inside, canTalk()) : []), ...(inside?.total && canTalk() ? [el("a", { class: "button", href: lessonLink(inside.path) }, el("span", {}, talk.open))] : []), ...(inside && !canTalk() ? [el("a", { class: "button", href: meetLink("chat") }, el("span", {}, text().rooms.invite))] : []));
   }
   place.replaceChildren(el("button", { type: "button", class: "button primary", onclick: openTalk }, el("span", {}, state.interview ? talk.meet : talk.open)),
     ...calendarButton(), ...(due ? [el("button", { type: "button", class: "button due", onclick: () => showMeeting(due) }, el("span", {}, words().meetings[due.id][0]))] : []));

@@ -11,7 +11,7 @@ const once = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toStr
 
 /** The first step that is not done, as [stage, step], or null at the end of the road. */
 export function nextStep(stages) {
-  for (const [stage, { steps }] of stages.entries()) { const step = steps.findIndex(({ done }) => !done); if (step >= 0) return [stage, step]; }
+  for (const [stage, { steps }] of stages.entries()) { const step = steps.findIndex(({ done, omitted }) => !done && !omitted); if (step >= 0) return [stage, step]; }
   return null;
 }
 const progress = ({ done, total }) => total ? el("span", { class: "road-bar", role: "img", "aria-label": words().progress(done, total) }, el("i", { style: { width: `${Math.round((done / total) * 100)}%` } })) : null;

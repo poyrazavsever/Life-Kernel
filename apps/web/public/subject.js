@@ -1,4 +1,5 @@
 // A mentorship as a place: its own room to walk in, with the roadmap on the wall, a corner to practise, a desk for homework, and its books.
+import { learningPanel } from "./learning.js";
 import { command, HOMEWORK } from "./links.js";
 import { bind, shelve } from "./library.js";
 import { ask, lessonLink, nextStep, roomState } from "./mentorship.js";
@@ -19,7 +20,8 @@ export async function findRoom(vault, path) {
 }
 
 /** What can be done in the room now, the most useful first. */
-export function actsOf({ total, kind, practice: { due, later } }) {
+export function actsOf({ total, kind, managed, stages, practice: { due, later } }) {
+  if (managed && !nextStep(stages)) return ["practice", "exam", "next"];
   if (!total) return ["interview"];
   return [...(due.length ? ["practice", "lesson"] : ["lesson"]), "drill", ...(kind === "software" ? ["homework"] : []), "exam", ...(!due.length && later ? ["practice"] : []), "next"];
 }
@@ -28,7 +30,7 @@ export const actButtons = (room, canTalk) => actsOf(room).map((act, index) => bu
 /** One step; `whole` also shows what it covers and what is made in it. */
 function stepItem(step, current, whole) {
   return el("li", { class: step.done ? "done" : current ? "next" : "", "aria-current": current ? "step" : false }, el("i", { "aria-hidden": "true" }),
-    el("div", {}, el("span", { class: "visually-hidden" }, `${step.done ? text().room.done : text().room.open}: `), el("span", {}, step.text), whole && step.details?.length ? el("ul", { class: "step-details" }, step.details.map((detail) => el("li", {}, detail))) : null));
+    el("div", {}, el("span", { class: "visually-hidden" }, `${step.done ? text().room.done : text().room.open}: `), el("span", {}, step.omitted ? step.omitted + " · " + step.text : step.text), whole && step.details?.length ? el("ul", { class: "step-details" }, step.details.map((detail) => el("li", {}, detail))) : null));
 }
 const isNow = (next, stage, step) => next?.[0] === stage && next[1] === step;
 const finished = ({ steps }) => steps.every(({ done }) => done);
@@ -36,12 +38,17 @@ const finished = ({ steps }) => steps.every(({ done }) => done);
 /** The whole way, with everything that stands under its steps. */
 export function showRoad(place, room, { canTalk, ...host }) {
   const next = nextStep(room.stages);
+  const panel = learningPanel(room, host, async () => {
+    const fresh = await findRoom(host.vault, room.path);
+    host.changed(fresh);
+    if (place.isConnected) showRoad(place, fresh, { ...host, canTalk });
+  });
   place.replaceChildren(el("section", { class: "road-page" },
     el("header", {}, el("h2", {}, room.title), el("p", {}, room.total ? words().progress(room.done, room.total) : words().noRoadmap)),
-    el("ol", { class: "road-stages" }, room.stages.map((stage, index) => el("li", { class: `road-stage${next?.[0] === index ? " now" : ""}${finished(stage) ? " complete" : ""}` },
+    panel, el("ol", { class: "road-stages" }, room.stages.map((stage, index) => el("li", { class: `road-stage${next?.[0] === index ? " now" : ""}${finished(stage) ? " complete" : ""}` },
       el("h3", {}, stage.title || words().roadmap), stage.about ? el("p", { class: "about" }, stage.about) : null, el("ul", { class: "steps" }, stage.steps.map((step, at) => stepItem(step, isNow(next, index, at), true)))))), roomState(room, host),
-    room.total ? el("footer", {}, el("p", { class: "quiet" }, words().roadHelp), button(words().acts.lesson[0], () => ask(room.path, "lesson"), { class: "button primary", disabled: !canTalk() })) : null));
-  place.querySelector(".road-stage.now")?.scrollIntoView({ block: "center" });
+    room.total && (!room.managed || next) ? el("footer", {}, el("p", { class: "quiet" }, words().roadHelp), button(words().acts.lesson[0], () => ask(room.path, "lesson"), { class: "button primary", disabled: !canTalk() })) : null));
+  if (!panel) place.querySelector(".road-stage.now")?.scrollIntoView({ block: "center" });
 }
 
 /** Which folders are open on the owner's computers, and how to open one; looked up again while it is on the screen. */
@@ -78,7 +85,7 @@ export function createSubject({ path, vault, catalog, look, name, canTalk, lost,
     const sheet = (stage, index) => el("li", { class: `sheet-paper${next?.[0] === index ? " now" : ""}${finished(stage) ? " complete" : ""}` }, el("a", { class: "scrolls", href: roadLink(path) },
       el("h3", {}, stage.title || words().roadmap), stage.about ? el("p", { class: "about" }, stage.about) : null, el("ul", { class: "steps" }, stage.steps.map((step, at) => stepItem(step, isNow(next, index, at), isNow(next, index, at))))));
     return el("section", { class: "wall-part road", "data-area": "road", "aria-label": words().roadmap }, el("div", { class: "cork" }, plate(words().roadmap),
-      room.total ? el("ol", { class: "papers" }, room.stages.map(sheet)) : el("div", { class: "cork-empty" }, el("p", {}, words().noRoadmap), button(words().acts.interview[0], () => ask(path, "interview"), { class: "button primary", disabled: !canTalk() }))));
+      room.total ? el("ol", { class: "papers" }, room.stages.map(sheet)) : el("div", { class: "cork-empty" }, el("a", { class: "button", href: roadLink(path) }, el("span", {}, words().roadmap)), button(words().acts.interview[0], () => ask(path, "interview"), { class: "button primary", disabled: !canTalk() }))));
   }
   function practice({ stand }) {
     const { due, later } = room.practice;

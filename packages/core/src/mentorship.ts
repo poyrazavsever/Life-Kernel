@@ -1,3 +1,4 @@
+import { learningPath } from "./learning.js";
 import { TURKISH_HEADINGS } from "./headings.js";
 import type { FieldValue } from "./frontmatter.js";
 import type { LifeMentor } from "./index.js";
@@ -25,7 +26,7 @@ export const PRACTICE_STEPS = 5;
 const INTERVALS = [1, 3, 7, 16, 35];
 
 /** `details` are the plain lines under a step: what it covers, and what the user makes in it. */
-export interface RoadmapStep { text: string; done: boolean; details: string[] }
+export interface RoadmapStep { text: string; done: boolean; omitted?: string; details: string[] }
 /** `about` is the text between a stage's heading and its first step. */
 export interface RoadmapStage { title: string; about: string; steps: RoadmapStep[] }
 export interface PracticeItem { topic: string; step: number; due: string; done: boolean }
@@ -40,6 +41,7 @@ export interface Mentorship {
   stages: RoadmapStage[];
   done: number;
   total: number;
+  managed?: boolean;
   /** Topics whose day has come, and how many wait for theirs. */
   practice: { due: string[]; later: number };
   lessons: Lesson[];
@@ -57,6 +59,22 @@ export function readMentorship(data: Record<string, unknown>): { kind: Mentorshi
 /** The roadmap of a room: the checklist items under "Roadmap", in stages when it has third-level headings. */
 export function readRoadmap(content: string): RoadmapStage[] {
   const section = readSection(content, "Roadmap") ?? "";
+  if (section.startsWith("mentor-path-v1 ")) {
+    try {
+      const plan = learningPath(content)!;
+      const tr = plan.lang === "tr";
+      return plan.stages.map(s => ({
+        title: s.title, about: (tr ? "Önkoşul · " : "Prerequisite · ") + s.prerequisite,
+        steps: [{ text: s.output, done: s.status === "covered",
+          ...(s.status === "skipped" ? { omitted: tr ? "Atlandı" : "Skipped" }
+            : s.status === "placed-out" ? { omitted: tr ? "Başlangıç görevinde geçti" : "Passed in diagnostic" } : {}),
+          details: [
+          s.minutes + (tr ? " dk" : " min"), (tr ? "Başarı ölçütü · " : "Success criterion · ") + s.criterion,
+          (tr ? "Tekrar · " : "Review · ") + s.review, s.goalPath
+        ] }]
+      }));
+    } catch { return []; } // A damaged plan must not prevent opening other rooms.
+  }
   const lines = section.split("\n");
   const stages: RoadmapStage[] = [];
   let from = 0, title = "";
@@ -146,10 +164,12 @@ export class Mentorships {
     const [notes, lessons] = await Promise.all([this.kernel.listNotes(vaultId, { type: "mentorship", limit: 200 }), this.kernel.listNotes(vaultId, { type: "lesson", limit: 200 })]);
     const rooms = await Promise.all(notes.map(async ({ path, title, frontmatter }): Promise<Mentorship> => {
       const { content } = await this.kernel.readNote(vaultId, path);
+      const managed = readSection(content, "Roadmap")?.startsWith("mentor-path-v1 ");
       const stages = readRoadmap(content), steps = stages.flatMap((stage) => stage.steps), practice = readPractice(content).filter(({ done }) => !done);
       const due = practice.filter((item) => item.due <= today).map(({ topic }) => topic);
       return {
-        path, title, status: word(frontmatter.status) || "active", ...readMentorship(frontmatter), nextAction: word(frontmatter.next_action), updated: word(frontmatter.updated),
+        path, title, status: word(frontmatter.status) || "active", ...readMentorship(frontmatter), nextAction: managed ? steps.find(s => !s.done && !s.omitted)?.text ?? "" : word(frontmatter.next_action), updated: word(frontmatter.updated),
+        ...(managed ? { managed: true } : {}),
         stages, done: steps.filter(({ done }) => done).length, total: steps.length, practice: { due, later: practice.length - due.length },
         lessons: lessons.filter(({ frontmatter: data }) => word(data.mentorship) === path).map((lesson) => ({ path: lesson.path, title: lesson.title, status: word(lesson.frontmatter.status), updated: word(lesson.frontmatter.updated) })).sort((a, b) => a.path.localeCompare(b.path))
       };

@@ -362,3 +362,39 @@ it("shows the same weekly remainder in the signed-in library and calendar", asyn
     expect((await get()).remainingMinutes).toBe(0);
   } finally { await s.close(); }
 });
+
+it("shares a reviewed placement between the signed-in roadmap and REST without exposing keys", async () => {
+  const s = await studio();
+  try {
+    const { cookie } = await s.signIn();
+    const vaultId = "personal", date = "2027-01-04";
+    const create = (route: string, body: string) => s.kernel.applyWrite({ vaultId, source: "fixture", sourceDate: date,
+      route, operation: "create", requestId: "place-test-" + route, title: "Interview", body, approved: true });
+    const goal = await create("goal", "Interview");
+    const room = await create("mentorship", "## Roadmap\n\n## Notes");
+    const query = { vaultId, roomPath: room.path, lang: "en" };
+    const request = { ...query, lang: undefined, date, requestId: "place-web-01", expectedSha256: room.afterSha256,
+      change: { type: "place", lang: "en", track: "english", answers: ["works", "led"], goalPath: goal.path } };
+    const rest = async (path: string, body: unknown) => {
+      const response = await fetch(s.base + "/v1/learning" + path, { method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify(body) });
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    expect((await s.send("POST", "/web/learning", query)).status).toBe(401);
+    expect((await s.send("POST", "/web/learning/save", { request, apply: true })).status).toBe(401);
+    const view = await (await s.send("POST", "/web/learning", query, { cookie })).json();
+    expect(view.goals[0].path).toBe(goal.path);
+    expect(JSON.stringify(view)).not.toContain("accepted");
+    const preview = await (await s.send("POST", "/web/learning/save", { request, apply: false }, { cookie })).json();
+    expect(preview.proposal.next.title).toBe("Interview in English");
+    expect((await rest("/preview", { request })).proposal).toEqual(preview.proposal);
+    expect((await rest("", query)).empty).toBe(true);
+    const applied = await (await s.send("POST", "/web/learning/save", { request, apply: true }, { cookie })).json();
+    expect(applied.afterSha256).toBe(preview.afterSha256);
+    const plan = await rest("", query);
+    expect(plan.plan.verified).toBe(false);
+    const skip = { ...request, requestId: "skip-rest-01", expectedSha256: plan.sha256, change: { type: "skip", id: plan.plan.next.id, confirmed: true } };
+    expect((await rest("/apply", { request: skip })).appliedAt).toBeTruthy();
+    expect((await (await s.send("POST", "/web/learning", query, { cookie })).json()).plan.next).toBeNull();
+  } finally { await s.close(); }
+});

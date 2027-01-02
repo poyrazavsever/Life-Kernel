@@ -37,6 +37,41 @@ Authenticated endpoints:
 
 Search, read, listing, and tasks omit `restricted` notes unless the caller sets `includeRestricted: true`; `ai_access: none` is never returned. An `ai_access` value Mentor Agent does not recognize counts as `restricted`. Search, listing, and tasks skip the vault's `ignore` folders (default `_templates`). The write body follows the same request schema used by MCP. Reusing a `requestId` with identical content returns the prior result; reusing it with different content fails. Appends require the SHA-256 observed when the note was read.
 
+## Learning paths
+
+Use a mentorship note with an empty `Roadmap` or `Yol haritası` section. A hand-written roadmap stays intact. Read the room and choose an existing, readable goal from the same vault.
+
+```sh
+mentor-agent learning get mentorships/sql.md --vault personal --lang en
+mentor-agent learning preview placement.json
+mentor-agent learning apply placement.json
+```
+
+MCP exposes `learning_get` and `learning_save`. REST accepts `POST /v1/learning`, `/v1/learning/preview` and `/v1/learning/apply`. Read with `vaultId`, `roomPath` and optional `lang`. Send writes under `request`, setting `apply: true` for MCP after preview. Review routes require `approved: true` beside the request or CLI `--approve`. The CLI file contains the request itself. A sample for the SQL prompts follows. Substitute the actual paths, local date and room hash from the read. Use a fresh request ID per change and keep retries identical.
+
+```json
+{
+  "vaultId": "personal",
+  "roomPath": "mentorships/sql.md",
+  "requestId": "placement-example-01",
+  "date": "2027-01-04",
+  "expectedSha256": "<room sha256>",
+  "change": {
+    "type": "place",
+    "track": "sql",
+    "lang": "en",
+    "goalPath": "goals/interview.md",
+    "answers": ["3", ""]
+  }
+}
+```
+
+Ask the prompts for the selected track independently, without help. Record only the learner's responses in order. Blank answers stay unknown. The first incorrect or missing response determines the starting stage. Passing all checks leads to the final application task. Results guide placement only. The room records the match outcomes and the stage definitions. Keep request files containing answers outside version control.
+
+- Built-in tracks are `sql` and `english`. For another subject use `track: "custom"` and supply `change.custom` with 2–6 ordered `stages` and one `check` in the `checks` array for each stage except the last. Each stage has `title`, `prerequisite`, `output`, `minutes`, `criterion` and `review`. Before asking, define each check with a short `prompt` and an array of `accepted` answers. Matching trims whitespace, normalizes Unicode and ignores case. Use questions with unambiguous short answers.
+- Read again after saving. The active stage is `plan.next`. Use its ID and a fresh room hash for `{"type":"cover","id":"…"}` after a lesson or `{"type":"skip","id":"…","confirmed":true}` at the learner's explicit request. Both go in `change`. Neither establishes mastery.
+- The weekly forecast deducts existing commitments and assigns the free minutes in order. Unknown availability returns null. Book agreed time with a weekly action using the same stage ID, room and goal paths. Unbooked estimates are alternatives across rooms until a booking reserves time. Re-read after the budget changes. Existing calendar commitments stay under the user's control.
+
 ## Shared week
 
 Open **This week** from the library, a goal or a mentorship. In the CLI, run `mentor-agent week [vaultId] [YYYY-MM-DD]`. Over MCP call `week_get` with `vaultId` and optional `date` and `lang`. REST clients can post `vaultId` and an optional date to `/v1/week`.

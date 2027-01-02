@@ -109,7 +109,7 @@ try {
 
   // A read-only agent and the built CLI should see exactly the same plan.
   const folder = join(work, "tr-learning");
-  await writeFile(join(folder, "vault/mentorships/sql.md"), "---\ntype: mentorship\nstatus: active\nai_access: context\nnext_action: Sorguyu dene\n---\n# SQL\n## Tekrar\n- [ ] JOIN (1/5) 📅 2000-01-01\n");
+  await writeFile(join(folder, "vault/mentorships/sql.md"), "---\ntype: mentorship\nstatus: active\nai_access: context\nnext_action: Sorguyu dene\n---\n# SQL\n## Yol haritası\n\n## Tekrar\n- [ ] JOIN (1/5) 📅 2000-01-01\n");
   const client = new Client({ name: "mentor-fixture", version: "1" });
   try {
     await client.connect(new StdioClientTransport({
@@ -145,6 +145,18 @@ try {
     const remote = await client.callTool({ name: "week_get", arguments: { vaultId: "personal" } });
     deepStrictEqual(JSON.parse(remote.content[0].text), week);
     deepStrictEqual(runIn("tr-learning", "today", "--json").calendar.sha256, week.sha256);
+
+    const roomPath = "mentorships/sql.md";
+    const learning = () => runIn("tr-learning", "learning", "get", roomPath, "--lang", "tr");
+    const placement = { vaultId: "personal", roomPath, date: summary.date, requestId: "placement-cli-01", expectedSha256: learning().sha256,
+      change: { type: "place", lang: "tr", track: "sql", goalPath: saved.path, answers: ["3", "1"] } };
+    await writeFile(join(work, "placement.json"), JSON.stringify(placement));
+    const proposed = runIn("tr-learning", "learning", "preview", "placement.json");
+    deepStrictEqual(proposed.proposal.start, 1);
+    deepStrictEqual(runIn("tr-learning", "learning", "apply", "placement.json").afterSha256, proposed.afterSha256);
+    const remotePath = await client.callTool({ name: "learning_get", arguments: { vaultId: "personal", roomPath, lang: "tr" } });
+    deepStrictEqual(JSON.parse(remotePath.content[0].text), learning());
+    deepStrictEqual(learning().plan.next.allocation, 35);
   } finally { await client.close(); }
 
   // A vault and config from before layouts 4 and 5 gain the new shelves and routes and lose nothing.

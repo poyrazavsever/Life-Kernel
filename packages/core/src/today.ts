@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import { capacityOn, currentFocus } from "./agenda.js";
 import { inboxLines } from "./capture.js";
 import { readFrontmatter } from "./frontmatter.js";
-import { practiceItem } from "./mentorship.js";
+import { practiceItem, readRoadmap } from "./mentorship.js";
 import { accessFromMetadata, noteTitle, resolveMarkdownPath, vaultNotes } from "./notes.js";
-import { sectionLines } from "./sections.js";
+import { readSection, sectionLines } from "./sections.js";
 import { compareTasks, parseTasks, type Task } from "./tasks.js";
 import type { CalendarWeek, LifeMentor, RitualReport } from "./index.js";
 import { TEXT, type NotificationsConfig } from "./nudges.js";
@@ -67,7 +67,9 @@ export async function todaySummary(kernel: LifeMentor, vaultId: string): Promise
       else if (task.due) tasks.push({ ...task, path, due: task.due });
     }
     if (room) {
-      const nextAction = typeof data.next_action === "string" ? data.next_action.trim() || null : null;
+      const nextAction = readSection(content, "Roadmap")?.startsWith("mentor-path-v1 ")
+        ? readRoadmap(content).flatMap(s => s.steps).find(s => !s.done && !s.omitted)?.text ?? null
+        : typeof data.next_action === "string" ? data.next_action.trim() || null : null;
       mentorships.push({ path, title: noteTitle(content, path), nextAction, practiceDue });
     }
   }

@@ -7,7 +7,7 @@ import { getOAuthProtectedResourceMetadataUrl, mcpAuthRouter } from "@modelconte
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
-import { saveWeek, PlanApproval, savePlan, capture, findAgentToken, grantsFromScopes, notificationsVault, performLinkedAction, type LifeMentor, type Runner } from "@life-mentor/core";
+import { learningGet, saveLearning, saveWeek, PlanApproval, savePlan, capture, findAgentToken, grantsFromScopes, notificationsVault, performLinkedAction, type LifeMentor, type Runner } from "@life-mentor/core";
 import type { RoomAgent } from "./agent/room.js";
 import type { Ear } from "./ear.js";
 import { AttemptGuard } from "./attempts.js";
@@ -161,10 +161,21 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
   app.post("/v1/insights", ...read, async (req, res, next) => { try { res.json(await view(req).insights(req.body.vaultId, { period: req.body.period, date: req.body.date })); } catch (e) { next(e); } });
   app.post("/v1/backlinks", ...read, async (req, res, next) => { try { res.json(await view(req).backlinks(req.body.vaultId, req.body.path, req.body.includeRestricted ?? false, req.body.limit)); } catch (e) { next(e); } });
   app.post("/v1/validate", ...read, async (req, res, next) => { try { res.json(await view(req).validate(req.body?.vaultId)); } catch (e) { next(e); } });
+  app.post("/v1/learning", ...read, async (req, res, next) => {
+    try { res.json(await learningGet(view(req), req.body)); } catch (error) { next(error); }
+  });
   app.post("/v1/week", ...read, async (req, res, next) => {
     try { res.json(await view(req).week(req.body.vaultId, req.body.date)); } catch (error) { next(error); }
   });
   for (const action of ["preview", "apply"]) {
+    app.post("/v1/learning/" + action, ...write, async (req, res, next) => {
+      try {
+        const { request, approved } = req.body ?? {};
+        res.json(await saveLearning(view(req), request, { client: { id: req.auth!.clientId } }, {
+          apply: action === "apply", approved: approved === true
+        }));
+      } catch (error) { next(error); }
+    });
     app.post("/v1/week/" + action, ...write, async (req, res, next) => {
       try {
         const { request, approved } = req.body ?? {};

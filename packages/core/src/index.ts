@@ -1,4 +1,5 @@
 import { readWeek } from "./calendar.js";
+export { LearningRequest, LearningQuery, learningGet, saveLearning } from "./learning.js";
 export { WeekRequest, saveWeek, type CalendarWeek } from "./calendar.js";
 import { ExistingGoal } from "./plan.js";
 export { PlanApproval, PlanSchema, savePlan } from "./plan.js";

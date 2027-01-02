@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { WeekRequest, saveWeek, formatNext, PlanSchema, savePlan, AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, SOFTWARE_TERMS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
+import { learningGet, saveLearning, LearningQuery, LearningRequest, WeekRequest, saveWeek, formatNext, PlanSchema, savePlan, AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, SOFTWARE_TERMS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
 import { FileError, MAX_FILE, MAX_FILES } from "./agent/files.js";
 import { ACTS, TALKS } from "./agent/prompt.js";
 import { AnswerSchema, QuizError } from "./agent/quiz.js";
@@ -368,6 +368,15 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
       await audit("web_agent_chosen");
     } finally { choosing = false; }
     return { chosen: runner };
+  }));
+  api.post("/learning", signedIn, handle(async req => {
+    const query = parse(LearningQuery, req.body);
+    const view = await learningGet(kernel, query);
+    return { ...view, goals: view.empty ? await kernel.planGoals(query.vaultId) : [] };
+  }));
+  api.post("/learning/save", signedIn, handle(async req => {
+    const { request, apply } = parse(z.strictObject({ request: LearningRequest, apply: z.boolean() }), req.body);
+    return saveLearning(kernel, request, { client: { name: "mentor-room" } }, { apply, approved: apply });
   }));
   api.post("/week", signedIn, handle(async req => {
     const { vaultId, lang } = parse(z.strictObject({ vaultId: z.string(), lang: z.enum(["tr", "en"]) }), req.body);
