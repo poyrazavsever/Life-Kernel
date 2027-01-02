@@ -1,9 +1,10 @@
+import { glyph as icon } from "./glyph.js";
 // Where a message is written: the text, what goes with it, commands, the model that answers, the microphone, and web search.
 import { dots } from "./company.js";
 import { bundle, walk } from "./folder.js";
 import { asked, matches, sizeText } from "./library.js";
 import { createPopup } from "./popup.js";
-import { brandMark, button, call, el, explain, icon, language, text } from "./shared.js";
+import { brandMark, button, call, el, explain, language, text } from "./shared.js";
 import { canListen, createDictation, knowsVoice, learnVoice } from "./voice.js";
 
 const words = () => text().talk;
@@ -57,7 +58,7 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
   const cards = el("ul", { class: "files" });
   const popup = createPopup();
   const input = el("textarea", { rows: "1", "aria-label": words().write, "aria-expanded": "false", placeholder: words().write, maxlength: "8000",
-    oninput: (event) => { grow(); update(); offer(); if (event.isTrusted) { voice.stop(); voice.rebase(); typed = input.value.trim(); } },
+    oninput: (event) => { told.textContent=""; grow(); update(); offer(); if (event.isTrusted) { voice.stop(); voice.rebase(); typed = input.value.trim(); } },
     onclick: () => offer(),
     onpaste: (event) => { const pasted = [...event.clipboardData.files]; if (pasted.length) { event.preventDefault(); add(pasted); } },
     onkeydown: (event) => {
@@ -133,11 +134,11 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
     globe?.setAttribute("aria-label", web ? words().web.on : words().web.off);
     globe?.setAttribute("title", web ? words().web.on : words().web.off);
     go.disabled = !busy && !ready();
-    const label = busy ? words().stop : words().send;
+    const label = busy ? words().stop : voice.on() || voice.writing() ? (language()==="tr" ? "Dikteyi bitir ve düzenle" : "Finish and review") : words().send;
     if (go.title === label) return;
     go.title = label;
     go.setAttribute("aria-label", label);
-    go.firstChild.replaceChildren(icon(busy ? "stop" : "send"));
+    go.firstChild.replaceChildren(icon(busy ? "stop" : voice.on() || voice.writing() ? "check" : "send"));
   }
   function show() {
     cards.replaceChildren(...notes.map((note) => noteCard(note, el("button", { type: "button", class: "drop", "aria-label": words().files.remove(note.title), title: words().files.remove(note.title), onclick: () => { notes = notes.filter((other) => other !== note); show(); } }, icon("close")))), ...files.map((file) => fileCard(file.id ? file : { name: file.name }, [file.id ? null : el("small", {}, words().files.sending, dots()),
@@ -169,7 +170,11 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
   function submit() {
     if (!ready()) return;
     // The last words may still be on their way from the recognizer.
-    if (voice.on() || voice.writing()) return void voice.finish().then(() => { if (node.isConnected) submit(); });
+    if (voice.on() || voice.writing()) return void voice.finish().then(() => {
+      if (!node.isConnected) return;
+      input.focus({preventScroll:true});
+      if (input.value && !strip.dataset.trouble) told.textContent = language()==="tr" ? "Metni kontrol et, ardından gönder." : "Review the text, then send.";
+    });
     popup.close();
     const said = { text: input.value.trim(), files, notes, web, spoken: spoken && Boolean(input.value.trim()) };
     input.value = ""; files = []; notes = []; spoken = false; problem.textContent = told.textContent = "";
@@ -186,6 +191,7 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
   });
   function showVoice(trouble = "") {
     const said = words().voice, label = voice.on() ? said.off : said.talk;
+    if (mic) mic.disabled = voice.writing() && !voice.on();
     mic?.setAttribute("aria-pressed", String(voice.on()));
     mic?.setAttribute("aria-label", label);
     mic?.setAttribute("title", label);
@@ -196,7 +202,11 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
     strip.hidden = !trouble && state === "off";
     if (!trouble && strip.dataset.state === state && strip.childElementCount) return;
     strip.dataset.state = state;
-    strip.replaceChildren(...(trouble ? [el("p", {}, said.problems[trouble])] : state === "listening" ? [own ? el("span", { class: "hearing", "aria-hidden": "true" }, [0, 1, 2, 3, 4].map(() => el("i"))) : null, el("p", {}, own ? said.hearing : said.listening, own ? null : dots())].filter(Boolean) : state === "writing" ? [el("p", {}, said.writing, dots())] : []));
+    strip.replaceChildren(...(trouble ? [el("p", {}, said.problems[trouble]),button(language()==="tr"?"Yazarak devam et":"Continue typing",()=>{
+      strip.dataset.trouble="";
+      strip.hidden=true;
+      input.focus({preventScroll:true});
+    })] : state === "listening" ? [own ? el("span", { class: "hearing", "aria-hidden": "true" }, [0, 1, 2, 3, 4].map(() => el("i"))) : null, el("p", {}, own ? said.hearing : said.listening, own ? null : dots())].filter(Boolean) : state === "writing" ? [el("p", {}, said.writing, dots())] : []));
   }
   function dictate() {
     typed = input.value.trim();

@@ -178,7 +178,11 @@ A conversation fills the page. Meetings and earlier conversations stand at the s
 
 ### Speak instead of typing
 
-Press the microphone beside the text field and talk. Your words appear in the field as you say them, through pauses too. Send them with **Send** or Enter, or press the microphone again to stop and correct something first. Your companion answers in writing. Listening also stops when you type, leave the page, or say nothing for a while.
+When **Today** suggests a subject room, both chat and microphone open in that room. Use the links above the conversation to open the lesson, evidence or review. **Return to room chat** takes you back to the same thread.
+
+Unsent drafts survive a reload in this tab when session storage is available. Signing out clears this tab’s drafts. To continue elsewhere, select **Sync draft** and open the same conversation on the same server. For an unsent first message, select **New conversation**. Only text is shared. Reattach files and notes separately. A conflict preserves the local text until you choose **Use server copy**. Empty the field and sync again to clear the shared draft. If the acknowledgement is lost, retry the unchanged message to reuse its request ID.
+
+Press the microphone beside the text field and talk. Your words appear in the field as you say them, through pauses too. While listening, press the check mark or microphone to finish dictation. Review your text and press **Send** or Enter on a physical keyboard. If permission is denied, choose **Continue typing**. Your companion answers in writing. Listening also stops when you type, leave the page, or say nothing for a while.
 
 - **Your speech:** the browser turns speech into text. Chrome and Edge send the sound to their makers' servers for that. Mentor Agent receives only the text, like a message you typed. Firefox cannot listen, so it shows no microphone.
 - **Better, and on your own server:** run `mentor-agent speech install` once. Your server then writes down what you say, understands English words in Turkish sentences, and is given the names from your rooms. The sound goes nowhere else and is not stored, and it works in Firefox too. See [speech recognition on your server](self-hosting.md#speech-recognition).

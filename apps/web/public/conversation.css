@@ -1,0 +1,81 @@
+/* Chat and the study sheet share the dashboard's slate surface. */
+.chat-window:has(.composer),.hall-window:has(.learning) {
+  --quiet:#adbed3; --display:Figtree,system-ui,sans-serif; --sky:#293d57;
+  --accent:#ffac6d; --edge:#b8d5ff25; color:#eef5fc;
+}
+.chat-window:has(.composer) .pages,.hall-window:has(.learning) .pages {
+  background:radial-gradient(ellipse at 68% 92%,#243957,transparent 74%),#0c121d;
+}
+.chat-window .chat:has(.composer) { background:none }
+.chat:has(.composer) .chat-side { background:#090f18; border-right:1px solid var(--edge) }
+.chat .side-row,.chat .side-search { border-radius:10px }
+.chat .side-row[aria-current] { background:#293b55; color:white }
+.chat .side-row.fresh { background:#e8f2ff; color:#101b2c; font:600 15px Figtree,sans-serif; padding-block:9px; box-shadow:none; clip-path:none }
+.chat:has(.composer) .chat-top { border-bottom:1px solid var(--edge); position:static }
+.chat:has(.composer) .chat-top h1 { font:550 17px Figtree,sans-serif }
+.chat:has(.composer) .chat-top::before { content:""; width:32px; height:32px; background:url("mentor-mark.svg") center/contain no-repeat; flex:none }
+.chat.empty:has(.composer) .chat-main { justify-content:flex-start }
+.chat.empty:has(.composer) .chat-scroll { flex:1; display:grid; align-items:center }
+.chat .talk-body .company { display:none }
+.chat .start h2 { font:550 clamp(24px,3vw,36px)/1.15 Figtree,sans-serif; letter-spacing:-.035em }
+.chat .start .spoken { color:#b9c9df }
+.chat .messages .owner .speech { border-radius:18px 18px 4px 18px; clip-path:none; color:#f6faff }
+.chat .messages .companion .speech { color:#eef5fc }
+.chat .messages .speech :is(a,.save-plan),.lesson-return { color:#b1dbff; text-underline-offset:4px }
+.chat .messages .speech :is(code,.file,.quiz-card),.chat .popup,.chat .who:hover,.chat .who[aria-expanded=true] { color:#18283e; --quiet:#435579 }
+.chat .messages .speech pre code { color:inherit }
+.chat .composer .box { border-radius:18px; padding:1px; background:#b7d5ff40; clip-path:none }
+.chat .composer .box:focus-within { background:#b5d9ff99 }
+.chat .composer .inside { min-width:0; border-radius:17px; background:#101a29; clip-path:none }
+.chat .composer .row { gap:6px }
+.chat .composer .who { color:#eff6ff; border-radius:10px }
+.chat .composer .who:is(:hover,[aria-expanded=true]) { color:#17243a; background:#e4eefb }
+.chat .composer .file,.chat .composer .voice-strip { color:#142136; border-radius:12px }
+.chat .composer .voice-strip[data-state=listening] { background:#ffe2bf }
+.chat .composer .mic[aria-pressed=true] span { background:var(--accent) }
+.chat .error,.chat .composer-note,.learning [role=alert] { color:#ffbb8a }
+:is(.chat-window:has(.composer),.hall-window:has(.learning)) .button {
+  clip-path:none; padding:0; background:none; border-radius:10px; font:550 14px Figtree,sans-serif; color:#152031;
+}
+:is(.chat-window:has(.composer),.hall-window:has(.learning)) .button>span {
+  min-height:42px; clip-path:none; border-radius:10px; box-shadow:none; background:#dce8f7;
+}
+:is(.chat-window:has(.composer),.hall-window:has(.learning)) .button:is(.primary,:hover)>span { background:#ffbc89 }
+.handoff,.lesson-context { display:flex; align-items:center; gap:8px; font-size:13px; color:#c8dcf3 }
+.handoff { max-width:760px; margin:auto; justify-content:flex-end; flex-wrap:wrap }
+.handoff[hidden],.handoff:has(>span:only-child:empty) { display:none }
+.handoff span { flex:1; color:#ffbe8b }
+.handoff button,.lesson-return { padding:9px 4px; min-height:40px }
+.handoff button:hover,.lesson-context a:hover { color:var(--accent) }
+.lesson-context { padding:10px 20px; overflow-x:auto; flex:none; border-bottom:1px solid var(--edge) }
+.lesson-context a { flex:none; padding:10px 14px; border-radius:10px; background:#ffffff0e; color:inherit; text-decoration:none; max-width:min(65vw,420px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.lesson-context a:first-child { border-left:2px solid var(--accent); color:#fff }
+.lesson-return { display:flex; width:fit-content; align-items:center; margin-block:6px }
+.hall-window:has(.learning) .assessment { padding:10px }
+.hall-window:has(.learning) .assessment summary { scroll-margin-top:54px }
+.hall-window:has(.learning) .road-page>header,.hall-window:has(.learning) .road-page>footer { background:#0f1a29; border-color:var(--edge) }
+.hall-window:has(.learning) :is(.learning,.attempt,.assessment,.road-stage) { background:#182638; border:1px solid var(--edge); border-radius:12px }
+.learning :is(textarea,input,select) { color:#162132; border-radius:8px }
+@media(max-width:700px) {
+  .chat-window .chat .chat-top { padding-left:12px; gap:10px }
+  .chat-window .lesson-context { padding:6px 12px }
+  .chat .composer .row { gap:4px }
+  .chat .composer .row .square>span { width:40px }
+  .chat .composer .inside { padding:9px }
+  .chat .composer textarea { max-height:20dvh }
+  .chat .chat-foot { padding-inline:10px }
+  .chat .composer .voice-strip { max-height:28dvh; overflow:auto }
+  .handoff { font-size:12px }
+  .hall-window:has(.learning) { width:100%; height:100dvh }
+  .hall-window:has(.learning) .learning { margin:10px; padding:10px }
+  .hall-window:has(.learning) .learning ol { padding-left:20px }
+}
+svg.line-icon { width:20px !important; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; padding:0 }
+.chat .side-back { font:550 16px Figtree,sans-serif }
+.chat:has(.composer) .side-search { background:#152030 }
+.chat:has(.composer) .side-lists h2 { font:500 13px Figtree,sans-serif; color:#aabbcd }
+.chat-window:has(.composer) .button:not(.primary)>span { color:#e8f2ff; background:#27374c }
+.chat-window:has(.composer) .composer .web[aria-pressed=true]>span { color:#bcdeff; background:#223955; box-shadow:none }
+.chat-window:has(.composer) .composer .mic[aria-pressed=true]>span { color:#142135; background:var(--accent) }
+.chat-window:has(.composer) .button:not(.primary):hover>span { background:#3d5170 }
+.chat .messages .copy:hover { background:#324562 }

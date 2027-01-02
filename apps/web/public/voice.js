@@ -100,7 +100,7 @@ function createRecording({ language, room, write, changed, level }) {
     settled();
   }
   async function start() {
-    if (on || !canListen(true)) return;
+    if (on || open || !canListen(true)) return;
     on = true; silent = 0; turn += 1; open = 0; heard = [];
     const mine = turn, gone = () => mine !== turn || !on;
     cutter = createCutter(piece);
@@ -116,6 +116,7 @@ function createRecording({ language, room, write, changed, level }) {
       await context.audioWorklet.addModule("recorder.js");
       if (gone()) return;
       await context.resume();
+      if (gone()) return;
       const source = context.createMediaStreamSource(sound), recorder = new AudioWorkletNode(context, "recorder", { numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit" });
       // What lies above half of 16,000 would come back as a hiss.
       const low = () => new BiquadFilterNode(context, { type: "lowpass", frequency: 7_000 });
@@ -130,7 +131,8 @@ function createRecording({ language, room, write, changed, level }) {
       for (const track of sound.getTracks()) track.onended = () => { if (!gone()) stop("microphone"); };
     } catch (error) { if (!gone()) stop(error.name === "NotAllowedError" || error.name === "SecurityError" ? "blocked" : error.name === "NotFoundError" || error.name === "NotReadableError" ? "microphone" : "failed"); }
   }
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+  const pause = () => { if (document.hidden) stop(); };
+  document.addEventListener("visibilitychange", pause);
   return {
     on: () => on, start, stop: () => stop(),
     /** Whether something that was said is still being written down. */
@@ -138,9 +140,9 @@ function createRecording({ language, room, write, changed, level }) {
     /** Stop listening, and wait for the last words. */
     finish() { stop(); return open ? new Promise((tell) => { done.push(tell); }) : Promise.resolve(); },
     /** The text was changed by hand: what is heard from now on goes after it. */
-    rebase() { heard = heard.map(() => ""); },
+    rebase() { turn += 1; open = 0; heard = []; settled(); changed(""); },
     /** Leave: nothing more is written. */
-    drop() { turn += 1; open = 0; if (on) { on = false; for (const close of closing.splice(0)) close(); } changed(""); settled(); }
+    drop() { document.removeEventListener?.("visibilitychange", pause); turn += 1; open = 0; if (on) { on = false; for (const close of closing.splice(0)) close(); } changed(""); settled(); }
   };
 }
 
@@ -196,7 +198,8 @@ export function createDictation({ own = false, language, room = () => undefined,
     try { mine.start(); } catch { stop("failed"); }
   }
 
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+  const pause = () => { if (document.hidden) stop(); };
+  document.addEventListener("visibilitychange", pause);
 
   return {
     on: () => on,
@@ -211,6 +214,6 @@ export function createDictation({ own = false, language, room = () => undefined,
     writing: () => false,
     finish() { stop(); return Promise.resolve(); },
     rebase() {},
-    drop: () => stop()
+    drop() { document.removeEventListener?.("visibilitychange", pause); stop(); }
   };
 }

@@ -184,11 +184,19 @@ Sohbet tüm sayfayı kaplar. Toplantılar ve önceki konuşmalar yanda durur, **
 
 ### Konuşarak yaz
 
-Yazı alanının yanındaki mikrofona bas ve konuş. Söylediklerin, arada duraklasan da, konuştukça alana yazılır. **Gönder** ya da Enter ile gönder; önce düzeltmek istersen mikrofona yeniden basıp dinlemeyi bitir. Yoldaşın yazarak cevap verir. Yazmaya başlayınca, sayfadan ayrılınca ya da bir süre konuşmayınca dinleme kendiliğinden de durur.
+Yazı alanının yanındaki mikrofona bas ve konuş. Söylediklerin, arada duraklasan da, konuştukça alana yazılır. Dinlerken onay işaretine veya mikrofona basıp dikteyi bitir. Yazıyı kontrol et ve **Gönder** ile gönder. Fiziksel klavyede Enter da aynı işi yapar. İzin reddedilirse **Yazarak devam et** ile metni düzenleyebilirsin. Yoldaşın yazarak cevap verir. Yazmaya başlayınca, sayfadan ayrılınca ya da bir süre konuşmayınca dinleme kendiliğinden de durur.
 
 - **Senin sesin:** Konuşmayı yazıya tarayıcı çevirir. Chrome ve Edge bunun için sesi kendi şirketlerinin sunucularına gönderir. Mentor Agent'a yalnızca yazı gelir, elle yazdığın bir mesaj gibi. Firefox dinleyemediği için orada mikrofon görünmez.
 - **Daha iyisi, kendi sunucunda:** Bir kez `mentor-agent speech install` çalıştır. Söylediklerini artık kendi sunucun yazar, Türkçe cümledeki İngilizce sözcükleri tanır ve odalarındaki adları bilir. Ses başka bir yere gitmez ve saklanmaz; Firefox'ta da çalışır. Bkz. [sunucunda ses tanıma](self-hosting.tr.md#ses-tanıma).
 - **Telefonda ya da başka bir bilgisayarda:** Tarayıcılar mikrofona yalnızca https üzerinden izin verir; [uzak adresini](remote.tr.md) kullan. Sunucunun çalıştığı bilgisayarda `http://localhost:8787` yeterlidir.
+
+### Sohbete başka bir cihazdan devam et
+
+**Bugün** ekranında bir konu odası önerildiyse sohbet ve mikrofon o odada açılır. Sohbetin üstünden ilgili aşamaya, son kanıta ve varsa tekrara geç. **Oda sohbetine dön** aynı konuşmayı açar.
+
+Gönderilmemiş metin, tarayıcı izin verirse sekmenin oturum depolamasında tutulur. Yenileyince aynı konuşmayı aç. Oturumdan çıkınca bu sekmedeki taslaklar temizlenir. Diğer cihazda sürdürmek için **Taslağı eşitle** seçeneğine bas ve aynı sunucuda aynı konuşmayı aç. Henüz mesaj göndermediysen **Yeni konuşma** seçeneğini kullan. Yalnızca metin eşitlenir. Ekleri diğer cihazda tekrar seç.
+
+İki cihazdaki değişiklikler çakışırsa kendi metnin korunur. **Sunucudakini aç** yerel metni değiştirir. Paylaşılan taslağı kaldırmak için alanı boşaltıp yeniden eşitle. Mesaj onayı kaybolursa aynı metni değiştirmeden tekrar gönder. Gönderimin kimliği korunur.
 
 ## Diğer işlerini getir
 

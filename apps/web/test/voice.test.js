@@ -64,3 +64,54 @@ describe("dictation", () => {
     expect([voice.on(), ears.length]).toEqual([false, 0]);
   });
 });
+
+it("handles local permission rejection without opening the browser recognizer", async()=>{
+  const getUserMedia=vi.fn().mockRejectedValue({name:"NotAllowedError"});
+  vi.stubGlobal("navigator",{mediaDevices:{getUserMedia}});
+  vi.stubGlobal("AudioWorkletNode",class {});
+  vi.stubGlobal("fetch",vi.fn().mockResolvedValue({}));
+  const changed=vi.fn();
+  const local=createDictation({own:true,language:()=>"tr",write:vi.fn(),changed});
+  await local.start();
+  expect(changed).toHaveBeenLastCalledWith("blocked");
+  expect(local.on()).toBe(false);
+  expect(ears).toHaveLength(0);
+  local.drop();
+});
+
+it("keeps keyboard corrections when a stopped recognizer returns late",()=>{
+  voice.start();
+  say(ears[0],"Original");
+  voice.stop();
+  voice.rebase();
+  say(ears[0],"Stale");
+  expect(heard).toEqual(["Original"]);
+  voice.drop();
+});
+
+it("releases the local mic and discards a delayed transcription after a manual edit", async()=>{
+  const stop=vi.fn(), write=vi.fn();
+  let reply, recorder;
+  vi.stubGlobal("navigator",{mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop}]})}});
+  vi.stubGlobal("AudioWorkletNode",class { constructor(){ this.port={}; recorder=this.port; } });
+  vi.stubGlobal("BiquadFilterNode",class { connect(node){return node;} });
+  vi.stubGlobal("AudioContext",class {
+    audioWorklet={addModule:async()=>{}};
+    resume() {}
+    close() {}
+    createMediaStreamSource(){return {connect:node=>node};}
+  });
+  vi.stubGlobal("fetch",vi.fn(async path=>path.endsWith("wake")?{}:new Promise(resolve=>{reply=resolve;})));
+  const local=createDictation({own:true,room:()=>"study/sql.md",language:()=>"tr",write,changed:vi.fn()});
+  await local.start();
+  recorder.onmessage({data:new Int16Array(1600).fill(9000)});
+  local.stop();
+  expect(stop).toHaveBeenCalledOnce();
+  expect(local.writing()).toBe(true);
+  local.rebase();
+  reply({ok:true,json:async()=>({text:"stale"})});
+  await vi.runAllTimersAsync();
+  expect(write).not.toHaveBeenCalled();
+  expect(local.writing()).toBe(false);
+  local.drop();
+});

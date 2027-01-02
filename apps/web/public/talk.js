@@ -1,3 +1,6 @@
+import { glyph as icon } from "./glyph.js";
+import { continuation, lessonContext } from "./continuation.js";
+import { tabDrafts } from "./handoff.js";
 // Talking with the companion, on a page of its own: messages, the answer as it is written, earlier conversations, and starting a meeting.
 import { chatPage, talkIcon } from "./chat-page.js";
 import { createCompany, speak } from "./company.js";
@@ -7,7 +10,7 @@ import { parseMarkdown } from "./markdown.js";
 import { lessonLink, roomLink } from "./mentorship.js";
 import { planButton } from "./plan.js";
 import { quizCard } from "./quiz.js";
-import { button, call, calm, el, explain, icon, language, text } from "./shared.js";
+import { button, call, calm, el, explain, language, text } from "./shared.js";
 
 const words = () => text().talk;
 export const TALKS = ["chat", "onboarding", "morning-plan", "daily-circle", "weekly-review", "monthly-review", "quarterly-review"];
@@ -21,7 +24,19 @@ const PACE = 55, BEHIND = 40, HURRY = 18;
  */
 export function createTalk(room) {
   let place, kind = "", mentorship = null, talk = null, answer = null, following = 0, company, page, composer, body, writing, written = 0, finished, turn = 0, fresh = false, stick = false;
-  const drafts = new Map();
+  const drafts = tabDrafts();
+  let handoff, context;
+  function attach() {
+    handoff?.close();
+    handoff = continuation({scope:asked(),vault:room.vault(),composer,store:drafts,shared:room.agent()?.drafts,lost});
+    page.under.prepend(handoff.bar);
+  }
+  function contextLinks() {
+    context?.remove();
+    if (!mentorship) return;
+    context=lessonContext(mentorship.path,room.overview(),talk?.id ?? (fresh ? "new" : ""));
+    page.scroll.before(context);
+  }
 
   const title = () => mentorship ? mentorship.title : kind === "chat" ? words().chat : kind === "onboarding" ? words().onboarding : text().room.meetings[kind][0];
   const lost = (error) => { if (error.code === "signed_out") { room.signedOut(error); return true; } return false; };
@@ -74,7 +89,9 @@ export function createTalk(room) {
       ...(room.agent()?.web ? [go("web", names.web, () => composer.toggleWeb())] : []), go("search", names.find, () => page.seek()),
       ...(mentorship ? [] : room.meetings()).filter(([id]) => names[id]).map(([id, label]) => go(talkIcon(id), [names[id], label], () => { location.hash = `#/talk/${id}`; }))];
   }
-  function startFresh() { if (kind === "chat") begin(); else { afresh = true; location.hash = "#/talk/chat"; } }
+  function startFresh() {
+    location.hash = mentorship ? lessonLink(mentorship.path,"new") : "#/talk/chat/new";
+  }
   function ideas() {
     if (mentorship) return el("div", { class: "ideas" }, (mentorship.total ? ["lesson", ...(mentorship.practice.due.length ? ["practice"] : []), ...(mentorship.kind === "software" ? ["homework"] : []), "exam", "next"] : ["interview"]).map((id) => button(text().rooms.acts[id][0], () => void say({ text: text().rooms.acts[id][1], act: id, web: composer.web() }), { class: "button small" })));
     const { plan, web, file } = words().ideas;
@@ -84,13 +101,14 @@ export function createTalk(room) {
 
   function draw(problem = "") {
     if (!place || !talk) return;
+    contextLinks();
     const { messages } = talk, busy = Boolean(answer), empty = messages.length === 0 && !busy, chat = kind === "chat";
     const list = el("ol", { class: "messages" }, messages.map(message));
     if (busy) { if (messages.at(-1)?.from === "owner") list.lastElementChild.classList.add("new"); const next = bubble("companion", [], { class: "companion answer new waiting" }); next.append(el("p", { class: "doing visually-hidden", role: "status" })); list.append(next); }
     const failed = !busy && talk.error && talk.error !== "agent_stopped" ? talk.error : "";
     const help = mentorship ? (mentorship.nextAction ? text().rooms.sayNext(mentorship.nextAction) : text().rooms.then) : chat ? words().chatHelp : kind === "onboarding" ? words().onboardingHelp : words().meetingHelp;
     page.node.classList.toggle("empty", empty);
-    page.title.textContent = empty ? "" : chat ? messages.find(({ from, text: said }) => from === "owner" && said)?.text.slice(0, 90) ?? title() : title();
+    page.title.textContent = mentorship ? mentorship.title : empty ? "" : chat ? messages.find(({ from, text: said }) => from === "owner" && said)?.text.slice(0, 90) ?? title() : title();
     body.replaceChildren(...[
       empty ? null : list,
       company.node,
@@ -100,6 +118,7 @@ export function createTalk(room) {
       el("p", { class: "visually-hidden", role: "status" }, busy ? words().thinking : "")
     ].filter(Boolean));
     composer.node.hidden = !chat && empty;
+    if (handoff) handoff.bar.hidden = composer.node.hidden;
     composer.busy(busy);
     if (busy) paint();
   }
@@ -111,6 +130,7 @@ export function createTalk(room) {
   }
 
   async function say({ text: said = "", files = [], notes = [], web, spoken = false, act }) {
+    if (answer || !talk) return;
     const mine = turn, before = talk, sent = Boolean(said || files.length || notes.length);
     if (sent) talk = { ...talk, messages: [...talk.messages, { from: "owner", text: said, files, notes }] };
     delete talk.error;
@@ -119,17 +139,29 @@ export function createTalk(room) {
     draw();
     toEnd();
     try {
-      const begun = await call("POST", "talk/say", { kind, ...where(), ...(act ? { act } : {}), lang: language(), requestId: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, web, ...(said ? { text: said } : {}), ...(files.length ? { files: files.map(({ id }) => id) } : {}), ...(notes.length ? { notes: notes.map(({ path }) => path) } : {}), ...(fresh ? { fresh: true } : talk.id ? { id: talk.id } : {}), ...(spoken ? { spoken } : {}) });
+      const payload = { kind, ...where(), ...(act ? { act } : {}), lang: language(), web, ...(said ? { text: said } : {}), ...(files.length ? { files: files.map(({ id }) => id) } : {}), ...(notes.length ? { notes: notes.map(({ path }) => path) } : {}), ...(fresh ? { fresh: true } : talk.id ? { id: talk.id } : {}), ...(spoken ? { spoken } : {}) };
+      const begun = await call("POST", "talk/say", handoff.prepare(payload,sent && !act ? { text: said, files, notes, spoken } : null));
+      if (!begun.id) throw Object.assign(new Error(), {code:"offline"});
       if (mine !== turn) return;
+      handoff.accepted(sent && !act);
+      const created = !talk.id;
       talk.id = begun.id;
+      if (created) {
+        attach();
+        if (fresh) room.pin(mentorship ? lessonLink(mentorship.path,talk.id) : "#/talk/chat/"+talk.id);
+      }
     } catch (error) {
       if (mine !== turn) return void lost(error);
       answer = null;
       company?.act("idle");
-      if (sent) composer.fill({ text: said, files, notes, spoken });
+      if (sent && !act) {
+        const typed = composer.draft();
+        composer.fill({ text: [said,typed.text].filter(Boolean).join("\n"), files:[...files,...typed.files], notes:[...notes,...typed.notes], spoken });
+      }
+      handoff.failed(error);
       if (lost(error)) return;
       talk = before;
-      return draw(explain(error));
+      return draw(error.code==="draft_changed" ? "" : explain(error));
     }
     fresh = false;
     void relist();
@@ -137,7 +169,6 @@ export function createTalk(room) {
   }
 
   const where = () => mentorship ? { room: mentorship.path } : {};
-  const key = () => mentorship?.path ?? kind;
   const asked = () => ({ kind, ...where(), ...(talk?.id ? { id: talk.id } : {}) });
   /** Read the answer while it is written. A dropped connection is picked up again; the server keeps writing meanwhile. */
   async function follow() {
@@ -156,13 +187,14 @@ export function createTalk(room) {
           const read = events(buffer + value);
           buffer = read.rest;
           for (const event of read.events) {
-            if (event.type === "state") { talk = event.talk; answer = event.talk.answering ?? answer ?? { text: "", tool: "" }; paint(); wait = 1000; }
+            if (event.type === "state") { handoff.reconnect(false); talk = event.talk; answer = event.talk.answering ?? answer ?? { text: "", tool: "" }; paint(); wait = 1000; }
             if (event.type === "text") { answer.text = event.replace ? event.text : answer.text + event.text; answer.tool = ""; repaint(); }
             if (event.type === "tool") { if (WRITES.has(answer.tool)) void room.refresh(); answer.tool = event.tool; repaint(); }
             if (event.type === "end") return void await finish();
           }
         }
       } catch (error) { if (!here() || lost(error)) return; }
+      if (here()) handoff.reconnect(true);
       if (here()) await new Promise((resolve) => { setTimeout(resolve, wait); });
     }
   }
@@ -173,7 +205,7 @@ export function createTalk(room) {
     if (answer) await writtenOut();
     if (mine !== turn || !place) return;
     const stay = atEnd();
-    try { const done = await call("POST", "talk", asked()); if (mine !== turn) return; talk = done; } catch (error) { if (lost(error) || mine !== turn) return; }
+    try { const done = await call("POST", "talk", asked()); if (mine !== turn) return; talk = done; } catch (error) { if (lost(error) || mine !== turn) return; handoff.reconnect(true); return void follow(); }
     answer = null;
     company?.act("idle");
     await room.refresh();
@@ -186,24 +218,13 @@ export function createTalk(room) {
 
   function leave() {
     turn += 1;
-    if (composer && place) drafts.set(key(), composer.draft());
+    handoff?.close();
+    handoff = context = undefined;
     composer?.close();
     stopFollowing();
     clearTimeout(writing);
     writing = undefined;
     finished?.();
-  }
-
-  /** Start with an empty page. It becomes a conversation with the first message. */
-  function begin() {
-    leave();
-    talk = { kind, messages: [] };
-    answer = null;
-    fresh = true;
-    company.act("idle");
-    draw();
-    void relist();
-    composer.focus();
   }
 
   return {
@@ -228,18 +249,19 @@ export function createTalk(room) {
       shell.addEventListener("dragleave", (event) => { if (!shell.contains(event.relatedTarget)) over(false); });
       shell.addEventListener("drop", (event) => { over(false); if (composer.node.hidden || !event.dataTransfer.files.length) return; event.preventDefault(); void composer.drop(event.dataTransfer); });
       place.replaceChildren(shell);
-      const draft = drafts.get(key());
-      if (draft) composer.fill(draft);
       let found;
-      const anew = afresh && kind === "chat";
-      afresh = false;
+      const anew = which === "new" && kind === "chat";
       try { found = anew ? { kind, messages: [] } : await call("POST", "talk", { kind, ...where(), ...(which ? { id: which } : {}) }); } catch (error) {
-        if (mine === turn && !lost(error)) { body.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error))); void relist(); }
+        if (mine === turn && !lost(error)) {
+          body.replaceChildren(el("p", { class: "error", role: "alert" }, explain(error)),button(words().again,()=>location.reload()));
+          void relist();
+        }
         return;
       }
       if (mine !== turn) return;
       fresh = anew;
       talk = found;
+      attach();
       answer = found.answering ?? null;
       // What was written before this window opened stands there already.
       written = answer ? countWords(answer.text) : 0;
@@ -265,8 +287,7 @@ export function createTalk(room) {
       toEnd();
       if (answer) void follow();
     },
+    clearDrafts() { drafts.clear(); },
     close() { if (place) leave(); company = undefined; composer = undefined; page = undefined; body = undefined; place = undefined; kind = ""; mentorship = null; talk = null; answer = null; }
   };
 }
-/** The next chat that opens is a new one: "New conversation" was pressed in a meeting. */
-let afresh = false;

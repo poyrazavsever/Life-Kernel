@@ -124,7 +124,8 @@ const FinishSchema = z.object({ id: z.uuid(), lang: z.enum(["en", "tr"]) });
 
 const talk = { kind: z.enum(TALKS), id: z.uuid().optional(), room: notePath.optional() };
 const TalkSchema = z.object(talk);
-const SaySchema = z.object({ ...talk, lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional(), spoken: z.boolean().optional(), web: z.boolean().optional(), act: z.enum(ACTS).optional(), files: z.array(z.uuid()).max(MAX_FILES).optional(), notes: z.array(notePath).max(MAX_NOTES).optional() });
+const DraftSchema = z.object({ ...talk, change: z.object({ expected: z.uuid().nullable(), text: z.string().max(8000) }).optional() });
+const SaySchema = z.object({ ...talk, draftVersion: z.uuid().optional(), lang: z.enum(["en", "tr"]), requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/), text: z.string().trim().min(1).max(8000).optional(), fresh: z.boolean().optional(), spoken: z.boolean().optional(), web: z.boolean().optional(), act: z.enum(ACTS).optional(), files: z.array(z.uuid()).max(MAX_FILES).optional(), notes: z.array(notePath).max(MAX_NOTES).optional() });
 const TalksSchema = z.object({ query: z.string().max(200).optional(), room: notePath.optional() });
 const ModelSchema = z.strictObject({ model: z.string().max(100).nullable() });
 const ChooseSchema = z.strictObject({ runner: z.enum(RUNNERS) });
@@ -169,7 +170,7 @@ function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined, ear: 
           ? { remaining: calendar?.remainingMinutes ?? null, sha256: calendar?.sha256 ?? null } : null,
         vault, vaults: kernel.config.vaults.map((candidate) => candidate.id), version: shelves.version, now: rituals.now,
         rituals: rituals.rituals.filter((ritual) => ritual.state !== "not-scheduled").map(({ id: ritual, state, dueAt }) => ({ id: ritual, state, dueAt })),
-        ...(helper ? { agent: { ...helper, home: vault === agent!.vaultId } } : {}),
+        ...(helper ? { agent: { ...helper, drafts: true, home: vault === agent!.vaultId } } : {}),
         ears: Boolean(ear?.ready()),
         // Until the interview there is no rhythm and no record of a session, apart from what other computers sent.
         interview: !scheduled && (recorded.length === 0 || await links.filed().then((filed) => recorded.every(({ path }) => filed.has(path)))),
@@ -417,6 +418,12 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
     await audit("web_agent_model");
     return present().status();
   }));
+  api.post("/talk/draft", signedIn, handle(async (req) => {
+    const { kind, room, id, change } = parse(DraftSchema, req.body);
+    const result = await present().draft({ kind, ...(room ? { room } : {}), ...(id ? { id } : {}) }, change);
+    if (change) await audit("web_talk_draft");
+    return result;
+  }));
   api.post("/talk", signedIn, handle((req) => { const { kind, id, room: place } = parse(TalkSchema, req.body); return present().show(kind, id, place); }));
   // Questions the mentor gave. Right answers are sent only once they may be seen.
   api.post("/quiz", signedIn, handle((req) => present().quizzes.show(parse(QuizSchema, req.body).id)));
@@ -459,8 +466,8 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
     res.type(file.type).send((await files.open(file)).data);
   }));
   api.post("/talk/say", signedIn, handle(async (req) => {
-    const { kind, lang, requestId: request, text, fresh, spoken, id, files, notes, web, room: place, act } = parse(SaySchema, req.body);
-    const talkId = await present().say(kind, lang, { requestId: request, ...(place ? { room: place } : {}), ...(act ? { act } : {}), ...(id ? { id } : {}), ...(files ? { files } : {}), ...(notes ? { notes } : {}), ...(web === undefined ? {} : { web }), ...(text ? { text } : {}), ...(fresh ? { fresh } : {}), ...(spoken ? { spoken } : {}) });
+    const { kind, lang, requestId: request, draftVersion, text, fresh, spoken, id, files, notes, web, room: place, act } = parse(SaySchema, req.body);
+    const talkId = await present().say(kind, lang, { requestId: request, ...(draftVersion ? { draftVersion } : {}), ...(place ? { room: place } : {}), ...(act ? { act } : {}), ...(id ? { id } : {}), ...(files ? { files } : {}), ...(notes ? { notes } : {}), ...(web === undefined ? {} : { web }), ...(text ? { text } : {}), ...(fresh ? { fresh } : {}), ...(spoken ? { spoken } : {}) });
     return present().show(kind, talkId, place);
   }));
   api.post("/talk/stop", signedIn, handle(async () => { present().stop(); return { ok: true }; }));

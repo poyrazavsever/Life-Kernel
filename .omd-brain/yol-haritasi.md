@@ -18,7 +18,7 @@ Kullanıcı bir sohbette kariyer hedefini belirtir, başka bir sohbette zamanın
 | 6 | Günlük ve haftalık görüşmelerde plan düzeltme | 3, 5 | [Tamamlandı](fazlar/06-gorusmeler.md) |
 | 7 | Büyük vault performansı ve kısa bağlam | 1–6 ölçümleri | [Tamamlandı](fazlar/07-performans.md) |
 | 8 | Yeni kimlik ve teknik ana ekran | 1, 3, 5, 7 | [Tamamlandı](fazlar/08-ana-ekran.md) |
-| 9 | Oda, sohbet, ses ve mobil kullanım | 8 | Sırada |
+| 9 | Oda, sohbet, ses ve mobil kullanım | 8 | [Gerçek cihaz kabulü bekliyor](fazlar/09-konusma.md) |
 | 10 | Geçiş, gerçek kullanıcı denemesi ve yayın | 1–9 | Planlandı |
 
 Her faz ayrı bir kullanılabilir çıktı verir. Tasarım denemeleri erken yapılabilir. Yeni ad, logo ve komutlar kullanıcı kararından sonra değişir. Geriye dönük uyumluluk doğrulanana kadar mevcut arayüz ve CLI korunur.

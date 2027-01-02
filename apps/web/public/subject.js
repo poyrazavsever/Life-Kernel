@@ -38,13 +38,13 @@ const finished = ({ steps }) => steps.every(({ done }) => done);
 /** The whole way, with everything that stands under its steps. */
 export function showRoad(place, room, { canTalk, ...host }) {
   const next = nextStep(room.stages);
-  const panel = learningPanel(room, host, async () => {
+  const panel = learningPanel(room, { ...host, canTalk }, async () => {
     const fresh = await findRoom(host.vault, room.path);
     host.changed(fresh);
     if (place.isConnected) showRoad(place, fresh, { ...host, canTalk });
   });
   place.replaceChildren(el("section", { class: "road-page" },
-    el("header", {}, el("h2", {}, room.title), el("p", {}, room.total ? words().progress(room.done, room.total) : words().noRoadmap)),
+    el("header", {}, el("h2", {}, room.title), host.resume && canTalk() ? el("a",{class:"lesson-return",href:lessonLink(room.path,host.resume)},text().talk.open) : null, el("p", {}, room.total ? words().progress(room.done, room.total) : words().noRoadmap)),
     panel, el("ol", { class: "road-stages" }, room.stages.map((stage, index) => el("li", { class: `road-stage${next?.[0] === index ? " now" : ""}${finished(stage) ? " complete" : ""}` },
       el("h3", {}, stage.title || words().roadmap), stage.about ? el("p", { class: "about" }, stage.about) : null, el("ul", { class: "steps" }, stage.steps.map((step, at) => stepItem(step, isNow(next, index, at), true)))))), roomState(room, host),
     room.total && (!room.managed || next) ? el("footer", {}, el("p", { class: "quiet" }, words().roadHelp), button(words().acts.lesson[0], () => ask(room.path, "lesson"), { class: "button primary", disabled: !canTalk() })) : null));

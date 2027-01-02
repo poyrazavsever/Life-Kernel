@@ -1,4 +1,5 @@
 // The library room: a world to walk in, with everything else opening as a window over it.
+import { glyph } from "./glyph.js";
 import { createDashboard } from "./dashboard.js";
 import { weekButton, openWeek } from "./week.js";
 import { compose, normalizeLook, paint } from "./companion.js";
@@ -166,6 +167,8 @@ const phase = () => light(Number(state.now.slice(11, 13)));
 /** The meetings that can be opened beside a conversation; the interview only until it is done. */
 const meetings = () => [...(state.interview ? [["onboarding", text().talk.onboarding]] : []), ...TALKS.filter((kind) => words().meetings[kind]).map((kind) => [kind, words().meetings[kind][0]])];
 const conversation = createTalk({
+  vault: () => state.vault, overview: () => state.overview,
+  pin: address => { globalThis.history.replaceState(null,"",address); state.base=address; },
   render: (blocks) => render(blocks), company: () => ({ catalog: state.catalog, look: () => state.companion?.look, phase: phase() }), phase, meetings, agent: () => state.agent, ears: () => state.ears, books: () => state.books.filter(({ locked }) => !locked).sort((a, b) => b.touched - a.touched).map((book) => ({ path: book.path, title: titleOf(book), kind: kindName(book.type) })), locale, leave: () => leave("sheet"), refresh: () => refresh(), name: () => state.companion?.name || words().studio,
   signedOut: (error) => door(explain(error))
 });
@@ -239,7 +242,7 @@ function openWindow(layer, kind, label, children) {
   }
   dialog.className = `${layer} ${kind}`;
   dialog.setAttribute("aria-label", label);
-  dialog.replaceChildren(el("div", { class: "leaf" }, el("div", { class: "pages", tabindex: "-1" }, children), el("button", { type: "button", class: "button square shut", "aria-label": words().close, title: words().close, onclick: () => leave(layer) }, el("span", {}, icon("close")))));
+  dialog.replaceChildren(el("div", { class: "leaf" }, el("div", { class: "pages", tabindex: "-1" }, children), el("button", { type: "button", class: "button square shut", "aria-label": words().close, title: words().close, onclick: () => leave(layer) }, el("span", {}, kind === "chat-window" ? glyph("close") : icon("close")))));
   dialog.dataset.open = "yes";
   if (!dialog.open) dialog.showModal();
   dialog.querySelector(".pages").focus({ preventScroll: true });
@@ -451,7 +454,7 @@ const sheets = {
   rooms() { void showHall(openWindow("sheet", "hall-window", text().rooms.title, []), mentoring()); },
   async road(key) {
     const place = openWindow("sheet", "hall-window", text().rooms.roadmap, [el("p", { class: "quiz-wait", role: "status" }, text().talk.opening)]);
-    try { const room = await findRoom(state.vault, key); if (place.isConnected) showRoad(place, room, { ...mentoring(), changed: (next) => { if (subject?.path === next.path) subject.set(next); } }); } catch (error) {
+    try { const room = await findRoom(state.vault, key); if (place.isConnected) showRoad(place, room, { ...mentoring(), resume: location.hash.split("/")[4], changed: (next) => { if (subject?.path === next.path) subject.set(next); void refresh(true); } }); } catch (error) {
       if (!mentoring().lost(error) && place.isConnected) place.replaceChildren(el("p", { class: "quiz-wait error", role: "alert" }, explain(error)));
     }
   },
@@ -466,7 +469,8 @@ const sheets = {
     }
     if (!place.isConnected) return;
     if (!mentorship) { location.replace("#/rooms"); return; }
-    void conversation.open(place, "chat", which, mentorship, act);
+    void conversation.open(place, "chat", which, mentorship, act, voiceRequested === location.hash);
+    voiceRequested = false;
   },
   changes(key) {
     openWindow("sheet", "side", words().changes, [el("section", { class: "changes" }, el("div", { class: "history" }), el("div", { class: "tidying" }))]);
@@ -528,7 +532,7 @@ const sheets = {
   talk(kind, which) {
     const place = el("div", { class: "chat-place" });
     openWindow("sheet", "chat-window", text().talk.chat, [place]);
-    void conversation.open(place, kind, which, null, "", voiceRequested && kind === "chat");
+    void conversation.open(place, kind, which, null, "", voiceRequested === location.hash && kind === "chat");
     voiceRequested = false;
   },
   meet(kind) {
@@ -575,6 +579,7 @@ function visit() {
 
 function route() {
   if (!state.ready) return;
+  if (voiceRequested !== location.hash) voiceRequested = false;
   const { view, key, which } = address(), over = ["note", "volume", "quiz"].includes(view);
   if (!over) {
     const kind = key || "chat", talks = (view === "talk" || view === "meet") && TALKS.includes(kind);
@@ -627,7 +632,7 @@ function draw() {
   dashboard = createDashboard(state, {
     week, reload: () => refresh(true),
     start: () => !canTalk() && state.week ? week() : showMeeting({ id: "onboarding" }),
-    voice: () => { voiceRequested = true; location.hash = "#/talk/chat"; }
+    voice: path => { voiceRequested = path ? lessonLink(path) : "#/talk/chat"; location.hash = voiceRequested; }
   });
   app.replaceChildren(dashboard.node);
   state.ready = true;
@@ -739,6 +744,7 @@ function door(message = "") {
   conversation.close();
   world?.close();
   subject?.close();
+  conversation.clearDrafts();
   world = subject = null;
   dashboard = null;
   document.querySelector(".dash-picker")?.remove();

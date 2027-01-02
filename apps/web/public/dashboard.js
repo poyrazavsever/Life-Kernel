@@ -1,4 +1,6 @@
+import { glyph } from "./glyph.js";
 
+import { lessonLink } from "./mentorship.js";
 import { el, language, text } from "./shared.js";
 import { focusPlan } from "./focus.js";
 import { canListen } from "./voice.js";
@@ -31,29 +33,6 @@ const labels = {
     homework:"Homework", rubric:"Rubric", test:"SQL test", statement:"Self-report", unverified:"Unverified", goalLink:"Goal record", setup:"Finish interview"
   }
 };
-const shapes = {
-  down:"m6 9 6 6 6-6", plus:"M5 12h14M12 5v14", minus:"M5 12h14", back:"M20 12H4m6-6-6 6 6 6",
-  file:"M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h4",
-  bell:"M5 11a7 7 0 0 1 14 0q0 4 2 6H3q2-2 2-6m5 9q2 2 4 0",
-  search:"M19 19l-4-4M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Z",
-  settings:"M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
-  arrow:"M4 12h16m-6-6 6 6-6 6", out:"M5 19 19 5M7 5h12v12",
-  voice:"M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6",
-  chat:"M5 17 3 21l6-2h8a4 4 0 0 0 4-4V8a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v5q0 3 2 4M8 10h8m-8 4h4",
-  map:"M11 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0M3 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0M17 16a2 2 0 1 0 4 0 2 2 0 0 0-4 0M6 15l6-8m2 0 4 7M7 17l10-1",
-  list:"M4 6h1m0 6H4m0 6h1M9 6h11M9 12h11M9 18h11",
-  clock:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2",
-  check:"m5 12 4 4L19 6M21 12a9 9 0 1 1-8-9",
-  repeat:"M4 10a8 8 0 0 1 14-3l2 3m0-6v6h-6m6 4a8 8 0 0 1-14 3l-2-3m0 6v-6h6",
-  books:"M4 4v16M9 4v16m5-15 5 14"
-};
-function glyph(key) {
-  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns,"svg"), path = document.createElementNS(ns,"path");
-  svg.setAttribute("viewBox","0 0 24 24");
-  svg.setAttribute("aria-hidden","true");
-  path.setAttribute("d",shapes[key]); svg.append(path);
-  return svg;
-}
 const div = (name,...children) => el("div",{ class:name },...children);
 const link = (href,...children) => el("a",{ href },...children);
 const button = (onclick,...children) => el("button",{type:"button",onclick},...children);
@@ -191,8 +170,8 @@ export function createDashboard(state, host) {
     const act = p.empty ? host.start : room ? go(road(room,step)) : mode==="plan" && state.week ? host.week : talk;
     const minutes = step && task?.id === step.id ? task.minutes-task.actualMinutes : step?.minutes;
     const action = el("button",{type:"button",class:"dash-cta",onclick:act},w[mode]+(step && minutes>0 ? " · "+duration(minutes) : ""),glyph("arrow"));
-    const chat = div("dash-chat",button(talk,glyph("chat"),w.chat),
-      state.agent?.home && (canListen() || (state.ears && canListen(true))) ? tool("voice",w.voice,host.voice) : null);
+    const chat = div("dash-chat",button(room && state.agent?.home ? go(lessonLink(room.path)) : talk,glyph("chat"),w.chat),
+      state.agent?.home && (canListen() || (state.ears && canListen(true))) ? tool("voice",w.voice,()=>host.voice(room?.path)) : null);
     goals.replaceChildren(el("small",{},w.goal),el("span",{},goal?.title||w.goals),glyph("down"));
     rooms.replaceChildren(el("small",{},w.rooms),el("span",{},room?.title||w.rooms),glyph("down"));
     alerts.classList.toggle("due",p.reviews.some(r=>r.due<=p.date));

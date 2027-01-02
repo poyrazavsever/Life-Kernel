@@ -406,12 +406,45 @@ withCli("talking over the web", () => {
 
   it("needs the owner's session and the page's own origin", async () => {
     const { send } = await web();
-    for (const path of ["/web/talk", "/web/talks", "/web/talk/say", "/web/talk/follow", "/web/talk/stop", "/web/tidy", "/web/agent/model"]) {
+    for (const path of ["/web/talk", "/web/talk/draft", "/web/talks", "/web/talk/say", "/web/talk/follow", "/web/talk/stop", "/web/tidy", "/web/agent/model"]) {
       expect((await send(path, {}, { cookie: "" })).status, path).toBe(401);
       expect((await send(path, {}, { cookie: "", authorization: `Bearer ${token}` })).status, path).toBe(401);
       expect((await send(path, {}, { origin: "https://evil.example" })).status, path).toBe(403);
     }
     expect((await send("/web/talk/say", { kind: "nothing", lang: "en", requestId: id() })).status).toBe(400);
+  });
+
+  it("hands off only text, prevents stale edits and consumes a draft once across two sessions", async () => {
+    const { send, helper } = await web();
+    const cookie = (await send("/web/login", { secret: token })).headers.get("set-cookie")!.split(";")[0]!;
+    const scope = { kind: "chat" };
+    const url = "/web/talk/draft";
+    const first = { ...scope, change: { expected: null, text: "First" } };
+    const draft = await (await send(url, first)).json();
+    expect(draft.version).toBeTruthy();
+    expect(await (await send(url, first, { cookie })).json()).toEqual(draft);
+    expect(await (await send(url, { kind: "onboarding" })).json()).toEqual({text:"",version:null});
+    expect((await send(url, { ...scope, room:"../outside.md" })).status).toBe(404);
+    expect((await send(url, { ...scope, change:{ expected:null,text:"x".repeat(8001) } })).status).toBe(400);
+    const update = (text: string) => send(url, { ...scope, change: { expected: draft.version, text } }, {cookie});
+    const edits = await Promise.all([update("A"),update("B")]);
+    expect(edits.map(r=>r.status).sort()).toEqual([200,409]);
+    const latest = await (await send(url,scope,{cookie})).json();
+    const message = { ...scope, lang:"en", fresh:true, text:DO({say:"OK"}), requestId:id(), draftVersion:draft.version };
+    expect((await send("/web/talk/say", message)).status).toBe(409);
+    message.draftVersion=latest.version;
+    const submit = () => send("/web/talk/say",message,{cookie}).then(r=>r.json());
+    const [a,b] = await Promise.all([submit(),submit()]);
+    expect(a.id).toBeTruthy();
+    expect(b.id).toBe(a.id);
+    expect((await (await send(url,scope)).json()).version).toBeNull();
+    expect((await send("/web/talk/say",{...message,requestId:id()})).status).toBe(409);
+    await expect.poll(async () => (await helper.status()).busy).toBe(false);
+    expect((await submit()).messages.map((m:{from:string})=>m.from)).toEqual(["owner","companion"]);
+    expect((await helper.status()).used).toBe(1);
+    const scoped = await (await send(url,{...first,id:a.id})).json();
+    expect(scoped.text).toBe("First");
+    expect((await (await send(url,scope)).json()).text).toBe("");
   });
 
   it("streams an answer, and what it wrote is there at once", async () => {

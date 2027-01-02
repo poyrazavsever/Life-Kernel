@@ -1,3 +1,4 @@
+import { lessonLink } from "./mentorship.js";
 import { button, call, el, explain, language } from "./shared.js";
 
 const words = {
@@ -88,6 +89,7 @@ export function learningPanel(room, host, changed) {
       el("p", {}, w.target + " · " + m.required + "/5"),
       m.history.map(e => el("div", { class: "attempt" }, result(e), el("div", {}, e.exercise), ...(e.checks ?? []).map(c =>
         el("div", {}, (c.met ? "✓ " : "✗ ") + c.criterion + " · " + c.feedback)))));
+    if (host.canTalk?.()) box.append(el("a",{class:"lesson-return",href:lessonLink(roomPath,host.resume)},lang==="tr"?"Oda sohbetine dön":"Return to room chat"));
     if (!m.phase) return box;
     const send = evidence => apply(request({ type: "attempt", id: stage.id, phase: m.phase, evidence }));
     box.append(el("strong", {}, last?.result === "failed" ? w.retry : w[m.phase]), el("p", {}, m.exercise));

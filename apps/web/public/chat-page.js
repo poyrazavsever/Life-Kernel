@@ -1,6 +1,7 @@
+import { glyph as icon } from "./glyph.js";
 // The page a conversation fills: the way back, meetings, and earlier conversations at the side, and the conversation in the middle.
 import { byAge } from "./library.js";
-import { el, icon, text } from "./shared.js";
+import { el, text } from "./shared.js";
 
 const words = () => text().talk;
 const ICON = { onboarding: "wave", "morning-plan": "sun", "daily-circle": "moon", "weekly-review": "week", "monthly-review": "month", "quarterly-review": "flag" };

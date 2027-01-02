@@ -30,6 +30,7 @@ interface Conversation {
   createdAt: string;
   updatedAt: string;
   messages: Message[];
+  requests?: string[];
   /** Why the last answer is missing. */
   error?: RunErrorCode;
 }
@@ -37,6 +38,8 @@ export type TalkEvent = { type: "text"; text: string; replace?: boolean } | { ty
 interface Turn { id: string | null; text: string; tool: string; quiz?: string; abort: AbortController; done: Promise<void>; listeners: Set<(event: TalkEvent) => void> }
 interface Audited { event?: string; appliedAt?: string; at?: string; path?: string; vaultId?: string; client?: { id?: string } }
 /** The model the owner picked in the room; it belongs to one agent. */
+interface DraftScope { kind: Talk; room?: string; id?: string }
+interface SharedDraft { key: string; version: string; text: string; at: number }
 interface Choice { runner: string; model: string }
 interface Usage { date: string; turns: number }
 interface Tidy { at: string; text: string; error?: RunErrorCode }
@@ -153,8 +156,8 @@ export class RoomAgent {
   }
 
   /** The conversation a kind of talk continues, if there is one to continue, or the one the owner picked. */
-  private async current(kind: Talk, id?: string, room?: string): Promise<Conversation | undefined> {
-    const talks = (await this.talks()).filter((talk) => talk.room === room);
+  private async current(kind: Talk, id?: string, room?: string, saved?: Conversation[]): Promise<Conversation | undefined> {
+    const talks = (saved ?? await this.talks()).filter((talk) => talk.room === room);
     if (id) {
       const picked = talks.find((candidate) => candidate.id === id && candidate.kind === kind);
       if (!picked) throw new TalkError(404, "talk_gone", "This conversation is no longer kept.");
@@ -203,11 +206,55 @@ export class RoomAgent {
     return () => { turn.listeners.delete(listener); };
   }
 
+  // Serialize short read/compare/replace operations, never the model response.
+  private pending = Promise.resolve();
+  private exclusive<T>(work: () => Promise<T>) {
+    const result = this.pending.then(work);
+    this.pending = result.then(() => {}, () => {});
+    return result;
+  }
+
+  private draftKey({ kind, room, id }: DraftScope) {
+    return JSON.stringify([this.vaultId, kind, room, id]);
+  }
+
+  private async drafts() {
+    return (await this.read<SharedDraft[]>("drafts.json") ?? []).filter(d => this.now() - d.at < KEEP_MS);
+  }
+
+  draft(scope: DraftScope, change?: { expected: string | null; text: string }) {
+    return this.exclusive(async () => {
+      if (scope.room) await this.rooms.get(this.vaultId, scope.room);
+      if (scope.id) await this.current(scope.kind, scope.id, scope.room);
+      const drafts = await this.drafts(), key = this.draftKey(scope);
+      const saved = drafts.find(d => d.key === key);
+      if (!change || change.text === (saved?.text ?? "")) return { version: saved?.version ?? null, text: saved?.text ?? "" };
+      if (change.expected !== (saved?.version ?? null)) throw new TalkError(409, "draft_changed", "The draft has changed.");
+      const rest = drafts.filter(d => d.key !== key);
+      const version = change.text ? randomUUID() : null;
+      if (version) rest.push({ key, text: change.text, version, at: this.now() });
+      await this.write("drafts.json", rest);
+      return { version, text: change.text };
+    });
+  }
+
   /** Take the owner's message, or start or retry a talk without one, and begin the answer. Returns the conversation's ID. */
-  async say(kind: Talk, lang: Lang, input: { requestId: string; text?: string; fresh?: boolean; spoken?: boolean; id?: string; files?: string[]; notes?: string[]; web?: boolean; room?: string; act?: Act; answered?: { quiz: string; aside: string } }): Promise<string> {
+  async say(kind: Talk, lang: Lang, input: { requestId: string; draftVersion?: string; text?: string; fresh?: boolean; spoken?: boolean; id?: string; files?: string[]; notes?: string[]; web?: boolean; room?: string; act?: Act; answered?: { quiz: string; aside: string } }): Promise<string> {
+    return this.exclusive(() => this.accept(kind, lang, input));
+  }
+
+  private async accept(kind: Talk, lang: Lang, input: Parameters<RoomAgent["say"]>[2]): Promise<string> {
     if (input.room) await this.rooms.get(this.vaultId, input.room);
-    let talk = input.fresh ? undefined : await this.current(kind, input.id, input.room);
-    if (talk?.messages.some((message) => message.requestId === input.requestId)) return talk.id;
+    const saved = await this.talks();
+    // A lost acknowledgement can be retried even after another thread became current.
+    const prior = saved.find(t => t.room === input.room && t.kind === kind && (!input.id || t.id === input.id) &&
+      (t.requests?.includes(input.requestId) || t.messages.some(m => m.requestId === input.requestId)));
+    if (prior) return prior.id;
+    const scope = { kind, ...(input.room ? { room: input.room } : {}), ...(input.id ? { id: input.id } : {}) };
+    const drafts = input.draftVersion ? await this.drafts() : [];
+    const draft = drafts.find(d => d.key === this.draftKey(scope));
+    if (input.draftVersion && draft?.version !== input.draftVersion) throw new TalkError(409, "draft_changed", "The draft has changed.");
+    let talk = input.fresh ? undefined : await this.current(kind, input.id, input.room, saved);
     const files = await Promise.all((input.files ?? []).slice(0, MAX_FILES).map((id) => this.files.find(id)));
     if (files.reduce((sum, { size }) => sum + size, 0) > MAX_TURN) throw new TalkError(413, "file_too_large", "The files are too large together.");
     const notes = await this.mentioned(input.notes);
@@ -221,10 +268,12 @@ export class RoomAgent {
     const chosen = talk, aside = input.answered?.aside ?? (input.act ? ACT_LINES[input.act] : undefined);
     await this.begin(talk.id, async (turn) => {
       if (input.text || files.length || notes.length || aside) chosen.messages.push({ from: "owner", text: input.text ?? "", at, requestId: input.requestId, ...(aside ? { aside } : {}), ...(input.answered ? { quiz: input.answered.quiz } : {}), ...(files.length ? { files } : {}), ...(notes.length ? { notes } : {}) });
+      else (chosen.requests ??= []).push(input.requestId);
       delete chosen.error;
       chosen.updatedAt = at;
       chosen.lang = lang;
       await this.save(chosen);
+      if (draft) await this.write("drafts.json", drafts.filter(d => d !== draft));
       await this.forgetOld();
       return () => this.answer(turn, chosen, lang, since, { spoken: input.spoken, web: this.config.web !== false && input.web !== false });
     });
