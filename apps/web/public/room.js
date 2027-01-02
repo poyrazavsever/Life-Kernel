@@ -1,4 +1,5 @@
 // The library room: a world to walk in, with everything else opening as a window over it.
+import { weekButton } from "./week.js";
 import { compose, normalizeLook, paint } from "./companion.js";
 import { bind, breakable, colorOf, follow, light, news, nextMeeting, shelve, sizeOf, spread } from "./library.js";
 import { showBackup } from "./backup.js";
@@ -120,6 +121,7 @@ function showMeeting(meeting) { location.hash = (canTalk() ? talkLink : meetLink
 const canTalk = () => Boolean(state.agent?.home);
 const openTalk = () => showMeeting({ id: state.interview ? "onboarding" : "chat" });
 /** The bar over the world: who lives here, and the meeting whose time it is. */
+const calendarButton = path => weekButton(state, path, () => refresh(true));
 function drawBar() {
   const place = document.querySelector(".invite");
   if (!place) return;
@@ -132,16 +134,16 @@ function drawBar() {
     paint(face, compose(state.catalog, normalizeLook(state.catalog, state.companion?.look)), { x: 8, y: 8, width: 32, height: 32 });
     document.querySelector(".portrait strong").textContent = state.companion?.name || words().studio;
   }
-  const inside = subject?.room, key = JSON.stringify([language(), state.interview, due?.id, subject?.path, inside && [inside.total, inside.kind, inside.practice], canTalk()]);
+  const inside = subject?.room, key = JSON.stringify([language(), state.week, state.interview, due?.id, subject?.path, inside && [inside.total, inside.kind, inside.practice], canTalk()]);
   if (place.dataset.shown === key) return;
   place.dataset.shown = key;
   if (subject) {
     // In a mentorship room the bar holds what can be done there.
     const out = el("button", { type: "button", class: "button square", "aria-label": text().rooms.out, title: text().rooms.out, onclick: () => { location.hash = "#/"; } }, el("span", {}, icon("left")));
-    return void place.replaceChildren(out, ...(inside ? actButtons(inside, canTalk()) : []), ...(inside?.total && canTalk() ? [el("a", { class: "button", href: lessonLink(inside.path) }, el("span", {}, talk.open))] : []), ...(inside && !canTalk() ? [el("a", { class: "button", href: meetLink("chat") }, el("span", {}, text().rooms.invite))] : []));
+    return void place.replaceChildren(out, ...calendarButton(subject.path), ...(inside ? actButtons(inside, canTalk()) : []), ...(inside?.total && canTalk() ? [el("a", { class: "button", href: lessonLink(inside.path) }, el("span", {}, talk.open))] : []), ...(inside && !canTalk() ? [el("a", { class: "button", href: meetLink("chat") }, el("span", {}, text().rooms.invite))] : []));
   }
   place.replaceChildren(el("button", { type: "button", class: "button primary", onclick: openTalk }, el("span", {}, state.interview ? talk.meet : talk.open)),
-    ...(due ? [el("button", { type: "button", class: "button due", onclick: () => showMeeting(due) }, el("span", {}, words().meetings[due.id][0]))] : []));
+    ...calendarButton(), ...(due ? [el("button", { type: "button", class: "button due", onclick: () => showMeeting(due) }, el("span", {}, words().meetings[due.id][0]))] : []));
 }
 
 /** What the companion did in the background, and the way to have it tidy now. */
@@ -308,6 +310,7 @@ async function showNote(path) {
   const turnTo = (book, label) => book ? el("a", { class: "link", href: noteLink(book.path) }, label) : null;
   openBook(titleOf(note), [
     el("header", { class: "cover" }, el("h1", {}, titleOf(note)), el("p", { class: "quiet" }, `${kindName(note.type)}, ${areaName(note.area)}`), note.locked ? el("p", { class: "sealed" }, words().locked[note.locked]) : null),
+    ...(note.type === "goal" && !note.locked ? calendarButton(path) : []),
     render(blocks),
     at >= 0 ? el("nav", { class: "turn" }, turnTo(days[at - 1], words().previous), turnTo(days[at + 1], words().next)) : null,
     el("aside", { class: "card" }, el("h2", {}, words().about),
@@ -640,7 +643,7 @@ function draw() {
 
 function adopt(answer) {
   const { books, areas, vault, vaults, version, now, rituals, companion, agent = null, ears = false, interview, backupStopped } = answer;
-  Object.assign(state, { vault, vaults, version, now, rituals, companion, agent, ears, interview, backupStopped });
+  Object.assign(state, { week: answer.week, vault, vaults, version, now, rituals, companion, agent, ears, interview, backupStopped });
   if (!books) return [];
   const before = state.books;
   Object.assign(state, { books, areas });

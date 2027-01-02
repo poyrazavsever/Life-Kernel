@@ -135,6 +135,16 @@ try {
     if (!note.content.includes(request.text) || !note.content.includes("mentor-agent-cli")) throw new Error("Plan provenance missing");
     const blocked = await client.callTool({ name: "plan_apply", arguments: { request, approved: true } });
     deepStrictEqual(blocked.isError, true);
+
+    const weekly = { vaultId: "personal", date: summary.date, requestId: "week-cli-fixture", change: { type: "block", id: "cli", date: summary.date, start: "12:00", minutes: 45 } };
+    await writeFile(join(work, "week.json"), JSON.stringify(weekly));
+    const weekPreview = runIn("tr-learning", "week", "preview", "week.json");
+    deepStrictEqual(runIn("tr-learning", "week", "apply", "week.json").afterSha256, weekPreview.afterSha256);
+    const week = runIn("tr-learning", "week");
+    deepStrictEqual(week.remainingMinutes, 45);
+    const remote = await client.callTool({ name: "week_get", arguments: { vaultId: "personal" } });
+    deepStrictEqual(JSON.parse(remote.content[0].text), week);
+    deepStrictEqual(runIn("tr-learning", "today", "--json").calendar.sha256, week.sha256);
   } finally { await client.close(); }
 
   // A vault and config from before layouts 4 and 5 gain the new shelves and routes and lose nothing.

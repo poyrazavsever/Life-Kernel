@@ -1,3 +1,5 @@
+import { readWeek } from "./calendar.js";
+export { WeekRequest, saveWeek, type CalendarWeek } from "./calendar.js";
 import { ExistingGoal } from "./plan.js";
 export { PlanApproval, PlanSchema, savePlan } from "./plan.js";
 import { createHash } from "node:crypto";
@@ -52,7 +54,7 @@ export { currentScopes, defaultConfigPath, defaultStateDir, VAULT_META_DIR, vaul
 export { HOMEWORK_LIMITS, homeworkCommand, LINK_TOOLS, plainName, withoutSecrets, type HomeworkResult, type HomeworkTask, type LinkTool, type SessionReport } from "./link-client.js";
 export { LinkError, SessionLinks, type LinkView, type ReportResult } from "./links.js";
 export { pollTelegram, telegramChats } from "./telegram.js";
-export { formatRituals, formatToday, todaySummary, type TodaySummary } from "./today.js";
+export { formatNext, formatRituals, formatToday, todaySummary, type TodaySummary } from "./today.js";
 export { RITUAL_FIELDS, RITUAL_IDS, type QuietHours, type RitualId, type RitualState, type RitualStatus } from "./rituals.js";
 export { ChannelSchema, createChannel, desktopCommand, type Channel, type ChannelConfig, type ChannelDeps, type NudgeMessage } from "./channels.js";
 export { applyNudgeAction, performLinkedAction, decideNudges, loadNudgeState, notificationsVault, NotificationsSchema, nudgeMessage, pauseNudges, sendNotice, sendTestNotification, skipRitual, snoozeRitual, tick, type NotificationsConfig, type NudgeState, type TickResult } from "./nudges.js";
@@ -357,6 +359,16 @@ export class LifeMentor {
     this.now = options.now ?? (() => new Date());
   }
 
+  week(vaultId: string, date = this.today()) {
+    return readWeek(this, vaultId, date, "always");
+  }
+
+  /** An unavailable calendar must not hide the rest of the daily view. */
+  async weekSummary(vaultId: string, date = this.today()) {
+    const week = await readWeek(this, vaultId, date, "if-present").catch(() => null);
+    return week?.sha256 ? week : null;
+  }
+
   private today(): string {
     return localDate(this.config.timezone, this.now());
   }
@@ -541,7 +553,11 @@ export class LifeMentor {
     if (!(RITUAL_IDS as readonly string[]).includes(ritual)) throw new Error(`Unknown ritual: ${ritual}. Known: ${RITUAL_IDS.join(", ")}.`);
     const date = options.date ?? this.today();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("date must be YYYY-MM-DD.");
-    return buildAgenda(this, vault.id, ritual, date, this.today(), await this.firstDailyDate(vault));
+    const [agenda, calendar] = await Promise.all([
+      buildAgenda(this, vault.id, ritual, date, this.today(), await this.firstDailyDate(vault)),
+      this.weekSummary(vaultId, date)
+    ]);
+    return { ...agenda, ...(calendar ? { calendar } : {}) };
   }
 
   /** The date of the earliest daily note. Nothing before it can have been missed. */

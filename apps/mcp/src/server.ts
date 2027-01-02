@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { LifeMentor, PlanSchema, PlanApproval, savePlan, todaySummary, PERIODS, RITUAL_IDS, WriteRequestSchema, type WriteContext } from "@life-mentor/core";
+import { LifeMentor, WeekRequest, saveWeek, formatNext, PlanSchema, PlanApproval, savePlan, todaySummary, PERIODS, RITUAL_IDS, WriteRequestSchema, type WriteContext } from "@life-mentor/core";
 import { SCOPE_WRITE } from "./scopes.js";
 import { QuizInput } from "./agent/quiz.js";
 import { loadReferences, loadSkills, type Skill } from "./skills.js";
@@ -22,6 +22,7 @@ export const INSTRUCTIONS = [
   "Start a session with vault_list and context_bundle. Search before opening notes and open the minimum. Use note_list to find notes by type or status, tasks_open for open tasks, and period_get for the day, week, month, or quarter note. Respect ai_access.",
   "Writes go through routes: write_preview, then write_apply. Use a unique requestId per intended write and reuse it on retry. append, update_section, and set_frontmatter need targetPath and the expectedSha256 from your latest read. set_frontmatter changes only the keys a route lists in its fields (see vault_list), for example accepting a decision or setting a project's next_action. A route with policy review needs the user's yes and approved: true; a denied route cannot be written.",
   "For plan changes search existing goals first. Use plan_preview and plan_apply. Link decisions, user statements and mentor observations with goalPath. Never turn an inference into a user statement. For a conflicting intention show both outcomes and ask only the returned question. If replacement is returned, remove title and merge replacement into the request. Only after a yes send confirmedChange and approval together. Without automatic capture offer an explicit Save to plan action.",
+  "On first contact or resuming, call week_get. Ask only for missing outcome, self-reported level, timeframe (duration) and meeting cadence. Persist partial interview answers with week_save. End with one feasible firstStep. Use local date and latest sha256 from week_get for each change. Count availability blocks once and link the same action to goalPath and roomPath. If overloaded, offer defer or shrink and wait for a choice. Never count reported work as verified.",
   "Never write unverified work as done. Leave unknown values blank. Do not delete, rename, or write outside a route."
 ].join("\n");
 
@@ -80,6 +81,14 @@ export function createLifeMentorMcp(kernel: LifeMentor, skills: Skill[] = loadSk
   server.tool("period_get", "Return the single note for the day, week (ISO), month, or quarter containing a date on a periodic route, with the period's key and first and last dates, or report that it does not exist yet. Pass route, or period when only one route has it.", { vaultId: z.string(), route: z.string().optional(), period: z.enum(PERIODS).optional(), date: date.optional() }, async (input) => json(await kernel.periodNote(input.vaultId, { ...(input.route ? { route: input.route } : {}), ...(input.period ? { period: input.period } : {}), ...(input.date ? { date: input.date } : {}) })));
   server.tool("context_bundle", "Return the minimum session context: the vault's bundle notes, today's daily note, and recent daily notes, within a character budget. Each note includes the hash of the full note.", { vaultId: z.string(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), maxChars: z.number().int().min(1000).max(200000).default(24000), recentDaily: z.number().int().min(0).max(14).default(3), includeRestricted: z.boolean().default(false) }, async (input) => json(await kernel.contextBundle(input.vaultId, { ...input, ...closed })));
   server.tool("note_backlinks", "List notes that link to a given note, with line excerpts.", { vaultId: z.string(), path: z.string(), limit: z.number().int().min(1).max(100).default(50), includeRestricted: z.boolean().default(false) }, async (input) => json(await kernel.backlinks(input.vaultId, input.path, input.includeRestricted && !room, input.limit)));
+  server.tool("week_get", "Read a shared ISO week, resume the interview and show one first step. Dates are local to this vault.", { vaultId: z.string(), date: z.iso.date().optional(), lang: z.enum(["en", "tr"]).optional() }, async ({ vaultId, date, lang }) => {
+    const week = await kernel.week(vaultId, date);
+    return json({ ...week, firstStep: formatNext(week, lang ?? "en") });
+  });
+  server.tool("week_save", "Preview a single change. Use apply=true to save, then refresh week_get. Omit expectedSha256 only for a new week. Progress is cumulative. Adjust only after the user chooses.", { request: WeekRequest, apply: z.boolean().optional(), approved: z.boolean().optional() }, async ({ request, apply, approved }, extra) => {
+    assertWritable(extra);
+    return json(await saveWeek(kernel, request, room?.writer ?? caller(extra), { apply: !!apply, approved: !!approved, ...(room ? { write: (input) => room.write(input) } : {}) }));
+  });
   server.tool("plan_preview", "Preview a goal, decision, user statement or mentor observation. Omit title and provide goalPath and expectedSha256 to replace an outcome.", { request: PlanSchema }, async ({ request }, extra) => {
     assertWritable(extra);
     await room?.mayTouch({ vaultId: request.vaultId, targetPath: request.goalPath });

@@ -5,6 +5,7 @@ Bu klasörü Obsidian’da ayrı bir vault olarak açabilir veya GitHub üzerind
 ## Nereden başlamalı?
 
 - [Geliştirme yol haritası](yol-haritasi.md) · Fazlar, bağımlılıklar, kabul testleri ve sonuçlar.
+- [Faz 3 · Ortak takvim](fazlar/03-ortak-takvim.md) · İlk görüşme, haftalık bütçe ve hedefle odayı birleştiren çalışmalar.
 - [Faz 2 · Ortak hafıza](fazlar/02-ortak-hafiza.md) · Sohbetten kayıt, hedef değişikliği ve geri alma testleri.
 - [Tek mentör, ortak plan](urun/tek-mentor.md) · Ürün kararı, bir haftalık örnek ve kabul ölçütleri.
 - [Arayüz yönü ve görsel referans](tasarim/arayuz.md) · İlk ekran, mobil davranış ve prototip önerileri.

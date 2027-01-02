@@ -332,3 +332,33 @@ it("lets a signed-in owner preview, save and retry a plan without a running agen
     expect((await list()).goals).toEqual([{ title: request.title, path: result.path, sha256: result.afterSha256 }]);
   } finally { await s.close(); }
 });
+
+it("shows the same weekly remainder in the signed-in library and calendar", async () => {
+  const s = await studio();
+  try {
+    const { cookie } = await s.signIn();
+    const get = async () => (await s.send("POST", "/web/week", { vaultId: "personal", lang: "tr" }, { cookie })).json();
+    const first = await get();
+    const request = { vaultId: "personal", date: first.date, requestId: "web-week-test", change: { type: "block", id: "one", date: first.date, start: "19:00", minutes: 45 } };
+    expect((await s.send("POST", "/web/week/save", request)).status).toBe(401);
+    expect((await s.send("POST", "/web/week/save", request, { cookie })).status).toBe(200);
+    const calendar = await get();
+    expect(calendar.remainingMinutes).toBe(45);
+    const auth = { authorization: "Bearer " + token };
+    const args = { vaultId: "personal", date: first.date };
+    expect((await s.send("POST", "/v1/week", args, auth)).status).toBe(403);
+    // The REST client is a separate non-browser process with bearer auth and no browser origin.
+    const rest = async (path: string, body: unknown) => {
+      const response = await fetch(s.base + path, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify(body) });
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    expect((await rest("/v1/week", args)).sha256).toBe(calendar.sha256);
+    const cancel = { request: { ...args, requestId: "rest-cancel", expectedSha256: calendar.sha256, change: { type: "cancel", id: "one" } } };
+    const preview = await rest("/v1/week/preview", cancel);
+    expect(preview.preview).toContain("cancel");
+    expect((await (await s.send("POST", "/web/library", {}, { cookie })).json()).week).toEqual({ remaining: 45, sha256: calendar.sha256 });
+    expect((await rest("/v1/week/apply", cancel)).afterSha256).toBe(preview.afterSha256);
+    expect((await get()).remainingMinutes).toBe(0);
+  } finally { await s.close(); }
+});

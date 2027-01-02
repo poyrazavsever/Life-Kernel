@@ -37,6 +37,46 @@ Authenticated endpoints:
 
 Search, read, listing, and tasks omit `restricted` notes unless the caller sets `includeRestricted: true`; `ai_access: none` is never returned. An `ai_access` value Mentor Agent does not recognize counts as `restricted`. Search, listing, and tasks skip the vault's `ignore` folders (default `_templates`). The write body follows the same request schema used by MCP. Reusing a `requestId` with identical content returns the prior result; reusing it with different content fails. Appends require the SHA-256 observed when the note was read.
 
+## Shared week
+
+Open **This week** from the library, a goal or a mentorship. In the CLI, run `mentor-agent week [vaultId] [YYYY-MM-DD]`. Over MCP call `week_get` with `vaultId` and optional `date` and `lang`. REST clients can post `vaultId` and an optional date to `/v1/week`.
+
+A week starts on Monday in the configured time zone. The vault holds one Markdown log per ISO week under the non-periodic `plan` route. Each line records one change, the local date and its request ID. Changes go through the same permission, concurrency, audit and undo rules as other writes. Interview answers resume from readable earlier weeks. Availability, buffer and work do not carry over automatically.
+
+Save this example as `week.json` outside the repository for the first entry of a week.
+
+```json
+{
+  "vaultId": "personal",
+  "date": "2026-12-28",
+  "requestId": "interview-001",
+  "change": {
+    "type": "interview",
+    "answers": { "outcome": "Pass a backend interview", "level": "I can write simple SQL" }
+  }
+}
+```
+
+```sh
+mentor-agent week preview week.json
+mentor-agent week apply week.json
+mentor-agent week personal 2026-12-28
+```
+
+For MCP use `week_save` with the example under `request`. Preview is the default. Add `apply: true` to save. For REST post the same envelope to `/v1/week/preview` or `/v1/week/apply`. Review routes require explicit approval via `--approve` or `approved: true`. For each further change, use a fresh request ID and set `expectedSha256` in the request from the latest weekly `sha256`. Retry an uncertain write unchanged. Re-read before acting on a conflict.
+
+| Change | Fields and behavior |
+| --- | --- |
+| `interview` | Supply one or more of `outcome`, `level`, `duration` and `cadence` under `answers`. Only ask for missing fields. Level is self-reported. |
+| `block` | Unique `id`, local `date`, `start` as HH:MM and positive integer `minutes`. Split overnight windows. Overlaps are rejected. |
+| `cancel` | Block `id`. Keeps all actions. |
+| `buffer` | Absolute weekly `minutes` to reserve. |
+| `action` | Unique `id`, `title`, `minutes` and optional readable `goalPath` and `roomPath` in the same vault. Link both in one entry. |
+| `progress` | Action `id`, cumulative `actualMinutes` and `done`. Completion does not verify mastery. |
+| `adjust` | Action `id`, explicit user `choice` of `shrink` with a smaller `minutes` value or `defer`. Deferred work remains visible for later planning. |
+
+The weekly budget counts declared blocks, even when their clock time has passed. Remaining minutes subtract the buffer and reported time. The overload check compares unfinished estimates with that remainder. An unspecified week has unknown capacity. Cancelling the last block leaves zero. Daily capacity from Capacity.md remains a separate baseline. Read `calendar` on `mentor_today` and ritual agendas for the shared weekly numbers.
+
 ## Shared plan
 
 Save this example as `goal.json` outside your repository. Use a fresh request ID per intent and keep the date and payload unchanged on retries.

@@ -36,7 +36,7 @@ describe("MCP tools", () => {
     await client.connect(clientSide);
 
     const names = (await client.listTools()).tools.map((tool) => tool.name).sort();
-    expect(names).toEqual(["audit_recent", "context_bundle", "daily_get", "insights_period", "mentor_today", "note_backlinks", "note_list", "note_read", "period_get", "plan_apply", "plan_preview", "ritual_agenda", "ritual_status", "skill_get", "tasks_open", "vault_list", "vault_search", "vault_validate", "write_apply", "write_preview"]);
+    expect(names).toEqual(["audit_recent", "context_bundle", "daily_get", "insights_period", "mentor_today", "note_backlinks", "note_list", "note_read", "period_get", "plan_apply", "plan_preview", "ritual_agenda", "ritual_status", "skill_get", "tasks_open", "vault_list", "vault_search", "vault_validate", "week_get", "week_save", "write_apply", "write_preview"]);
 
     const today = await client.callTool({ name: "mentor_today", arguments: { vaultId: "test" } });
     expect(today.isError).not.toBe(true);

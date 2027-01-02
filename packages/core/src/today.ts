@@ -6,13 +6,14 @@ import { practiceItem } from "./mentorship.js";
 import { accessFromMetadata, noteTitle, resolveMarkdownPath, vaultNotes } from "./notes.js";
 import { sectionLines } from "./sections.js";
 import { compareTasks, parseTasks, type Task } from "./tasks.js";
-import type { LifeMentor, RitualReport } from "./index.js";
+import type { CalendarWeek, LifeMentor, RitualReport } from "./index.js";
 import { TEXT, type NotificationsConfig } from "./nudges.js";
 import type { RitualState } from "./rituals.js";
 
 type Locale = NotificationsConfig["locale"];
 
 export interface TodaySummary {
+  calendar?: CalendarWeek;
   date: string;
   focus: { text: string; source: string } | null;
   dueToday: Array<{ text: string; path: string }>;
@@ -36,8 +37,8 @@ const WORDS: Record<Locale, { focus: string; noFocus: string; due: string; overd
 export async function todaySummary(kernel: LifeMentor, vaultId: string): Promise<TodaySummary> {
   const { date, rituals } = await kernel.ritualStatus(vaultId);
   const vault = kernel.config.vaults.find(v => v.id === vaultId)!;
-  const [focus, hours, files] = await Promise.all([
-    currentFocus(kernel, vaultId, date), capacityOn(kernel, vaultId, date), vaultNotes(vault)
+  const [focus, hours, files, calendar] = await Promise.all([
+    currentFocus(kernel, vaultId, date), capacityOn(kernel, vaultId, date), vaultNotes(vault), kernel.weekSummary(vaultId, date)
   ]);
   const route = vault.routes.inbox;
   const prefix = route && route.folder.replace(/^\/+|\/+$/g, "") + "/";
@@ -75,7 +76,7 @@ export async function todaySummary(kernel: LifeMentor, vaultId: string): Promise
   const due = tasks.sort(compareTasks).slice(0, 100);
   const firstLine = (text: string) => text.split("\n").map(line => line.replace(/^[-*]\s+/, "").trim()).find(Boolean) ?? text;
   return {
-    date, rituals, inbox, mentorships,
+    date, rituals, inbox, mentorships, ...(calendar ? { calendar } : {}),
     focus: focus ? { text: firstLine(focus.text), source: focus.source } : null,
     capacity: hours ? { plannableMinutes: Math.round(hours.plannable * 60), bufferPercent: hours.bufferPercent, source: hours.source } : null,
     dueToday: due.filter(task => task.due === date).map(({ text, path }) => ({ text, path })),
@@ -90,12 +91,28 @@ export function formatRituals(rituals: RitualReport["rituals"], locale: Locale):
   });
 }
 
+export function formatNext(week: CalendarWeek, locale: Locale): string {
+  const next = week.next;
+  if (!next) return "";
+  if (next.id) return next.title + " · " + next.minutes + (locale === "tr" ? " dk" : " min");
+  if (next.minutes === 0) return locale === "tr" ? "Bir çalışma aralığı seç." : "Choose a time block.";
+  return locale === "tr" ? `${next.minutes} dk içinde “${next.title}” için bir başarı ölçütü yaz.`
+    : `Spend ${next.minutes} min writing one success criterion for “${next.title}”.`;
+}
+
 export function formatToday(summary: TodaySummary, locale: Locale = "en"): string {
   const words = WORDS[locale];
   const lines = [summary.date, summary.focus ? `${words.focus}: ${summary.focus.text}` : words.noFocus];
   if (summary.capacity) {
     const minutes = summary.capacity.plannableMinutes;
     lines.push(locale === "tr" ? `Planlanabilir süre: ${minutes} dk` : `Plannable time: ${minutes} min`);
+  }
+  if (summary.calendar) {
+    const w = summary.calendar, tr = locale === "tr";
+    lines.push(tr ? `Bu hafta · müsait ${w.availableMinutes ?? "?"} · tampon ${w.bufferMinutes} · plan ${w.plannedMinutes} · gerçekleşen ${w.actualMinutes} · kalan ${w.remainingMinutes ?? "?"} dk`
+      : `Week · available ${w.availableMinutes ?? "?"} · buffer ${w.bufferMinutes} · planned ${w.plannedMinutes} · actual ${w.actualMinutes} · remaining ${w.remainingMinutes ?? "?"} min`);
+    if (w.overMinutes) lines.push(tr ? `${w.overMinutes} dk fazla. Bir işi ertele veya kısalt.` : `${w.overMinutes} min over. Defer or shorten an action.`);
+    if (w.next) lines.push(formatNext(w, locale));
   }
   if (summary.mentorships.length) {
     lines.push("", locale === "tr" ? "Mentorluklar:" : "Mentorships:");

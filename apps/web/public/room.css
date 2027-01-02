@@ -435,3 +435,13 @@ dialog.quiz-window { width: min(820px, calc(100% - 24px)); height: min(760px, ca
 .plan-dialog :is(input, textarea, select, pre) { display: block; width: 100%; padding: 9px; margin-top: 5px; background: white; border: 2px solid var(--ink); font: inherit; white-space: pre-wrap; }
 .plan-dialog .button { margin: 4px 10px 4px 0; }
 .plan-dialog [role=alert]:empty { display: none; }
+
+.week-dialog { width: min(680px, 94vw); }
+.week-dialog .week-row, .week-dialog dl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.week-dialog .week-row > :first-child, .week-dialog label, .week-dialog dl > div { flex: 1; min-width: 95px; }
+.week-dialog dl > div, .week-dialog .week-step { padding: 10px; background: var(--sky); }
+.week-dialog dd { margin: 0; font-weight: bold; }
+.week-dialog :is(article, h3, details) { margin-top: 16px; border-top: 2px solid var(--ink); padding-top: 12px; }
+.week-dialog summary { cursor: pointer; font-weight: bold; }
+.week-dialog input[type=checkbox] { width: 22px; height: 22px; appearance: auto; }
+.week-dialog > .week-row { position: sticky; top: -22px; background: #fffdf6; z-index: 1; }

@@ -212,6 +212,8 @@ Kütüphanede ise onay beklemez: konuştukça kitaplar raflara gelir. Yanlış y
 
 Toplantı başlatmadan planına bakmak için `mentor-agent today` çalıştır. Günün odağını, tampon sonrası planlanabilir dakikayı, görevleri, aktif mentorlukların sonraki adımını ve zamanı gelen tekrarları görürsün. Süre günlük üst sınırdır, harcadığın zamanı düşmez. Bağlı bir sohbette “Bugünkü planımı ve tekrarlarımı mentor_today ile göster” diyebilirsin.
 
+**Bu hafta** düğmesinden ilk görüşmeye başla. Sonucu, başlangıç düzeyini, süreyi ve görüşme sıklığını ayrı ayrı kaydedebilirsin. Müsait olduğun saatleri ekle, tamponu dakika olarak belirle ve çalışmayı hem hedefe hem odaya bağla. Bir zamanı iptal edersen plan korunur. Kısaltma veya erteleme kararını sen verirsin. [Komutlar ve örnek kayıt](agent-integration.md#shared-week)
+
 Sohbette bir mesajın altındaki **Plana kaydet** ile hedef, karar, kullanıcı beyanı veya mentör yorumu seç. Metni kısaltıp ilgili hedefi bağla. Önizlemeden sonra kaydet. Hedefin sonucunu değiştirirken eski ve yeni metni karşılaştır. Git geçmişi açıkken değişikliği geri alabilirsin. [CLI ve MCP örneği](agent-integration.md#shared-plan)
 
 - **Akşam:** kütüphanede **Günlük değerlendirme** tabelasına tıkla ve **Başla**'ya bas. Başka bir AI uygulamasında "Günlük değerlendirmeyi yapalım" de. Yaklaşık on beş dakikada günün nasıl geçtiğini kaydeder, bitirdiklerini işaretler ve yarının odağını belirler.

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { PlanSchema, savePlan, AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, SOFTWARE_TERMS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
+import { WeekRequest, saveWeek, formatNext, PlanSchema, savePlan, AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, SOFTWARE_TERMS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
 import { FileError, MAX_FILE, MAX_FILES } from "./agent/files.js";
 import { ACTS, TALKS } from "./agent/prompt.js";
 import { AnswerSchema, QuizError } from "./agent/quiz.js";
@@ -159,10 +159,12 @@ function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined, ear: 
     async room(body: unknown) {
       const { vault: id, version } = parse(LibrarySchema, body);
       const vault = pick(id), agent = current();
-      const [shelves, rituals, companion, helper, backup] = await Promise.all([library.books(vault), kernel.ritualStatus(vault), studioState(kernel).catch(() => null), agent?.status(), backups.status(vault)]);
+      const [calendar, shelves, rituals, companion, helper, backup] = await Promise.all([kernel.weekSummary(vault), library.books(vault), kernel.ritualStatus(vault), studioState(kernel).catch(() => null), agent?.status(), backups.status(vault)]);
       const recorded = shelves.books.filter((book) => book.type === "session");
       const scheduled = rituals.rituals.some((ritual) => ritual.state !== "not-scheduled");
       return {
+        week: kernel.config.vaults.find(v => v.id === vault)?.routes.plan?.type === "plan"
+          ? { remaining: calendar?.remainingMinutes ?? null, sha256: calendar?.sha256 ?? null } : null,
         vault, vaults: kernel.config.vaults.map((candidate) => candidate.id), version: shelves.version, now: rituals.now,
         rituals: rituals.rituals.filter((ritual) => ritual.state !== "not-scheduled").map(({ id: ritual, state, dueAt }) => ({ id: ritual, state, dueAt })),
         ...(helper ? { agent: { ...helper, home: vault === agent!.vaultId } } : {}),
@@ -366,6 +368,15 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
       await audit("web_agent_chosen");
     } finally { choosing = false; }
     return { chosen: runner };
+  }));
+  api.post("/week", signedIn, handle(async req => {
+    const { vaultId, lang } = parse(z.strictObject({ vaultId: z.string(), lang: z.enum(["tr", "en"]) }), req.body);
+    const week = await kernel.week(vaultId);
+    return { ...week, firstStep: formatNext(week, lang) };
+  }));
+  api.post("/week/save", signedIn, handle(async req => {
+    const request = parse(WeekRequest, req.body);
+    return saveWeek(kernel, request, { client: { name: "mentor-room" } }, { apply: true, approved: true });
   }));
   api.get("/plan", signedIn, handle(async () => {
     const { vault } = companionVault(kernel);
