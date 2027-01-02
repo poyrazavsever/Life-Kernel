@@ -2,6 +2,8 @@
 
 Life Mentor Agent, istediğin konuda mentorluk yapan **Mentor Agent**'a dönüşüyor. Önceki sürümün planı [yol haritasında](roadmap.tr.md).
 
+> [Sonraki sürümün ürün kararları](../.omd-brain/index.md) hayat ve öğrenmeyi tek mentör deneyiminde birleştirir. Aşağıdaki plan v3 kapsamını anlatır.
+
 ## Ürün
 
 Tek bir yoldaşın ve birden fazla odan var. Hayat odası merkezdedir; C#, SQL, sınav ya da ekonomi gibi mentorluklar orada konuştuklarından doğar ve kendi odasını alır. Aynı yoldaş her odada seni tanır, kıyafeti ve öğretme tarzı da her yerde aynıdır. Bütün hafıza yine sana ait düz Markdown dosyalarıdır.

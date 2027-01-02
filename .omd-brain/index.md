@@ -1,0 +1,17 @@
+# Mentor Agent · Proje hafızası
+
+Bu klasörü Obsidian’da ayrı bir vault olarak açabilir veya GitHub üzerinden okuyabilirsin. Burada yalnızca yayımlanabilir ürün kararlarını, tasarım referanslarını ve örnek akışları tutuyoruz. Kişisel notlar ve gerçek sohbet kayıtları kullanıcının kendi vault’unda kalır.
+
+## Nereden başlamalı?
+
+- [Tek mentör, ortak plan](urun/tek-mentor.md) · Ürün kararı, bir haftalık örnek ve kabul ölçütleri.
+- [Mevcut v3 planı](../docs/mentor-agent.tr.md) · Bugünkü odaların ve ödevlerin nasıl ortaya çıktığı.
+
+## Karar kaydı
+
+| Durum | Karar |
+| --- | --- |
+| Kesin | Hayat, kariyer ve öğrenme aynı mentörle, aynı ürün adı altında yürür. |
+| Kesin | Odalar bir konuya odaklanmayı sağlar. Hedefler, zaman ve ilerleme ortak kalır. |
+| Kesin | Günlük ve haftalık görüşmeler temel akışa dahildir. Ayrı bir Rüya işlemi gerekmez. |
+| Açık | Yeni marka adı, görsel kimlik ve komut adı birlikte değerlendirilecek. |
