@@ -138,7 +138,9 @@ Bunu atlayıp sonra dönebilirsin. Yoldaşın onsuz da çalışır.
 
 ## Kütüphaneyi gez
 
-Aynı adresteki `/room`, yoldaşının kütüphanesidir. Soldan sağa gezdiğin bir odadır: ok tuşlarıyla, fare tekerleğiyle, sürükleyerek ya da alttaki haritayla ilerlersin. Hayatının her alanının bir kitaplığı var, her not bir kitap ve içi doldukça kalınlaşıyor; günlükler ay ay ciltlenir. Kitap, kitap gibi açılır: sayfaları oklarla, ok tuşlarıyla ya da kaydırarak çevirirsin. Her kitabı açıp arayabilir, kimin hangi kaynaktan yazdığını görebilir, kitaplar arasındaki bağlantıları izleyebilirsin. Bir agent bir şey yazınca yoldaşın kitabı gözünün önünde rafa taşır. Bir tabela sıradaki toplantıyı gösterir; başlatmak için tıkla.
+`/room` adresi **Bugün** ekranını açar. Yeni başladıysan **İlk görüşmeyi başlat** ile hedefini ve ayırabileceğin süreyi belirle. **Hedefler** ile odak değiştir. **Liste** görünümünde Tab ve Enter ile bir aşamaya geçebilir, **Kaydı aç** ile son denemenin kaynağını okuyabilirsin. **Haftalık planı aç** ile sürelerini güncelle.
+
+Üstteki **Kütüphane** düğmesiyle klasik görünüme geç (`/room/#/library`). Soldan sağa gezdiğin bir odadır: ok tuşlarıyla, fare tekerleğiyle, sürükleyerek ya da alttaki haritayla ilerlersin. Hayatının her alanının bir kitaplığı var, her not bir kitap ve içi doldukça kalınlaşıyor; günlükler ay ay ciltlenir. Kitap, kitap gibi açılır: sayfaları oklarla, ok tuşlarıyla ya da kaydırarak çevirirsin. Her kitabı açıp arayabilir, kimin hangi kaynaktan yazdığını görebilir, kitaplar arasındaki bağlantıları izleyebilirsin. Bir agent bir şey yazınca yoldaşın kitabı gözünün önünde rafa taşır. Bir tabela sıradaki toplantıyı gösterir; başlatmak için tıkla.
 
 **Değişiklikler**, agent'ların yazdıklarını satır satır gösterir ve bir kitaptaki son değişikliği geri alabilir. Dil, sayfa sesi ve çıkış **Ayarlar** içindedir. Notlar burada yalnızca okunur; Obsidian'da ya da başka bir düzenleyicide değiştirirsin. Kilitli kitaplar, agent'ların hiç açamadığı ya da yalnızca senin izninle açabildiği notlardır.
 

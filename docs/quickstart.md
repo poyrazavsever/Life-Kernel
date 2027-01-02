@@ -138,7 +138,9 @@ You can skip this and come back later. Your companion works without it.
 
 ## Visit the library
 
-`/room` on the same address is your companion's library. It is a room you walk through from left to right, with the arrow keys, the mouse wheel, by dragging, or with the map at the bottom. Each area of your life has a bookcase and each note is a book, thicker the more is written in it; daily notes are bound into one volume a month. A book opens as a book: turn its pages with the arrows, the arrow keys, or a swipe. You can open and search every book, see who wrote it and from which source, and follow links between books. When an agent writes something, your companion carries the book to the shelf while you watch. A sign shows the next meeting; click it to start.
+`/room` opens **Today**. Choose **Start first meeting** to set a goal and your available time. Switch goals with **Goals**. In **List**, use Tab and Enter to open a stage. **Open source** shows the record behind the last attempt. Select **Open weekly plan** to adjust your time.
+
+Use **Library** in the top bar for the classic view (`/room/#/library`). It is a room you walk through from left to right, with the arrow keys, the mouse wheel, by dragging, or with the map at the bottom. Each area of your life has a bookcase and each note is a book, thicker the more is written in it; daily notes are bound into one volume a month. A book opens as a book: turn its pages with the arrows, the arrow keys, or a swipe. You can open and search every book, see who wrote it and from which source, and follow links between books. When an agent writes something, your companion carries the book to the shelf while you watch. A sign shows the next meeting; click it to start.
 
 **Changes** lists what agents wrote, line by line, and can undo the latest change to a book. **Settings** holds the language, the page sound, and signing out. Notes are only read here; you edit them in Obsidian or any editor. Books with a lock are notes that agents cannot open, or only with your permission.
 

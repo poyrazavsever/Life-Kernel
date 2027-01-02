@@ -144,6 +144,7 @@ export function compose(catalog, wanted, frame = {}) {
 export function paint(canvas, rows, { x = 0, y = 0, width = rows[0].length, height = rows.length } = {}) {
   if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
   const context = canvas.getContext("2d");
+  if (!context) return;
   context.clearRect(0, 0, width, height);
   for (let row = 0; row < height; row += 1) for (let column = 0; column < width; column += 1) {
     const color = rows[row + y]?.[column + x];

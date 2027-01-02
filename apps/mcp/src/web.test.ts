@@ -412,6 +412,15 @@ it("shares a reviewed placement between the signed-in roadmap and REST without e
     expect(bundle.notes[1].content).not.toContain("mentor-path-v1");
     const plan = await rest("", query);
     expect(plan.plan.verified).toBe(false);
+    const library = async (data: object) => (await s.send("POST", "/web/library", data, { cookie })).json();
+    const initial = await library({});
+    expect(initial.overview.goals).toContainEqual({ path: goal.path, title: "Interview" });
+    expect(initial.overview.rooms).toContainEqual(expect.objectContaining({ path: room.path, goalPath: goal.path,
+      stages: expect.arrayContaining([expect.objectContaining({ id: plan.plan.next.id, status: "open", latest: null })]) }));
+    expect(JSON.stringify(initial.overview)).not.toMatch(/mentor-path-v1|accepted|## Notes/);
+    const version = initial.version;
+    expect((await library({ version, day: initial.overview.date })).overview).toBeUndefined();
+    expect((await library({ version, day: "2001-01-01" })).overview).toEqual(initial.overview);
     const skip = { ...request, requestId: "skip-rest-01", expectedSha256: plan.sha256, change: { type: "skip", id: plan.plan.next.id, confirmed: true } };
     expect((await rest("/apply", { request: skip })).appliedAt).toBeTruthy();
     expect((await (await s.send("POST", "/web/learning", query, { cookie })).json()).plan.next).toBeNull();

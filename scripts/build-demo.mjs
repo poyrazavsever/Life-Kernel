@@ -5,7 +5,7 @@ import { cp, mkdir, mkdtemp, readFile, realpath, rm, utimes, writeFile } from "n
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LifeMentor, loadConfig, Mentorships, OwnerLibrary } from "@life-mentor/core";
+import { overview, LifeMentor, loadConfig, Mentorships, OwnerLibrary } from "@life-mentor/core";
 import { COMPANION, CONTENT } from "../demo/content.mjs";
 import { MENTORSHIP } from "../demo/mentorship.mjs";
 
@@ -55,7 +55,7 @@ async function record(lang) {
     }
     const { changes } = await library.changes(vaultId), full = [];
     for (const change of changes) full.push({ ...await library.change(vaultId, change.requestId), at: times.get(change.requestId) ?? change.at, undoable: false });
-    return { books, areas, notes, changes: full, links: (await library.web(vaultId)).links };
+    return { overview: await overview(kernel, vaultId, day(0), await kernel.weekSummary(vaultId)), books, areas, notes, changes: full, links: (await library.web(vaultId)).links };
   };
 
   for (const change of content.earlier) await write(change);

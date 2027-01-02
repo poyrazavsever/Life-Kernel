@@ -82,7 +82,7 @@ export function learningPanel(room, host, changed) {
     const last = m.history.at(-1);
     const result = e => [e.date, w[e.phase], w[e.source], e.score === null ? w.unknownResult : e.score + "/5",
       e.failed?.join(", "), e.note, e.submission, e.command].filter(Boolean).join(" · ");
-    const box = el("details", { class: "assessment", open: m.phase === "retention" },
+    const box = el("details", { class: "assessment", open: location.hash.split("/")[3] ? location.hash.split("/")[3] === stage.id : m.phase === "retention" },
       el("summary", {}, w.skill + " · " + w[m.status] + (m.due ? " · " + w.due + " " + m.due : ""),
         last ? el("small", {}, result(last)) : null),
       el("p", {}, w.target + " · " + m.required + "/5"),
@@ -116,6 +116,11 @@ export function learningPanel(room, host, changed) {
         el("strong", {}, s.title), " · " + w[s.status],
         s.status !== "pending" ? " · " + s.closedOn : s.allocation === null ? " · " + w.missing : " · " + (s.booked ? w.booked : w.week) + " " + s.allocation + "/" + s.minutes + " " + w.min,
         input ? el("p", {}, [s.prerequisite, s.output, s.criterion, s.review].join(" · ")) : evidence(s, plan)))));
+    if (!input && location.hash.split("/")[3]) {
+      const selected = body.querySelector(".assessment[open]");
+      selected?.querySelector("summary")?.focus({ preventScroll: true });
+      selected?.scrollIntoView({ block: "nearest" });
+    }
     if (input) return body.append(row(button(w.save, () => apply(input), { class: "button primary" }), button(w.back, back)));
     if (!next) return;
     const controls = row();

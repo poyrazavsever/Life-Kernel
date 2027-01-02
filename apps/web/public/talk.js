@@ -208,7 +208,7 @@ export function createTalk(room) {
 
   return {
     /** Show a kind of talk in a place on the page: the one that goes on, or an earlier one by its ID. */
-    async open(target, wanted, which, within = null, act = "") {
+    async open(target, wanted, which, within = null, act = "", voice = false) {
       leave();
       const mine = turn;
       place = target; kind = wanted; mentorship = within; talk = null; answer = null; fresh = false;
@@ -247,6 +247,7 @@ export function createTalk(room) {
       company.enter(talk.messages.length === 0);
       void relist();
       if (talk.messages.length) toEnd();
+      if (voice && !answer && kind === "chat") composer.voice();
       // An interview that was left half way goes on where it stopped.
       if (answer) void follow(); else if (act && !(act === "interview" && talk.messages.length)) void say({ text: text().rooms.acts[act][1], act, web: composer.web() }); else if (real()) composer.focus();
     },

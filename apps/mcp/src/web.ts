@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { MeetingKind, MeetingRequest, saveMeeting, learningGet, saveLearning, LearningQuery, LearningRequest, WeekRequest, saveWeek, formatNext, PlanSchema, savePlan, AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, SOFTWARE_TERMS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
+import { overview, MeetingKind, MeetingRequest, saveMeeting, learningGet, saveLearning, LearningQuery, LearningRequest, WeekRequest, saveWeek, formatNext, PlanSchema, savePlan, AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, SOFTWARE_TERMS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
 import { FileError, MAX_FILE, MAX_FILES } from "./agent/files.js";
 import { ACTS, TALKS } from "./agent/prompt.js";
 import { AnswerSchema, QuizError } from "./agent/quiz.js";
@@ -103,7 +103,7 @@ async function save(kernel: LifeMentor, input: unknown, now: () => number) {
 const VaultPick = { vault: z.string().max(100).optional() };
 const notePath = z.string().min(1).max(500);
 const requestId = z.string().min(8).max(128);
-const LibrarySchema = z.object({ ...VaultPick, version: z.string().max(64).optional(), quiet: z.boolean().optional() });
+const LibrarySchema = z.object({ ...VaultPick, day: z.string().optional(), version: z.string().max(64).optional(), quiet: z.boolean().optional() });
 const NoteSchema = z.object({ ...VaultPick, path: notePath });
 const SearchSchema = z.object({ ...VaultPick, query: z.string().max(200) });
 const ChangesSchema = z.object({ ...VaultPick, path: notePath.optional(), before: z.number().int().min(0).optional() });
@@ -157,12 +157,14 @@ function roomApi(kernel: LifeMentor, current: () => RoomAgent | undefined, ear: 
   };
   return {
     async room(body: unknown) {
-      const { vault: id, version } = parse(LibrarySchema, body);
+      const { vault: id, version, day } = parse(LibrarySchema, body);
       const vault = pick(id), agent = current();
       const [calendar, shelves, rituals, companion, helper, backup] = await Promise.all([kernel.weekSummary(vault), library.books(vault), kernel.ritualStatus(vault), studioState(kernel).catch(() => null), agent?.status(), backups.status(vault)]);
       const recorded = shelves.books.filter((book) => book.type === "session");
       const scheduled = rituals.rituals.some((ritual) => ritual.state !== "not-scheduled");
       return {
+        ...(version !== shelves.version || day !== rituals.date
+          ? { overview: await overview(kernel, vault, rituals.date, calendar).catch(() => null) } : {}),
         week: kernel.config.vaults.find(v => v.id === vault)?.routes.plan?.type === "plan"
           ? { remaining: calendar?.remainingMinutes ?? null, sha256: calendar?.sha256 ?? null } : null,
         vault, vaults: kernel.config.vaults.map((candidate) => candidate.id), version: shelves.version, now: rituals.now,

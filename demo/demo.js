@@ -34,7 +34,7 @@ function room(demo, { version }) {
   const state = at(demo), clock = new Date(), today = demo.today, companion = nameOf(demo);
   const now = `${today}T${pad(clock.getHours())}:${pad(clock.getMinutes())}:00`;
   return {
-    vault: "personal", vaults: ["personal"], version: `demo-${saved.step}`, now, interview: false, backupStopped: false,
+    overview: state.overview, vault: "personal", vaults: ["personal"], version: `demo-${saved.step}`, now, interview: false, backupStopped: false,
     rituals: saved.step === 0 ? [{ id: "daily-circle", state: "due", dueAt: now }] : [{ id: "weekly-review", state: "upcoming", dueAt: `${demo.sunday}T18:00:00` }],
     agent: { id: "codex", name: "Codex", models: [{ id: "gpt-6.3-astra", name: "GPT-6.3-Astra" }, { id: "gpt-6.2-sol", name: "GPT-6.2-Sol" }], model: saved.model ?? null, used: 0, limit: 80, busy: Boolean(answering), tidying: false, tidy: null, home: true },
     companion: { name: companion.name, look: companion.look }, ...(version === `demo-${saved.step}` ? {} : { books: state.books, areas: state.areas })

@@ -43,7 +43,7 @@ export function weekButton(state, path, refresh) {
   return [button(w.week + (minutes === null ? "" : " · " + minutes + " " + w.min), () => openWeek(state, path, refresh, w))];
 }
 
-function openWeek(state, path, refresh, w) {
+export function openWeek(state, path, refresh, w = copy[language()]) {
   const vaultId = state.vault, lang = language();
   const dialog = el("dialog", { class: "plan-dialog week-dialog", "aria-label": w.week, onclose: () => dialog.remove() });
   const status = el("p", { role: "status" }), panel = el("div");

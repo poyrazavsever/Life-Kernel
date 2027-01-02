@@ -35,6 +35,10 @@ Sohbet ve mikrofon her görünümden erişilebilir. “Bugün yalnızca 10 dakik
 - **Mobil ve erişilebilirlik.** Dar ekranda önce eylem ve sohbet, sonra sonuç ve harita gelsin. Haritanın klavyeyle gezilen liste karşılığını sun. Azaltılmış hareket ayarında statik görünüm kullan.
 - **İlk kullanım.** Veri yokken tek bir soruyla başla. “Önümüzdeki üç ay içinde neyi değiştirmek ya da öğrenmek istiyorsun?” İlk yanıt ve mevcut zamanla başlanabilir bir adım çıkar.
 
+## Uygulama sonucu
+
+[Faz 8](../fazlar/08-ana-ekran.md) iki görünümü aynı örnek üzerinde karşılaştırdı. Harita varsayılan olarak açılıyor. Liste tüm aşamaları metinle sunuyor.
+
 ## Onay bekleyenler
 
 Yeni isim, logo, nihai renkler ve merkez görselinin biçimi henüz seçilmedi. İlk prototipte aynı hedefi geniş ekran ve telefonda göster. Kullanıcının yardım almadan sıradaki işi bulmasını, konuşarak süreyi değiştirmesini ve sonucun dayanağını açmasını gözlemle.

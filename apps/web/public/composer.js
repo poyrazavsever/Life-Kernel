@@ -218,6 +218,7 @@ export function createComposer({ send, stop, lost, web: canSearch, agent, books,
   drawWho();
   return {
     node, add,
+    voice: () => mic?.click(),
     pick: () => picker.click(),
     pickFolder: () => folders.click(),
     pickNote: () => type("@"),
