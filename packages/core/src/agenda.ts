@@ -1,3 +1,4 @@
+import { meetingRecord } from "./meeting.js";
 import { inboxItems } from "./capture.js";
 import { periodInsights } from "./insights.js";
 import { readFrontmatter } from "./frontmatter.js";
@@ -48,6 +49,12 @@ async function period(kernel: Kernel, vaultId: string, kind: Period, date: strin
 const numeric = (value: unknown) => typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)) ? Number(value) : undefined;
 const label = (value: unknown) => typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
 
+function previousCommitments(source: string, content: string) {
+  const meeting = meetingRecord(content, "weekly-review");
+  const text = [readSection(content, "Next week's commitments"), meeting.status === "done" && meeting.next].filter(Boolean).join("\n");
+  return text ? { source, text } : null;
+}
+
 export async function daySummary(kernel: Kernel, vaultId: string, date: string): Promise<DaySummary> {
   const found = await daily(kernel, vaultId, date);
   const data = found ? readFrontmatter(found.content) ?? {} : {};
@@ -81,11 +88,14 @@ export function datesBetween(start: string, end: string): string[] {
 /** The daily plan takes precedence over a near-term plan and yesterday's handoff. */
 export async function currentFocus(kernel: Kernel, vaultId: string, date: string) {
   const today = await daily(kernel, vaultId, date);
-  const chosen = today && readSection(today.content, "Plan for today");
+  const morning = today && meetingRecord(today.content, "morning-plan");
+  const chosen = today && ((morning?.status === "done" && morning.next) || readSection(today.content, "Plan for today"));
   if (today && chosen) return { source: today.path, text: chosen };
+  const previous = await daily(kernel, vaultId, addDays(date, -1));
+  const handoff = previous && meetingRecord(previous.content, "daily-circle");
+  if (previous && handoff?.status === "done" && handoff.next) return { source: previous.path, text: handoff.next };
   const plan = await section(kernel, vaultId, PLAN, "Focus for tomorrow");
   if (plan) return plan;
-  const previous = await daily(kernel, vaultId, addDays(date, -1));
   const text = previous && readSection(previous.content, "Tomorrow's focus");
   return previous && text ? { source: previous.path, text } : null;
 }
@@ -224,7 +234,7 @@ export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: Ritua
       ...common,
       // A missing circle yesterday is offered as a short catch-up, never as a reproach, and not before the first day in this vault.
       catchUp: previous.circle || firstDay === null || yesterday < firstDay ? null : { date: yesterday, noteExists: previous.source !== null },
-      planForToday: today ? (readSection(today.content, "Plan for today") || null) : null,
+      planForToday: today ? (meetingRecord(today.content, "morning-plan").next || readSection(today.content, "Plan for today") || null) : null,
       sessions: await sessions(kernel, vaultId, date, date),
       thisWeek: await section(kernel, vaultId, PLAN, "This week"),
       tomorrow: { theme: await themeOn(kernel, vaultId, addDays(date, 1)), capacity: await capacityOn(kernel, vaultId, addDays(date, 1)) }
@@ -253,7 +263,7 @@ export async function buildAgenda(kernel: Kernel, vaultId: string, ritual: Ritua
         const created = label(outcome.frontmatter.created);
         return created !== undefined && created >= start && created <= end;
       }).map((outcome) => ({ path: outcome.path, title: outcome.title, source: label(outcome.frontmatter.source) ?? null })),
-      previousCommitments: previousReview?.exists ? await section(kernel, vaultId, previousReview.path, "Next week's commitments") : null,
+      previousCommitments: previousReview?.exists ? previousCommitments(previousReview.path, previousReview.content) : null,
       insights: await periodInsights(kernel, vaultId, "week", date, today),
       statedCapacity: await section(kernel, vaultId, CAPACITY, "Stated capacity"),
       observedCapacity: await section(kernel, vaultId, CAPACITY, "Observed capacity"),

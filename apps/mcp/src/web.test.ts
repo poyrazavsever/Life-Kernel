@@ -354,6 +354,17 @@ it("shows the same weekly remainder in the signed-in library and calendar", asyn
       return response.json();
     };
     expect((await rest("/v1/week", args)).sha256).toBe(calendar.sha256);
+    const meeting = { vaultId: args.vaultId, ritual: "morning-plan" };
+    const agenda = async () => (await (await s.send("POST", "/web/meeting", meeting, { cookie })).json()).meeting;
+    const draft = { ...args, ...meeting, requestId: "meeting-web", expectedSha256: (await agenda()).sha256, outcome: "First task", complete: false };
+    expect((await s.send("POST", "/web/meeting/save", draft)).status).toBe(401);
+    expect((await s.send("POST", "/web/meeting/save", draft, { cookie })).status).toBe(200);
+    const saved = (await rest("/v1/rituals/agenda", meeting)).meeting;
+    expect(saved.status).toBe("draft");
+    const close = { request: { ...draft, requestId: "meeting-rest", expectedSha256: saved.sha256, next: "Practise", complete: true } };
+    const proposed = await rest("/v1/rituals/preview", close);
+    expect((await rest("/v1/rituals/apply", close)).afterSha256).toBe(proposed.afterSha256);
+    expect((await agenda()).status).toBe("done");
     const cancel = { request: { ...args, requestId: "rest-cancel", expectedSha256: calendar.sha256, change: { type: "cancel", id: "one" } } };
     const preview = await rest("/v1/week/preview", cancel);
     expect(preview.preview).toContain("cancel");

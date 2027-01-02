@@ -164,6 +164,13 @@ try {
     const check = runIn("tr-learning", "learning", "preview", "attempt.json");
     deepStrictEqual(runIn("tr-learning", "learning", "apply", "attempt.json").afterSha256, check.afterSha256);
     deepStrictEqual(learning().plan.next.mastery.history[0].result, "unverified");
+    const agenda = () => runIn("tr-learning", "agenda", "daily-circle");
+    const meeting = { vaultId: "personal", date: summary.date, ritual: "daily-circle", requestId: "meeting-cli-01",
+      expectedSha256: agenda().meeting.sha256, next: "Try another query", complete: true };
+    await writeFile(join(work, "meeting.json"), JSON.stringify(meeting));
+    const close = runIn("tr-learning", "agenda", "preview", "meeting.json");
+    deepStrictEqual(runIn("tr-learning", "agenda", "apply", "meeting.json").afterSha256, close.afterSha256);
+    deepStrictEqual(agenda().meeting.status, "done");
   } finally { await client.close(); }
 
   // A vault and config from before layouts 4 and 5 gain the new shelves and routes and lose nothing.

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createChannel, desktopCommand, type Channel, type ChannelConfig, type ChannelDeps, type NudgeMessage } from "./channels.js";
 import { ritualCalendar } from "./ics.js";
-import { LifeMentor, type LifeMentorConfig, type RitualReport } from "./index.js";
+import { LifeMentor, saveMeeting, type LifeMentorConfig, type RitualReport } from "./index.js";
 import { decideNudges, loadNudgeState, NotificationsSchema, pauseNudges, skipRitual, snoozeRitual, tick } from "./nudges.js";
 
 const report = (now: string, rituals: RitualReport["rituals"], quietHours: RitualReport["quietHours"] = null): RitualReport =>
@@ -134,6 +134,23 @@ describe("tick", () => {
     };
     return { root, vault, kernel: new LifeMentor(config) };
   }
+
+  it("keeps one notification through a draft and stops follow-ups after a versioned close", async () => {
+    const { kernel } = await setup();
+    const channels = [fake()], at = new Date("2026-10-01T18:35:00Z");
+    const input = { vaultId: "personal", ritual: "daily-circle", date: "2026-10-01", requestId: "circle-note", expectedSha256: null, outcome: "Read", complete: false };
+    await tick(kernel, { at, channels });
+    await saveMeeting(kernel, input, {}, { apply: true });
+    await tick(kernel, { at, channels });
+    const note = await kernel.dailyNote("personal", input.date);
+    if (!note.exists) throw new Error("Missing draft");
+    const finish = { ...input, expectedSha256: note.sha256, next: "Practise", requestId: "circle-finish", complete: true };
+    await saveMeeting(kernel, finish, {}, { apply: true });
+    expect(await saveMeeting(kernel, finish, {}, { apply: true })).toMatchObject({ replayed: true });
+    await tick(kernel, { at: new Date("2026-10-01T20:05:00Z"), channels });
+    expect(sent).toHaveLength(1);
+    expect((await kernel.recentAudit(10)).filter(e => e.requestId === finish.requestId)).toHaveLength(1);
+  });
 
   it("does nothing without a notifications section", async () => {
     const { kernel } = await setup();

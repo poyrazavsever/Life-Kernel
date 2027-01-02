@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { learningGet, saveLearning, LearningQuery, LearningRequest, WeekRequest, saveWeek, formatNext, PlanSchema, savePlan, AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, SOFTWARE_TERMS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
+import { MeetingKind, MeetingRequest, saveMeeting, learningGet, saveLearning, LearningQuery, LearningRequest, WeekRequest, saveWeek, formatNext, PlanSchema, savePlan, AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, SOFTWARE_TERMS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
 import { FileError, MAX_FILE, MAX_FILES } from "./agent/files.js";
 import { ACTS, TALKS } from "./agent/prompt.js";
 import { AnswerSchema, QuizError } from "./agent/quiz.js";
@@ -369,6 +369,13 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
     } finally { choosing = false; }
     return { chosen: runner };
   }));
+  api.post("/meeting", signedIn, handle(async req => {
+    const { vaultId, ritual } = parse(z.strictObject({ vaultId: z.string(), ritual: MeetingKind }), req.body);
+    const { date, meeting } = await kernel.ritualAgenda(vaultId, ritual);
+    return { date, meeting };
+  }));
+  api.post("/meeting/save", signedIn, handle(async req =>
+    saveMeeting(kernel, parse(MeetingRequest, req.body), { client: { name: "mentor-room" } }, { apply: true, approved: true })));
   api.post("/learning", signedIn, handle(async req => {
     const query = parse(LearningQuery, req.body);
     const view = await learningGet(kernel, query);

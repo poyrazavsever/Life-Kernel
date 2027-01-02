@@ -7,7 +7,7 @@ import { getOAuthProtectedResourceMetadataUrl, mcpAuthRouter } from "@modelconte
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
-import { learningGet, saveLearning, saveWeek, PlanApproval, savePlan, capture, findAgentToken, grantsFromScopes, notificationsVault, performLinkedAction, type LifeMentor, type Runner } from "@life-mentor/core";
+import { saveMeeting, learningGet, saveLearning, saveWeek, PlanApproval, savePlan, capture, findAgentToken, grantsFromScopes, notificationsVault, performLinkedAction, type LifeMentor, type Runner } from "@life-mentor/core";
 import type { RoomAgent } from "./agent/room.js";
 import type { Ear } from "./ear.js";
 import { AttemptGuard } from "./attempts.js";
@@ -168,6 +168,14 @@ export function createHttpApp(kernel: LifeMentor, options: HttpAppOptions) {
     try { res.json(await view(req).week(req.body.vaultId, req.body.date)); } catch (error) { next(error); }
   });
   for (const action of ["preview", "apply"]) {
+    app.post("/v1/rituals/" + action, ...write, async (req, res, next) => {
+      try {
+        const { request, approved } = req.body ?? {};
+        res.json(await saveMeeting(view(req), request, { client: { id: req.auth!.clientId } }, {
+          apply: action === "apply", approved: approved === true
+        }));
+      } catch (error) { next(error); }
+    });
     app.post("/v1/learning/" + action, ...write, async (req, res, next) => {
       try {
         const { request, approved } = req.body ?? {};

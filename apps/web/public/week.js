@@ -2,6 +2,12 @@ import { button, call, el, language } from "./shared.js";
 
 const copy = {
   tr: {
+    covered: "İşlendi", estimate: "Kalan süreyi yeniden belirle.", meetings: ["Sabah planı", "Günlük değerlendirme", "Haftalık değerlendirme"], back: "Haftaya dön", draft: "Taslağı kaydet", finish: "Görüşmeyi tamamla",
+    note: "Sonuç veya kısa not", handoff: "Önceki akşam", resume: "Taslak", short: "2 dakikada devam et", skipped: "Atlandı",
+    tomorrow: "Yarın ilk adımın ne?", "first-step": "Bugün ilk adımın ne?", "next-week": "Gelecek hafta neyi değiştireceksin?", "missed-check": "Bu kontrolü geçmek için neyi değiştireceksin?", confirm: "Sonraki adım",
+    open: "Açık", passed: "Geçti", retained: "Kalıcılık doğrulandı", due: "Tekrar", unverified: "Doğrulanamadı", test: "SQL testi", statement: "Beyan", homework: "Ödev", rubric: "Rubrik",
+    independent: "Bağımsız", retention: "Gecikmeli", proposal: "Gelecek hafta", reasons: { retry: "Eksik kontrolü yeni bir örnekle dene", review: "Tekrar zamanı geliyor", unfinished: "Çalışma açık kaldı" },
+    accept: "Gelecek haftaya ekle", full: "Takvim dolu. Önce zaman ayır.", unknown: "Gelecek haftanın müsaitliği belirtilmedi.", unavailable: "Görüşme notuna ulaşılamadı.",
     week: "Bu hafta", min: "dk", close: "Kapat", reload: "Yenile", save: "Kaydet", add: "Ekle",
     availableMinutes: "Müsait", bufferMinutes: "Tampon", plannedMinutes: "Plan", actualMinutes: "Gerçekleşen", remainingMinutes: "Kalan",
     interview: "İlk görüşme", outcome: "Hangi sonucu istiyorsun?", level: "Şu an neredesin?", duration: "Ne kadar sürede?", cadence: "Ne sıklıkta görüşelim?",
@@ -10,6 +16,12 @@ const copy = {
     defer: "Ertele", shrink: "Kısalt", actual: "Toplam çalışılan dk", over: "dk fazla. Bir çalışmayı ertele veya kısalt.", busy: "Yükleniyor…", saved: "Kaydedildi", retry: "Tekrar dene"
   },
   en: {
+    covered: "Covered", estimate: "Estimate the remaining time.", meetings: ["Morning plan", "Daily circle", "Weekly review"], back: "Back to week", draft: "Save draft", finish: "Finish meeting",
+    note: "Outcome or short note", handoff: "Last evening", resume: "Draft", short: "Resume in two minutes", skipped: "Skipped",
+    tomorrow: "What comes first tomorrow?", "first-step": "What comes first today?", "next-week": "What will you change next week?", "missed-check": "What would you change to pass this check?", confirm: "Next step",
+    open: "Open", passed: "Passed", retained: "Retention confirmed", due: "Review", unverified: "Unverified", test: "SQL test", statement: "Self-report", homework: "Homework", rubric: "Rubric",
+    independent: "Independent", retention: "Delayed", proposal: "Next week", reasons: { retry: "Retry a missed check with a new example", review: "A review is due", unfinished: "Work remains open" },
+    accept: "Add to next week", full: "No free time. Reserve time first.", unknown: "Next week’s availability is unknown.", unavailable: "Meeting note unavailable.",
     week: "This week", min: "min", close: "Close", reload: "Refresh", save: "Save", add: "Add",
     availableMinutes: "Available", bufferMinutes: "Buffer", plannedMinutes: "Planned", actualMinutes: "Actual", remainingMinutes: "Remaining",
     interview: "First meeting", outcome: "What outcome do you want?", level: "Where are you starting?", duration: "Over what timeframe?", cadence: "How often should we meet?",
@@ -57,6 +69,59 @@ function openWeek(state, path, refresh, w) {
   }
   const save = change => load({ vaultId, requestId: once(), date: week.date, ...(week.sha256 ? { expectedSha256: week.sha256 } : {}), change });
   const select = type => el("select", {}, el("option", { value: "" }, w.none), state.books.filter(b => b.type === type && !b.locked).map(b => el("option", { value: b.path, selected: b.path === path }, b.title)));
+  async function meeting(ritual, name, write) {
+    if (panel.inert) return;
+    panel.inert = true;
+    status.textContent = w.busy;
+    try {
+      if (write) {
+        await call("POST", write.endpoint, write.request);
+        await refresh();
+      }
+      const { date, meeting: m } = await call("POST", "meeting", { vaultId, ritual });
+      status.textContent = write ? w.saved : "";
+      panel.replaceChildren(row(el("h3", {}, name + " · " + date), button(w.back, () => load())));
+      if (!m) return panel.append(w.unavailable);
+      const closed = ["done", "skipped"].includes(m.status);
+      const summary = el("div", {},
+        m.plannedMinutes === null ? null : el("p", { class: "week-step" }, w.plannedMinutes + " " + m.plannedMinutes + " · " + w.actualMinutes + " " + m.actualMinutes + " " + w.min),
+        m.completed.map(a => el("p", {}, w.done + " · " + a.title + " · " + a.actualMinutes + "/" + a.minutes + " " + w.min)),
+        m.open.map(a => el("p", {}, w.open + " · " + a.title + " · " + a.actualMinutes + "/" + a.minutes + " " + w.min)),
+        m.work.map(s => el("article", {}, el("strong", {}, s.title + " · " + w[s.status]),
+          s.covered ? el("p", {}, w.covered + " · " + s.covered) : null,
+          s.history.map(h => el("p", {}, [h.date, w[h.phase], w[h.source], h.score === null ? w.unverified : h.score + "/5"].join(" · "))),
+          s.missed.length ? el("p", {}, s.missed.join(", ")) : null, s.due ? el("p", {}, w.due + " · " + s.due) : null)));
+      if (m.handoff) panel.append(el("p", {}, w.handoff + " · " + m.handoff));
+      panel.append(summary);
+      if (closed) return panel.append(el("strong", {}, w[m.status]), el("p", {}, m.outcome), el("p", {}, m.next));
+      const outcome = el("input", { maxlength: 500, value: write?.answers?.outcome ?? m.outcome });
+      const next = el("input", { maxlength: 500, value: write?.answers?.next ?? m.next });
+      const p = m.proposal;
+      if (p) {
+        panel.append(el("h3", {}, w.proposal + " · " + p.date), el("p", {}, [w.reasons[p.reason], ...p.missed, p.due, p.exercise].filter(Boolean).join(" · ")));
+        if (p.free === null) panel.append(el("p", {}, w.unknown));
+        if (!p.change) panel.append(p.requested ? w.full : w.estimate);
+        else {
+          const booking = { vaultId, requestId: once(), date: p.date, expectedSha256: p.sha256 ?? undefined, change: p.change };
+          panel.append(row(el("span", {}, p.change.title.split(" · ")[0] + " · " + p.change.minutes + " " + w.min),
+            button(w.accept, () => meeting(ritual, name, { endpoint: "week/save", request: booking, answers: { outcome: outcome.value, next: next.value } }))));
+        }
+      }
+      if (m.status === "draft") panel.append(el("strong", {}, w.resume));
+      const answer = field(w.note, outcome);
+      const record = complete => {
+        if (!next.value.trim() && (complete || !outcome.value.trim())) return next.focus();
+        return meeting(ritual, name, { endpoint: "meeting/save", request: { vaultId, requestId: once(), ritual, date,
+          expectedSha256: m.sha256, complete, outcome: outcome.value.trim() || undefined, next: next.value.trim() || undefined } });
+      };
+      if (m.shortOption) panel.append(button(w.short, () => { summary.hidden = answer.hidden = true; next.focus(); }));
+      panel.append(answer, field([m.question === "missed-check" ? m.focus.missed.join(", ") || m.focus.title : "", w[m.question]].filter(Boolean).join(" · "), next),
+        row(button(w.draft, () => record(false)), button(w.finish, () => record(true), { class: "button primary" })));
+      dialog.scrollTop = 0;
+    } catch (error) {
+      status.replaceChildren(error.message, button(w.retry, () => meeting(ritual, name, write)));
+    } finally { panel.inert = false; }
+  }
   function draw() {
     const fields = ["outcome", "level", "duration", "cadence"].map(key => [key, el("input", { maxlength: 400, value: week.answers[key] ?? "" })]);
     const interview = form(() => {
@@ -73,6 +138,7 @@ function openWeek(state, path, refresh, w) {
       el("p", {}, week.start + " — " + week.end),
       el("dl", {}, ["availableMinutes", "bufferMinutes", "plannedMinutes", "actualMinutes", "remainingMinutes"].map(key =>
         el("div", {}, el("dt", {}, w[key]), el("dd", {}, week[key] === null ? "—" : week[key] + " " + w.min)))),
+      row(...["morning-plan", "daily-circle", "weekly-review"].map((kind,i) => button(w.meetings[i], () => meeting(kind, w.meetings[i])))),
       week.overMinutes ? el("p", { class: "error" }, week.overMinutes + " " + w.over) : "",
       week.firstStep ? el("p", { class: "week-step" }, week.firstStep) : "",
       el("details", { open: !!week.missing.length }, el("summary", {}, w.interview), interview),

@@ -205,3 +205,71 @@ it("verifies a report including zero totals and ignores a review missing its pre
   await writeFile(join(root, vaultId, sql.path), note.content.replace(/^- mentor-attempt-v1 .*$/m, ""));
   expect((await sql.get()).plan.next.mastery).toMatchObject({ status: "open", history: [] });
 });
+
+it("carries the interview goal through a shortened week, resumed circle and accepted next-week review", async () => {
+  const { room, goal, kernel, call, advance, root } = await fixture();
+  const other = await connectTo(kernel, "other");
+  const sql = await room("Weekly SQL");
+  await sql.place("sql", ["3"]);
+  const { id } = (await sql.get()).plan.next;
+  let n = 0;
+  const agenda = async (ritual: string, client = call) => (await client("ritual_agenda", { vaultId, ritual })).meeting;
+  const book = async (change: unknown, client = call, day?: string) => {
+    const week = await kernel.week(vaultId, day);
+    return client("week_save", { request: { vaultId, date: week.date, requestId: "meeting-week-" + ++n, expectedSha256: week.sha256 ?? undefined, change }, apply: true });
+  };
+  for (const day of [date, "2027-01-07"]) await book({ type: "block", id: day, date: day, start: "18:00", minutes: 45 });
+  for (const key of [id, "report"]) await book({ type: "action", id: key, title: key === id ? "Join" : "Report", minutes: 45, goalPath: goal.path, roomPath: sql.path });
+  const morning = "morning-plan", evening = "daily-circle", weekly = "weekly-review";
+  expect((await agenda(morning)).plannedMinutes).toBe(90);
+  await call("ritual_save", { request: { vaultId, ritual: morning, date, expectedSha256: null, requestId: "monday-first", next: "Practice joins", complete: true }, apply: true });
+  advance("2027-01-05");
+  await book({ type: "cancel", id: "2027-01-07" }, other);
+  expect((await other("ritual_agenda", { vaultId, ritual: morning })).calendar).toMatchObject({ overMinutes: 45, availableMinutes: 45 });
+  expect((await agenda(morning)).shortOption.minutes).toBe(2);
+  advance("2027-01-06");
+  const attempt = (table: string, join: string, phase = "independent") => sql.save({ type: "attempt", id, phase, evidence: { source: "test",
+    query: "SELECT " + table + ".id, COUNT(orders.id) FROM " + table + " " + join + " JOIN orders ON " + table + ".id=orders.customer_id GROUP BY " + table + ".id" } });
+  await sql.save({ type: "cover", id });
+  expect((await agenda(evening)).work).toMatchObject([{ covered: "2027-01-06", status: "open", history: [] }]);
+  await attempt("customers", "INNER");
+  await book({ type: "progress", id, done: true, actualMinutes: 35 });
+  const m = await agenda(evening);
+  expect(m).toMatchObject({ question: "missed-check", focus: { missed: ["Siparişsiz müşteri"] }, work: [{ status: "open", history: [{ score: 4 }] }] });
+  expect((await agenda(weekly)).proposal).toMatchObject({ reason: "retry", change: { id, goalPath: goal.path } });
+  const draft = { vaultId, date: "2027-01-06", ritual: evening, expectedSha256: m.sha256, requestId: "circle-draft", outcome: "Keep unmatched rows", complete: false };
+  const preview = await call("ritual_save", { request: draft });
+  expect((await call("ritual_save", { request: draft, apply: true })).afterSha256).toBe(preview.afterSha256);
+  const resumed = await agenda(evening, other);
+  expect(resumed).toMatchObject({ status: "draft", outcome: draft.outcome });
+  const request = { ...draft, outcome: undefined, expectedSha256: resumed.sha256, requestId: "close-circle", complete: true, next: "Try LEFT JOIN" };
+  const reader = await connectTo(kernel.restrictTo({ read: [vaultId], write: [] }));
+  await expect(reader("ritual_save", { request, apply: true })).rejects.toThrow(/read-only/);
+  await other("ritual_save", { request, apply: true });
+  expect((await call("ritual_save", { request, apply: true })).replayed).toBe(true);
+  await expect(call("ritual_save", { request: { ...request, requestId: "stale-close" }, apply: true })).rejects.toThrow(/changed/);
+  await expect(call("ritual_save", { request: { ...request, requestId: "second-close", expectedSha256: (await agenda(evening)).sha256 }, apply: true })).rejects.toThrow(/closed/);
+  advance("2027-01-07");
+  expect((await agenda(morning)).handoff).toBe(request.next);
+  expect((await call("mentor_today", { vaultId })).focus.text).toBe(request.next);
+  await attempt("accounts", "LEFT");
+  advance("2027-01-08");
+  await attempt("clients", "LEFT", "retention");
+  advance("2027-01-10");
+  await book({ type: "block", id: "next", date: "2027-01-11", start: "18:00", minutes: 25 }, other, "2027-01-11");
+  const sunday = await agenda(weekly);
+  expect(sunday).toMatchObject({ plannedMinutes: 90, actualMinutes: 35, open: [{ id: "report" }], verified: [id],
+    work: [{ history: [{ score: 4 }, { score: 5 }, { phase: "retention", score: 5 }] }],
+    pendingReviews: [{ id, due: "2027-01-11" }], proposal: { reason: "review", change: { id, minutes: 25, goalPath: goal.path, roomPath: sql.path } } });
+  const p = sunday.proposal;
+  expect(p.change.title).toContain("2027-01-11");
+  expect(p.change.title).toContain("buyers");
+  expect((await kernel.week(vaultId, p.date)).actions).toHaveLength(0);
+  await book(p.change, other, p.date);
+  expect((await agenda(weekly)).proposal.change).toBeNull();
+  await call("ritual_save", { request: { vaultId, ritual: weekly, date: "2027-01-10", requestId: "close-week", expectedSha256: sunday.sha256, next: "Review joins", complete: true }, apply: true });
+  expect((await agenda(weekly)).status).toBe("done");
+  expect((await call("ritual_agenda", { vaultId, ritual: weekly, date: p.date })).previousCommitments.text).toBe("Review joins");
+  await writeFile(join(root, vaultId, sql.path), "---\ntype: mentorship\nai_access: restricted\n---\nHidden");
+  expect((await agenda(weekly)).work).toEqual([]);
+});

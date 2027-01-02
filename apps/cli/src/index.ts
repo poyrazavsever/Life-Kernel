@@ -4,7 +4,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { learningGet, saveLearning, saveWeek, formatNext, savePlan, AgentSchema, BackupError, backupKey, Backups, defaultStateDir, parseRemote, restoreBackup, type RestoredSettings, briefAgenda, checkAgent, RUNNER_NAMES, RUNNERS, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, installSpeech, SessionLinks, sendTestNotification, setAgent, setSpeech, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultLocale, vaultMetaDir, type RitualId, type Runner } from "@life-mentor/core";
+import { saveMeeting, learningGet, saveLearning, saveWeek, formatNext, savePlan, AgentSchema, BackupError, backupKey, Backups, defaultStateDir, parseRemote, restoreBackup, type RestoredSettings, briefAgenda, checkAgent, RUNNER_NAMES, RUNNERS, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, installSpeech, SessionLinks, sendTestNotification, setAgent, setSpeech, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultLocale, vaultMetaDir, type RitualId, type Runner } from "@life-mentor/core";
 import { CLIENTS, connectSnippet, isClient } from "./connect.js";
 import { addLayoutRoutes } from "./routes.js";
 import { checkRemote } from "./remote-check.js";
@@ -183,6 +183,11 @@ ${content}
   if (command === "tasks") return output(await kernel.openTasks(args[0] ? { vaultId: args[0] } : {}));
   if (command === "rituals") return output(await kernel.ritualStatus(withVault().vaultId));
   if (command === "agenda") {
+    if (args[0] === "preview" || args[0] === "apply") {
+      if (!args[1]) throw new Error("Usage: mentor-agent agenda <preview|apply> <request.json> [--approve]");
+      const request = JSON.parse(await readFile(resolve(invocationRoot, args[1]), "utf8"));
+      return output(await saveMeeting(kernel, request, { client: { name: "mentor-agent-cli" } }, { apply: args[0] === "apply", approved: args.includes("--approve") }));
+    }
     const { vaultId, rest } = withVault();
     return output(await kernel.ritualAgenda(vaultId, ritualArg(rest[0]), rest[1] ? { date: rest[1] } : {}));
   }

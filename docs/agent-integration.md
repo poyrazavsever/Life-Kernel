@@ -31,6 +31,7 @@ Authenticated endpoints:
 - `POST /v1/tasks`
 - `POST /v1/rituals/status`
 - `POST /v1/rituals/agenda`
+- `POST /v1/rituals/preview` and `POST /v1/rituals/apply`
 - `POST /v1/context`
 - `POST /v1/backlinks`
 - `POST /v1/validate`
@@ -217,6 +218,28 @@ Call `mentor_today` with `{"vaultId":"personal"}` or run `mentor-agent today per
 | `weekly-review` | the week's days with energy, focus, and circle fields and their totals; completed and overdue tasks; active projects untouched all week; the week's decisions; work sessions with their project, computer, and tool; last week's commitments; stated and observed capacity |
 | `monthly-review` | totals for the month, active goals with the number of linked active projects, and the month's weekly reviews |
 | `quarterly-review` | totals for the quarter, goals, the quarter's monthly reviews, and active areas |
+
+### Resuming a meeting
+
+Use `mentor-agent agenda daily-circle`, `ritual_agenda` or the REST agenda. For `morning-plan`, `daily-circle` and `weekly-review`, read `meeting` when the daily or weekly route is available. Respect `done` and `skipped`. Continue a `draft` from its saved answers. Offer `shortOption` after a missed evening. Use existing sessions and `meeting.work` as evidence. Ask for the next decision without asking the user to repeat their work.
+
+Save the request below in a local file with the actual agenda date and `meeting.sha256` (null only if the note does not exist).
+
+```json
+{
+  "vaultId": "personal",
+  "ritual": "daily-circle",
+  "date": "2027-01-06",
+  "requestId": "evening-example-01",
+  "expectedSha256": null,
+  "outcome": "The query missed customers without orders.",
+  "complete": false
+}
+```
+
+Run `mentor-agent agenda preview meeting.json` then `mentor-agent agenda apply meeting.json`. Use `--approve` for reviewed routes. MCP `ritual_save` takes `{request, apply, approved}`. REST preview and apply take `{request, approved}`. After each change refresh the agenda. Omit unchanged answers. Close with a fresh request ID, current hash, `complete: true` and a settled `next` step, which can already be in the draft. For a retry reuse the identical request. Closing updates the note and its completion field in one audited write.
+
+A weekly `meeting.proposal` prioritizes missed checks, upcoming reviews and unfinished actions. It preserves the goal and room links. Only after acceptance, submit its non-null `change` to `week_save` with the proposal date, a fresh request ID and its SHA as `expectedSha256` if present. Unknown capacity needs discussion. A null change means free time or an estimate is missing. Refresh the agenda after booking. Recording time uses cumulative `week_save` progress. Never infer minutes from passing a test.
 
 ## Insights
 

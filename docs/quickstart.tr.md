@@ -214,6 +214,8 @@ Toplantı başlatmadan planına bakmak için `mentor-agent today` çalıştır. 
 
 Bir konu odasında **Yol haritası** sayfasını aç. Boş bir yolda ortak hedefi ve SQL veya İngilizce görevini seç. Yardım almadan yanıtla, emin olmadığın alanı boş bırak. Önerilen adımı incele ve yolu kaydet. **Bu haftaya ekle** ile süreyi ayırabilirsin. Diğer konular için mentörden hedefe özel görev iste. [İstemci örnekleri](agent-integration.md#learning-paths)
 
+**Bu hafta** üzerinden sabah planını, günlük veya haftalık değerlendirmeyi aç. **Taslağı kaydet** ile daha sonra başka bir istemciden devam edebilirsin. Akşam seçtiğin sonraki adım sabah **Bugün** bölümüne gelir. Haftalık değerlendirmede açık işleri, gerçekleşen süreyi ve tekrarları incele. **Gelecek haftaya ekle** önerilen çalışmayı takvime kaydeder. **Görüşmeyi tamamla** görüşmeyi ayrıca kapatır. [Görüşme komutları](agent-integration.md#resuming-a-meeting)
+
 **Beceri** bölümünde bağımsız görevi aç. SQL için sorgunu yazıp **Sorguyu sına** düğmesine bas. 4/5 alırsan hatalı kontrolü görüp yeni bir örnek çözebilirsin. Dersi **İşlendi** olarak kapatsan da beceri açık kalır. 5/5 alınca ilk tekrar ertesi gün **Bugün** bölümüne gelir. Diğer konularda çalışmanı sohbette paylaş ve mentörle beş ölçüt belirle. **Beyan** yalnızca not tutar. [Test biçimi ve tekrarlar](agent-integration.md#independent-work-and-retention)
 
 **Bu hafta** düğmesinden ilk görüşmeye başla. Sonucu, başlangıç düzeyini, süreyi ve görüşme sıklığını ayrı ayrı kaydedebilirsin. Müsait olduğun saatleri ekle, tamponu dakika olarak belirle ve çalışmayı hem hedefe hem odaya bağla. Bir zamanı iptal edersen plan korunur. Kısaltma veya erteleme kararını sen verirsin. [Komutlar ve örnek kayıt](agent-integration.md#shared-week)

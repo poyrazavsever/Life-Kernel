@@ -1,3 +1,5 @@
+import { MeetingKind, meetingAgenda } from "./meeting.js";
+export { MeetingKind, MeetingRequest, saveMeeting } from "./meeting.js";
 import { readWeek } from "./calendar.js";
 export { LearningRequest, LearningQuery, learningGet, saveLearning } from "./learning.js";
 export { WeekRequest, saveWeek, type CalendarWeek } from "./calendar.js";
@@ -555,11 +557,14 @@ export class LifeMentor {
     if (!(RITUAL_IDS as readonly string[]).includes(ritual)) throw new Error(`Unknown ritual: ${ritual}. Known: ${RITUAL_IDS.join(", ")}.`);
     const date = options.date ?? this.today();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("date must be YYYY-MM-DD.");
+    const first = await this.firstDailyDate(vault);
     const [agenda, calendar] = await Promise.all([
-      buildAgenda(this, vault.id, ritual, date, this.today(), await this.firstDailyDate(vault)),
+      buildAgenda(this, vault.id, ritual, date, this.today(), first),
       this.weekSummary(vaultId, date)
     ]);
-    return { ...agenda, ...(calendar ? { calendar } : {}) };
+    const kind = MeetingKind.safeParse(ritual);
+    const meeting = kind.success ? await meetingAgenda(this, vaultId, kind.data, date, calendar, first) : null;
+    return { ...agenda, ...(calendar ? { calendar } : {}), ...(meeting ? { meeting } : {}) };
   }
 
   /** The date of the earliest daily note. Nothing before it can have been missed. */
@@ -732,7 +737,15 @@ export class LifeMentor {
     if (operation === "set_frontmatter" && request.body !== undefined) throw new Error("body is not accepted for set_frontmatter operations; pass fields.");
     if (operation !== "set_frontmatter" && request.body === undefined) throw new Error(`body is required for ${operation} operations.`);
     if (operation === "set_frontmatter" && Object.keys(request.fields ?? {}).length === 0) throw new Error("fields is required for set_frontmatter operations.");
-    if (request.fields && operation !== "create" && operation !== "set_frontmatter") throw new Error("fields is only accepted for create and set_frontmatter operations.");
+    // A meeting closes in one versioned write. Keep the normal route field allowlist below.
+    const closing = operation === "append" && request.body?.startsWith("- mentor-meeting-v1 ") &&
+      Object.keys(request.fields ?? {}).length === 1 && (
+        (routePeriod(route) === "day" && route.type === "daily" && (
+          (request.source === "meeting:morning-plan" && request.fields?.morning_plan === "done") ||
+          (request.source === "meeting:daily-circle" && request.fields?.circle === "done"))) ||
+        (routePeriod(route) === "week" && request.source === "meeting:weekly-review" && request.fields?.status === "complete")
+      );
+    if (request.fields && operation !== "create" && operation !== "set_frontmatter" && !closing) throw new Error("fields is only accepted for create and set_frontmatter operations.");
     if (route.rollup) {
       if (operation === "append" || operation === "update_section") throw new Error(`Route ${request.route} takes short outcomes only; create a new one instead of editing.`);
       if (operation === "create" && (request.body!.trim().length > ROLLUP_MAX_CHARS)) throw new Error(`Route ${request.route} takes outcomes of at most ${ROLLUP_MAX_CHARS} characters; keep the detail in the source vault and link it.`);
@@ -806,6 +819,7 @@ export class LifeMentor {
     else if (operation === "append") {
       const eol = detectEol(before);
       after = bumpUpdated(`${before.trimEnd()}${eol}${eol}${body.split(/\r?\n/).join(eol)}${eol}`, now);
+      if (request.fields) after = setFrontmatter(after, request.fields);
     } else if (operation === "update_section") {
       const replaced = replaceSection(before, request.section!, body);
       after = bumpUpdated(replaced.content, now);

@@ -208,6 +208,8 @@ Run `mentor-agent today` for a quick look at your focus, daily capacity after bu
 
 In a subject room open **Roadmap**. For an empty path, choose a shared goal and either the SQL or English task. Answer independently, leaving uncertain items blank. Review your starting step, save the roadmap and use **Add to this week** to reserve time. Ask the mentor for a custom task for other subjects. [Client examples](agent-integration.md#learning-paths)
 
+Open **This week** and choose the morning plan, daily circle or weekly review. Select **Save draft** to continue later from another client. The next step you choose in the evening appears in **Today** the next morning. Compare actual minutes, open work and pending reviews. **Add to next week** books the suggested action. **Finish meeting** closes the review separately. [Meeting commands](agent-integration.md#resuming-a-meeting)
+
 Open **Skill** to attempt the task independently. For SQL, enter your query and select **Test query**. At 4/5, inspect the missed check and try the new exercise. Marking the lesson as covered leaves the skill open. At 5/5 the first review appears in **Today** the next day. For other subjects agree on five criteria with the mentor and share your work in chat. **Self-report** only records a note. [Test formats and reviews](agent-integration.md#independent-work-and-retention)
 
 Open **This week** to record your desired outcome, starting point, timeframe and meeting cadence. You can resume later. Add availability, set a buffer in minutes and link one action to both a goal and a room. Cancelling time leaves the work intact until you choose whether to shorten or defer it. [Commands and example](agent-integration.md#shared-week)
