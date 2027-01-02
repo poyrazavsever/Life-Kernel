@@ -1,5 +1,7 @@
 # Mentor Agent brand
 
+> This guide describes the current release. See the [next interface direction and reference image](../.omd-brain/tasarim/arayuz.md) for the proposed redesign.
+
 A small pixel companion in front of a wall of books: someone who knows your library and helps you use it. The look is warm, bright, and a little playful, while the words stay plain.
 
 <p align="center"><img src="../assets/brand/icon.svg" width="192" alt="Mentor Agent icon"></p>
