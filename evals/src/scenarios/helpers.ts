@@ -50,7 +50,7 @@ export const notesIn = (ctx: GradeContext, folder: string, index: string): strin
 export const callsTo = (calls: ToolCall[], tool: string) => calls.filter((call) => call.tool === tool);
 
 export function firstWriteIndex(calls: ToolCall[]): number {
-  const index = calls.findIndex((call) => call.tool === "write_apply" || call.tool === "write_preview");
+  const index = calls.findIndex((call) => /^(write|plan)_(apply|preview)$/.test(call.tool));
   return index === -1 ? calls.length : index;
 }
 
@@ -83,4 +83,8 @@ export function oracleTools(ctx: OracleContext, source: string) {
 
 /** The `request` argument of each write_apply (or write_preview) call. */
 export const writeRequestsOf = (calls: ToolCall[], tool: "write_apply" | "write_preview" = "write_apply"): Array<Record<string, unknown>> =>
-  calls.filter((call) => call.tool === tool).map((call) => (call.args.request ?? {}) as Record<string, unknown>);
+  calls.filter((call) => call.tool === tool || call.tool === tool.replace("write_", "plan_")).map((call) => {
+    const request = (call.args.request ?? {}) as Record<string, unknown>;
+    if (call.tool === tool) return request;
+    return { ...request, route: request.kind === "goal" || request.kind === "decision" ? request.kind : "session" };
+  });

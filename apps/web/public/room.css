@@ -428,3 +428,10 @@ dialog.quiz-window { width: min(820px, calc(100% - 24px)); height: min(760px, ca
 @media (max-width: 760px) { .board { gap: 54px; } .plug { min-height: 62px; padding: 8px 18px 8px 10px; font-size: 14px; } .plug.right { padding: 8px 10px 8px 18px; } .crates { gap: 14px; } .editor { max-height: 46vh; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .strip { transition: none; } }
 .hearing { display: flex; align-items: center; gap: 4px; height: 26px; } .hearing i { width: 6px; height: calc(4px + 22px * var(--level, 0) * var(--share, 1)); background: var(--coral); box-shadow: 0 0 0 2px var(--ink); } .hearing i:is(:first-child, :last-child) { --share: .45; } .hearing i:is(:nth-child(2), :nth-child(4)) { --share: .75; } .voice-strip[data-state=writing] { background: #EEF4FD; }
+
+.speech .save-plan { display: inline-block; min-height: 32px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.plan-dialog { width: min(520px, 92vw); max-height: 90dvh; padding: 22px; overflow: auto; background: #fffdf6; box-shadow: 0 0 0 4px var(--ink); overflow-wrap: anywhere; }
+.plan-dialog :is(label, strong, code, pre, p) { display: block; margin: 12px 0; }
+.plan-dialog :is(input, textarea, select, pre) { display: block; width: 100%; padding: 9px; margin-top: 5px; background: white; border: 2px solid var(--ink); font: inherit; white-space: pre-wrap; }
+.plan-dialog .button { margin: 4px 10px 4px 0; }
+.plan-dialog [role=alert]:empty { display: none; }

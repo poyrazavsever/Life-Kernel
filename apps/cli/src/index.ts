@@ -4,7 +4,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AgentSchema, BackupError, backupKey, Backups, defaultStateDir, parseRemote, restoreBackup, type RestoredSettings, briefAgenda, checkAgent, RUNNER_NAMES, RUNNERS, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, installSpeech, SessionLinks, sendTestNotification, setAgent, setSpeech, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultLocale, vaultMetaDir, type RitualId, type Runner } from "@life-mentor/core";
+import { savePlan, AgentSchema, BackupError, backupKey, Backups, defaultStateDir, parseRemote, restoreBackup, type RestoredSettings, briefAgenda, checkAgent, RUNNER_NAMES, RUNNERS, BriefsSchema, capture, createAgentToken, defaultConfigPath, defaultCreateMessage, prepareBrief, formatToday, grantScopes, listAgentTokens, parseVaultGrants, revokeAgentToken, LifeMentor, loadConfig, loadEnvBeside, notificationsVault, pauseNudges, pollTelegram, PURPOSES, RITUAL_IDS, installSpeech, SessionLinks, sendTestNotification, setAgent, setSpeech, setFrontmatter, skipRitual, snoozeRitual, startHistory, telegramChats, tick, todaySummary, VAULT_META_DIR, vaultLocale, vaultMetaDir, type RitualId, type Runner } from "@life-mentor/core";
 import { CLIENTS, connectSnippet, isClient } from "./connect.js";
 import { addLayoutRoutes } from "./routes.js";
 import { checkRemote } from "./remote-check.js";
@@ -288,11 +288,19 @@ ${content}
     const plan = schedule(kernel.config.stateDir, every >= 0 ? Number(args[every + 1]) : 5);
     return output(await manageSchedule(action, plan, args.includes("--dry-run")));
   }
+  if (command === "plan") {
+    const [action, file] = args;
+    if (!file || (action !== "preview" && action !== "apply")) throw new Error("Usage: mentor-agent plan <preview|apply> <file.json> [--approve] [--confirm-change]");
+    const request = JSON.parse(await readFile(resolve(invocationRoot, file), "utf8"));
+    return output(await savePlan(kernel, request, { client: { name: "mentor-agent-cli" } }, {
+      apply: action === "apply", approval: { approved: args.includes("--approve"), confirmedChange: args.includes("--confirm-change") }
+    }));
+  }
   if (command === "preview" || command === "apply") {
     const request = JSON.parse(await readFile(resolve(invocationRoot, args[0] ?? ""), "utf8"));
     return output(command === "preview" ? await kernel.previewWrite(request) : await kernel.applyWrite(request, { client: { name: "life-mentor-cli" } }));
   }
-  process.stderr.write("Usage: mentor-agent <init|connect|check-remote|doctor|validate|vaults|search|read|list|tasks|rituals|agenda|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|setup|service|status|update|backup|capture|today|telegram|token|link|undo|insights|brief|agent> [...args] [--config path]\n");
+  process.stderr.write("Usage: mentor-agent <init|connect|check-remote|doctor|validate|vaults|search|read|list|tasks|rituals|agenda|plan|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|setup|service|status|update|backup|capture|today|telegram|token|link|undo|insights|brief|agent> [...args] [--config path]\n");
   process.exitCode = 1;
 }
 

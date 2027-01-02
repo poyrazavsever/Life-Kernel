@@ -1,3 +1,5 @@
+import { ExistingGoal } from "./plan.js";
+export { PlanApproval, PlanSchema, savePlan } from "./plan.js";
 import { createHash } from "node:crypto";
 import { appendFile, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
@@ -552,8 +554,19 @@ export class LifeMentor {
 
   /** List notes by frontmatter. Notes without the filtered value are left out. */
   async listNotes(vaultId: string, filter: { type?: string; status?: string; area?: string; folder?: string; updatedBefore?: string; updatedAfter?: string; includeRestricted?: boolean; limit?: number } = {}) {
+    return this.matchingNotes(vaultId, filter, Math.min(Math.max(filter.limit ?? 50, 1), 200));
+  }
+
+  /** Check the entire goal folder so an older goal cannot fall off the first page. */
+  async planGoals(vaultId: string) {
+    const folder = this.vault(vaultId).routes.goal?.folder;
+    if (!folder) return [];
+    const notes = await this.matchingNotes(vaultId, { type: "goal", folder }, Infinity);
+    return notes.map(({ path, title, sha256 }) => ({ path, title, sha256 }));
+  }
+
+  private async matchingNotes(vaultId: string, filter: NonNullable<Parameters<LifeMentor["listNotes"]>[1]>, limit: number) {
     const vault = this.vault(vaultId);
-    const limit = Math.min(Math.max(filter.limit ?? 50, 1), 200);
     const folder = filter.folder ? `${filter.folder.replace(/^\/+|\/+$/g, "")}/` : undefined;
     const notes: Array<{ path: string; title: string; frontmatter: Record<string, unknown>; sha256: string }> = [];
     for (const { file, path } of await vaultNotes(vault)) {
@@ -731,6 +744,12 @@ export class LifeMentor {
       if (code !== "ENOENT") throw error;
     }
 
+    // Run under the write lock on apply, after the receipt check, so retries stay idempotent.
+    if (operation === "create" && request.route === "goal" && request.source === "plan:goal") {
+      const matches = (await this.planGoals(vault.id)).filter(item => item.title.toLowerCase() === request.title!.toLowerCase());
+      if (matches.length > 1) throw new Error("Multiple goals have that title. Choose an exact goalPath.");
+      if (matches[0]) throw new ExistingGoal(matches[0].path, matches[0].sha256);
+    }
     const modifies = request.operation !== "create";
     if (modifies && !isInside(routeRoot, absolute)) throw new Error("Write target is outside the selected route folder.");
     if (modifies && aiAccessFor(before) === "none") throw new Error("This note is excluded from AI access.");
@@ -811,6 +830,8 @@ export class LifeMentor {
     const request = WriteRequestSchema.parse(requestInput);
     const vault = this.vault(request.vaultId);
     await mkdir(join(this.config.stateDir, "requests"), { recursive: true });
+    if (vault.mode !== "read-write") throw new Error(`Vault ${vault.id} is read-only.`);
+    if (vault.routes[request.route]?.policy === "deny") throw new Error(`Route ${request.route} is denied by policy.`);
     const receiptPath = join(this.config.stateDir, "requests", `${request.requestId}.json`);
     const fingerprint = sha256(JSON.stringify(request));
 
@@ -1006,7 +1027,15 @@ export class LifeMentor {
   async recentAudit(limit = 20) {
     try {
       const raw = await readFile(join(this.config.stateDir, "audit.jsonl"), "utf8");
-      return raw.trim().split(/\r?\n/).filter(Boolean).slice(-limit).map((line) => JSON.parse(line));
+      const visible = new Set(this.config.vaults.map(vault => vault.id));
+      const events = [];
+      for (const line of raw.trim().split(/\r?\n/).reverse()) {
+        if (!line) continue;
+        const event = JSON.parse(line);
+        if (visible.has(event.vaultId)) events.push(event);
+        if (events.length >= limit) break;
+      }
+      return events.reverse();
     } catch (error: unknown) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
       throw error;

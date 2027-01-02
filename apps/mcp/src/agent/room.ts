@@ -317,7 +317,7 @@ export class RoomAgent {
     const { kernel } = this.restricted();
     const context: WriteContext = { client: { id: background ? "room-tidy" : "room-agent", name: RUNNER_NAMES[this.config.runner] } };
     const mayTouch: RoomAccess["mayTouch"] = async ({ vaultId, targetPath }) => { if (targetPath) await kernel.readNote(vaultId, targetPath, false); };
-    return { kernel, room: { mayTouch, write: async (input) => {
+    return { kernel, room: { writer: context, mayTouch, write: async (input) => {
       const request = WriteRequestSchema.parse(input);
       await mayTouch(request);
       return kernel.applyWrite({ ...request, approved: true }, context);

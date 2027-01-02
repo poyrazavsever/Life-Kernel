@@ -118,6 +118,7 @@ export const STRINGS = {
         note: ["note", "Point to a note"], file: ["file", "Send a file"], folder: ["folder", "Send a folder"], web: ["web", "Turn web search on or off"], find: ["find", "Look for a conversation"],
         lesson: "lesson", practice: "practice", exam: "exam", homework: "homework", "morning-plan": "morning", "daily-circle": "daily", "weekly-review": "weekly", "monthly-review": "monthly", "quarterly-review": "quarterly", onboarding: "meet"
       },
+      plan: { save: "Save to plan", title: "Title", kind: "Record as", goal: "Goal", decision: "Decision", statement: "User statement", observation: "Mentor observation", link: "Related goal", none: "No linked goal", create: "New goal", content: "Text", preview: "Preview", previous: "Current outcome", confirm: "Replace outcome", back: "Edit", cancel: "Cancel", saved: "Saved", close: "Close", retry: "Refresh goals", replay: "Already processed" },
       copy: "Copy the answer", copied: "Copied",
       files: { add: "Add a file", drop: "Drop the files here", remove: (name) => `Remove ${name}`, sending: "Uploading", failed: "Not sent", tooMany: "You can send 5 files at a time.", folder: (name, count, left) => `${name}: ${count} files go along${left ? `, ${left} left out (built, hidden, secret, or too large)` : ""}.`, emptyFolder: "No text files were found in this folder." },
       web: { on: "Web search is on", off: "Web search is off", label: "Web" },
@@ -256,6 +257,7 @@ export const STRINGS = {
         note: ["not", "Bir nota değin"], file: ["dosya", "Dosya gönder"], folder: ["klasör", "Klasör gönder"], web: ["internet", "İnternet aramasını aç ya da kapat"], find: ["bul", "Eski bir konuşmayı ara"],
         lesson: "ders", practice: "tekrar", exam: "sınav", homework: "ödev", "morning-plan": "sabah", "daily-circle": "günlük", "weekly-review": "haftalık", "monthly-review": "aylık", "quarterly-review": "üçaylık", onboarding: "tanışma"
       },
+      plan: { save: "Plana kaydet", title: "Başlık", kind: "Kayıt türü", goal: "Hedef", decision: "Karar", statement: "Kullanıcı beyanı", observation: "Mentör yorumu", link: "İlgili hedef", none: "Hedefe bağlama", create: "Yeni hedef", content: "Metin", preview: "Önizle", previous: "Mevcut sonuç", confirm: "Sonucu değiştir", back: "Düzenle", cancel: "Vazgeç", saved: "Kaydedildi", close: "Kapat", retry: "Hedefleri yenile", replay: "Daha önce işlendi" },
       copy: "Cevabı kopyala", copied: "Kopyalandı",
       files: { add: "Dosya ekle", drop: "Dosyaları buraya bırak", remove: (name) => `${name} dosyasını kaldır`, sending: "Yükleniyor", failed: "Gönderilemedi", tooMany: "Bir seferde 5 dosya gönderebilirsin.", folder: (name, count, left) => `${name}: ${count} dosya gidiyor${left ? `, ${left} dosya dışarıda kaldı (derlenmiş, gizli, parola içeren ya da çok büyük)` : ""}.`, emptyFolder: "Bu klasörde metin dosyası bulunamadı." },
       web: { on: "İnternet araması açık", off: "İnternet araması kapalı", label: "İnternet" },

@@ -5,12 +5,13 @@ import { createComposer, fileCard, noteCard } from "./composer.js";
 import { countWords, doing, events, firstWords } from "./library.js";
 import { parseMarkdown } from "./markdown.js";
 import { lessonLink, roomLink } from "./mentorship.js";
+import { planButton } from "./plan.js";
 import { quizCard } from "./quiz.js";
 import { button, call, calm, el, explain, icon, language, text } from "./shared.js";
 
 const words = () => text().talk;
 export const TALKS = ["chat", "onboarding", "morning-plan", "daily-circle", "weekly-review", "monthly-review", "quarterly-review"];
-const WRITES = new Set(["write_apply"]);
+const WRITES = new Set(["write_apply", "plan_apply"]);
 /** One more word every so many milliseconds; when much is waiting, more than one at a time. */
 const PACE = 55, BEHIND = 40, HURRY = 18;
 
@@ -29,7 +30,7 @@ export function createTalk(room) {
   const real = () => matchMedia("(hover: hover)").matches;
 
   const bubble = (from, children, extra = {}) => el("li", { class: from, ...extra }, el("span", { class: "visually-hidden" }, from === "owner" ? `${text().room.you}: ` : `${room.name()}: `), el("div", { class: "speech" }, children));
-  const message = ({ from, text: said, files = [], notes = [], quiz }) => bubble(from, from === "owner" ? [files.length || notes.length ? el("ul", { class: "files" }, notes.map((note) => noteCard(note)), files.map((file) => fileCard(file))) : null, said ? el("p", {}, said) : null] : [...room.render(parseMarkdown(said)), quiz ? quizCard(quiz) : null, said && navigator.clipboard ? copy(said) : null].filter(Boolean));
+  const message = ({ from, text: said, files = [], notes = [], quiz }) => bubble(from, from === "owner" ? [files.length || notes.length ? el("ul", { class: "files" }, notes.map((note) => noteCard(note)), files.map((file) => fileCard(file))) : null, said ? el("p", {}, said) : null, said ? planButton(said, from, room) : null] : [...room.render(parseMarkdown(said)), quiz ? quizCard(quiz) : null, said ? planButton(said, from, room) : null, said && navigator.clipboard ? copy(said) : null].filter(Boolean));
   const copy = (said) => { const node = el("button", { type: "button", class: "copy", "aria-label": words().copy, title: words().copy, onclick: async () => { try { await navigator.clipboard.writeText(said); node.title = words().copied; node.replaceChildren(icon("check")); setTimeout(() => { node.title = words().copy; node.replaceChildren(icon("copy")); }, 1500); } catch { /* the text can still be selected */ } } }, icon("copy")); return node; };
 
   /** Where the next word will come: the end of the last paragraph or list item. */

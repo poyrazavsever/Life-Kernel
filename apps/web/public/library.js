@@ -101,7 +101,7 @@ export function events(buffer) {
   return { rest, events: parts.flatMap((part) => part.split("\n").filter((line) => line.startsWith("data: ")).map((line) => JSON.parse(line.slice(6)))) };
 }
 /** What the companion is doing, for the line under its answer. */
-export const doing = (tool) => tool === "web_search" ? "browsing" : /search|list|status|open|backlinks/.test(tool) ? "searching" : tool === "quiz_give" ? "asking" : tool === "homework_run" ? "testing" : tool.startsWith("homework_") ? "checking" : tool.startsWith("write_") ? "writing" : tool ? "reading" : "thinking";
+export const doing = (tool) => tool === "web_search" ? "browsing" : /search|list|status|open|backlinks/.test(tool) ? "searching" : tool === "quiz_give" ? "asking" : tool === "homework_run" ? "testing" : tool.startsWith("homework_") ? "checking" : tool.startsWith("write_") || tool.startsWith("plan_") ? "writing" : tool ? "reading" : "thinking";
 
 // A link is one word, whatever it is called, so it is never written half.
 const WORD = /\s*(?:!?\[\[[^\]\n]*\]\]|!?\[[^\]\n]*\]\([^)\n]*\)|\S)(?:\[\[[^\]\n]*\]\]|\[[^\]\n]*\]\([^)\n]*\)|[^\s[])*/g;

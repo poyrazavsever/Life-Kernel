@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, SOFTWARE_TERMS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
+import { PlanSchema, savePlan, AgentSchema, BackupError, Backups, checkAgent, COMPANION_NOTE, LinkError, localDate, MENTORSHIP_KINDS, MentorshipError, Mentorships, OwnerLibrary, PURPOSES, readCompanion, readFrontmatter, readPurposes, RUNNER_NAMES, RUNNERS, SessionLinks, SLIDERS, SOFTWARE_TERMS, type FieldValue, type LifeMentor, type Runner, type VaultConfig } from "@life-mentor/core";
 import { FileError, MAX_FILE, MAX_FILES } from "./agent/files.js";
 import { ACTS, TALKS } from "./agent/prompt.js";
 import { AnswerSchema, QuizError } from "./agent/quiz.js";
@@ -366,6 +366,20 @@ export function mountWeb(app: Express, kernel: LifeMentor, options: WebOptions):
       await audit("web_agent_chosen");
     } finally { choosing = false; }
     return { chosen: runner };
+  }));
+  api.get("/plan", signedIn, handle(async () => {
+    const { vault } = companionVault(kernel);
+    return { goals: await kernel.planGoals(vault.id), sourceDate: localDate(kernel.config.timezone, new Date(now())) };
+  }));
+  const planInput = z.strictObject({
+    request: PlanSchema.omit({ vaultId: true }), apply: z.boolean().optional(), confirmedChange: z.boolean().optional()
+  });
+  api.post("/plan", signedIn, handle(async (req) => {
+    const { request, apply, confirmedChange } = parse(planInput, req.body);
+    const vaultId = companionVault(kernel).vault.id;
+    return savePlan(kernel, { ...request, vaultId }, { client: { name: "mentor-room" } }, {
+      apply: !!apply, approval: { approved: !!apply, confirmedChange: !!confirmedChange }
+    });
   }));
   api.post("/talks", signedIn, handle((req) => { const { query, room: place } = parse(TalksSchema, req.body ?? {}); return present().list(query, place); }));
   // Only a model the agent offers itself; the program and its other settings stay on the server.

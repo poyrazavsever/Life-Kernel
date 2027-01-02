@@ -37,6 +37,35 @@ Authenticated endpoints:
 
 Search, read, listing, and tasks omit `restricted` notes unless the caller sets `includeRestricted: true`; `ai_access: none` is never returned. An `ai_access` value Mentor Agent does not recognize counts as `restricted`. Search, listing, and tasks skip the vault's `ignore` folders (default `_templates`). The write body follows the same request schema used by MCP. Reusing a `requestId` with identical content returns the prior result; reusing it with different content fails. Appends require the SHA-256 observed when the note was read.
 
+## Shared plan
+
+Save this example as `goal.json` outside your repository. Use a fresh request ID per intent and keep the date and payload unchanged on retries.
+
+```json
+{
+  "vaultId": "personal",
+  "requestId": "portfolio-2026-11-01",
+  "sourceDate": "2026-11-01",
+  "kind": "goal",
+  "title": "Portfolio",
+  "text": "Publish two projects",
+  "lang": "en"
+}
+```
+
+```sh
+mentor-agent plan preview goal.json
+mentor-agent plan apply goal.json --approve
+```
+
+MCP exposes `plan_preview` and `plan_apply`. REST exposes `POST /v1/plan/preview` and `POST /v1/plan/apply`. Both use a `request` property containing the example above. For review routes, add `approved: true` beside `request` on apply after the user agrees. Both calls require write access. Check for `appliedAt` before reporting a save. A replay returns the original receipt, even after undo.
+
+Use `goal` or `decision` for the corresponding route. A `statement` (user report) and an `observation` (mentor interpretation) each create a distinct session note. Use a unique title per route and day. Add `goalPath` to link a readable goal in the same vault. Entries are quoted, up to 2,400 characters, with date, client label and request ID. Client names are descriptive. Use authenticated IDs from the audit log for attribution.
+
+Search existing goals with `note_list` and read the target with `note_read`. To replace an outcome, omit `title` and send `goalPath` and `expectedSha256` from that read. A matching title can also return a `replacement` containing those two fields. Merge them into the request and remove `title`. Show the previous outcome and preview, ask the returned question once and wait. After agreement add `confirmedChange: true` beside `request` or use `--confirm-change` alongside `--approve`. A stale version needs a fresh preview and answer. Other sections stay intact. Missing or ambiguous Outcome sections require owner review.
+
+With Git history enabled the owner can inspect `mentor-agent undo portfolio-2026-11-01` and repeat with `--apply` to undo. Later edits block undo. No agent tool grants deletion.
+
 ## Write operations
 
 - `create`: new note under the route folder, named `<sourceDate>-<title slug>.md`, or `<period key>.md` on a periodic route. Needs `title` and `body`; may pass `fields`.

@@ -120,6 +120,21 @@ try {
     const summary = runIn("tr-learning", "today", "--json");
     deepStrictEqual(summary.mentorships, [{ path: "mentorships/sql.md", title: "SQL", nextAction: "Sorguyu dene", practiceDue: ["JOIN"] }]);
     deepStrictEqual(JSON.parse(result.content[0].text), summary);
+
+    // A second process can read a CLI plan immediately but cannot replay the writer's request.
+    const request = { vaultId: "personal", requestId: "fixture-plan-01", kind: "goal", title: "SQL", text: "İki sorgu yaz", sourceDate: "2026-11-01", lang: "tr" };
+    await writeFile(join(work, "plan.json"), JSON.stringify(request));
+    const preview = runIn("tr-learning", "plan", "preview", "plan.json");
+    const apply = () => runIn("tr-learning", "plan", "apply", "plan.json", "--approve");
+    const saved = apply();
+    deepStrictEqual(saved.afterSha256, preview.afterSha256);
+    deepStrictEqual(apply().replayed, true);
+    const read = await client.callTool({ name: "note_read", arguments: { vaultId: "personal", path: saved.path } });
+    const note = JSON.parse(read.content[0].text);
+    deepStrictEqual(note.sha256, saved.afterSha256);
+    if (!note.content.includes(request.text) || !note.content.includes("mentor-agent-cli")) throw new Error("Plan provenance missing");
+    const blocked = await client.callTool({ name: "plan_apply", arguments: { request, approved: true } });
+    deepStrictEqual(blocked.isError, true);
   } finally { await client.close(); }
 
   // A vault and config from before layouts 4 and 5 gain the new shelves and routes and lose nothing.

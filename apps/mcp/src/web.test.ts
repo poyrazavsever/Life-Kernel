@@ -311,3 +311,24 @@ describe("web session", () => {
     } finally { await new Promise((resolve) => server.close(resolve)); }
   });
 });
+
+it("lets a signed-in owner preview, save and retry a plan without a running agent", async () => {
+  const s = await studio();
+  try {
+    const path = "/web/plan";
+    const { cookie } = await s.signIn();
+    expect((await s.send("GET", path)).status).toBe(401);
+    expect((await s.send("POST", path, {})).status).toBe(401);
+    const post = (body: unknown) => s.send("POST", path, body, { cookie });
+    const list = async () => (await s.send("GET", path, undefined, { cookie })).json();
+    const request = { requestId: "plan-web-01", sourceDate: (await list()).sourceDate, kind: "goal", title: "Test goal", text: "Publish a project" };
+    expect((await post({ request: { ...request, vaultId: "work" } })).status).toBe(400);
+    const preview = await (await post({ request })).json();
+    expect(preview.preview).toContain("mentor-room");
+    expect((await list()).goals).toEqual([]);
+    const result = await (await post({ request, apply: true })).json();
+    expect(result.appliedAt).toBeTruthy();
+    expect((await (await post({ request, apply: true })).json()).replayed).toBe(true);
+    expect((await list()).goals).toEqual([{ title: request.title, path: result.path, sha256: result.afterSha256 }]);
+  } finally { await s.close(); }
+});

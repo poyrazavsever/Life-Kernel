@@ -36,7 +36,7 @@ describe("MCP tools", () => {
     await client.connect(clientSide);
 
     const names = (await client.listTools()).tools.map((tool) => tool.name).sort();
-    expect(names).toEqual(["audit_recent", "context_bundle", "daily_get", "insights_period", "mentor_today", "note_backlinks", "note_list", "note_read", "period_get", "ritual_agenda", "ritual_status", "skill_get", "tasks_open", "vault_list", "vault_search", "vault_validate", "write_apply", "write_preview"]);
+    expect(names).toEqual(["audit_recent", "context_bundle", "daily_get", "insights_period", "mentor_today", "note_backlinks", "note_list", "note_read", "period_get", "plan_apply", "plan_preview", "ritual_agenda", "ritual_status", "skill_get", "tasks_open", "vault_list", "vault_search", "vault_validate", "write_apply", "write_preview"]);
 
     const today = await client.callTool({ name: "mentor_today", arguments: { vaultId: "test" } });
     expect(today.isError).not.toBe(true);
@@ -103,6 +103,13 @@ describe("HTTP surface", () => {
       expect(denied.status).toBe(400);
       expect((await denied.json()).error).toMatch(/Unknown vault: test/);
       expect(await (await call("/v1/search", { query: "needle" })).json()).toEqual([]);
+      const request = { requestId: "rest-plan-01", vaultId: "startup", kind: "statement", title: "Capacity", text: "One hour today", sourceDate: "2026-11-02" };
+      expect((await call("/v1/plan/preview", { request: { ...request, vaultId: "test" } })).status).toBe(400);
+      const preview = await (await call("/v1/plan/preview", { request })).json();
+      expect(preview.preview).toContain("One hour today");
+      const plan = await (await call("/v1/plan/apply", { request })).json();
+      expect(plan.appliedAt).toBeTruthy();
+      expect(plan.afterSha256).toBe(preview.afterSha256);
       const applied = await call("/v1/writes/apply", { requestId: "coder-0001", vaultId: "startup", operation: "create", route: "session", title: "Work", body: "Done.", source: "agent", sourceDate: "2026-10-01" });
       expect(applied.status).toBe(200);
       const [event] = await kernel.recentAudit(1);

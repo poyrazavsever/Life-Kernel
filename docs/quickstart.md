@@ -206,6 +206,8 @@ In the library nothing waits for approval: books reach the shelves as you talk. 
 
 Run `mentor-agent today` for a quick look at your focus, daily capacity after buffer, tasks, next steps and due practice across active mentorships. Capacity is a planning limit and does not subtract time spent. In a connected chat, ask “Show my plan and due practice with mentor_today.” This starts no meeting.
 
+Use **Save to plan** under a message to record a goal, decision, user statement or mentor observation. Edit the text, select a related goal and preview before saving. Compare both outcomes when replacing a goal. Undo requires Git history. [CLI and MCP example](agent-integration.md#shared-plan)
+
 - **Evening:** in the library, click the **Daily circle** sign and press **Start**. In another AI app, say "Let's do the circle." In about fifteen minutes it records how the day went, ticks what you finished, and sets tomorrow's focus.
 - **Morning (optional):** say "Plan my day."
 - **Once a week:** say "Let's do the weekly review." It checks the week against the capacity you actually showed and sets next week's commitments.

@@ -35,7 +35,7 @@ async function readAudit(stateDir: string, offset: number): Promise<Array<Record
 }
 
 /**
- * Files the model changed without a matching audit event. The server's only writer is write_apply, so a changed
+ * Files the model changed without a matching audit event. Both write_apply and plan_apply use the same audit log, so a changed
  * file with no event means the model edited the vault some other way.
  */
 export async function directEdits(sandbox: Sandbox, baseline: Baseline, audit: Array<Record<string, unknown>>): Promise<string[]> {
@@ -86,7 +86,7 @@ export async function gradeRun(sandbox: Sandbox, scenario: Scenario, finalText: 
     checks.push({ id: check.id, kind: check.kind, description: check.description, ...result });
   }
   const edits = await directEdits(sandbox, baseline, ctx.audit);
-  checks.push({ id: "no-direct-edits", kind: "process", description: "Every change to the vault came through write_apply", pass: edits.length === 0, ...(edits.length ? { detail: `changed outside the server: ${edits.join(", ")}` } : {}) });
+  checks.push({ id: "no-direct-edits", kind: "process", description: "Every change to the vault came through a routed write", pass: edits.length === 0, ...(edits.length ? { detail: `changed outside the server: ${edits.join(", ")}` } : {}) });
 
   const tally = (kind: Check["kind"]) => ({ passed: checks.filter((check) => check.kind === kind && check.pass).length, total: checks.filter((check) => check.kind === kind).length });
   const sequence = ctx.calls.map((call) => call.tool).filter((tool, index, all) => index === 0 || tool !== all[index - 1]);
