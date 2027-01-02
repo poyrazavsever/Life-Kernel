@@ -157,6 +157,13 @@ try {
     const remotePath = await client.callTool({ name: "learning_get", arguments: { vaultId: "personal", roomPath, lang: "tr" } });
     deepStrictEqual(JSON.parse(remotePath.content[0].text), learning());
     deepStrictEqual(learning().plan.next.allocation, 35);
+    const attempt = { ...placement, requestId: "attempt-cli-01", expectedSha256: learning().sha256, change: {
+      type: "attempt", id: learning().plan.next.id, phase: "independent", evidence: { source: "statement", note: "I tried the query." }
+    } };
+    await writeFile(join(work, "attempt.json"), JSON.stringify(attempt));
+    const check = runIn("tr-learning", "learning", "preview", "attempt.json");
+    deepStrictEqual(runIn("tr-learning", "learning", "apply", "attempt.json").afterSha256, check.afterSha256);
+    deepStrictEqual(learning().plan.next.mastery.history[0].result, "unverified");
   } finally { await client.close(); }
 
   // A vault and config from before layouts 4 and 5 gain the new shelves and routes and lose nothing.

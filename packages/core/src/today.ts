@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { capacityOn, currentFocus } from "./agenda.js";
 import { inboxLines } from "./capture.js";
 import { readFrontmatter } from "./frontmatter.js";
+import { reviews } from "./learning.js";
 import { practiceItem, readRoadmap } from "./mentorship.js";
 import { accessFromMetadata, noteTitle, resolveMarkdownPath, vaultNotes } from "./notes.js";
 import { readSection, sectionLines } from "./sections.js";
@@ -70,6 +71,7 @@ export async function todaySummary(kernel: LifeMentor, vaultId: string): Promise
       const nextAction = readSection(content, "Roadmap")?.startsWith("mentor-path-v1 ")
         ? readRoadmap(content).flatMap(s => s.steps).find(s => !s.done && !s.omitted)?.text ?? null
         : typeof data.next_action === "string" ? data.next_action.trim() || null : null;
+      for (const item of await reviews(kernel, vaultId, path, content, date)) if (item.due <= date) practiceDue.push(item.topic);
       mentorships.push({ path, title: noteTitle(content, path), nextAction, practiceDue });
     }
   }

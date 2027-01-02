@@ -2,6 +2,10 @@ import { button, call, el, explain, language } from "./shared.js";
 
 const words = {
   tr: {
+    skill: "Beceri", open: "Açık", passed: "Geçti", retained: "Kalıcılık doğrulandı", due: "Tekrar",
+    independent: "Bağımsız deneme", retention: "Gecikmeli tekrar", test: "SQL testi", rubric: "Rubrik", statement: "Beyan", homework: "Ödev testi",
+    unknownResult: "Doğrulanamadı", submit: "Sorguyu sına", report: "Beyan kaydet", feedback: "Çalışmanı sohbette paylaş. Mentörle beş ölçüt belirle veya izinli ödev testini çalıştır.",
+    format: "Tek SELECT yaz. Tablo adlarını kısaltma. JOIN için önce ana tablonun id alanını kullan.", retry: "Yeni alıştırma", target: "Geçme eşiği",
     goal: "Ortak hedef", track: "Başlangıç görevi", sql: "SQL · Veri sorgulama", english: "İngilizce · İş görüşmesi",
     help: "Yardım almadan yanıtla. Emin değilsen boş bırak. Başka bir konu için mentörle ilk görüşmeyi aç.",
     noGoal: "Önce sohbette Plana kaydet ile bir hedef oluştur.", preview: "Başlangıç adımını gör", save: "Yolu kaydet", back: "Geri",
@@ -11,6 +15,10 @@ const words = {
     confirm: "Atlamayı onayla", refresh: "Yenile", closed: "Açık aşama kalmadı.", missing: "Zaman belirtilmedi"
   },
   en: {
+    skill: "Skill", open: "Open", passed: "Passed", retained: "Retention confirmed", due: "Review",
+    independent: "Independent attempt", retention: "Delayed review", test: "SQL test", rubric: "Rubric", statement: "Self-report", homework: "Homework test",
+    unknownResult: "Unverified", submit: "Test query", report: "Save self-report", feedback: "Share your work in chat. Agree on five criteria with the mentor or run an allowed homework test.",
+    format: "Write one SELECT without aliases. In the JOIN condition put the main table id first.", retry: "New exercise", target: "Pass mark",
     goal: "Shared goal", track: "Starting task", sql: "SQL · Querying data", english: "English · Job interview",
     help: "Answer without help. Leave uncertain answers blank. For another topic open the interview with your mentor.",
     noGoal: "First create a goal using Save to plan in chat.", preview: "See starting step", save: "Save roadmap", back: "Back",
@@ -68,6 +76,37 @@ export function learningPanel(room, host, changed) {
     const form = el("div", {}, row(el("label", {}, w.goal, goal), el("label", {}, w.track, track)), el("p", {}, w.help), prompts, button(w.preview, preview, { class: "button primary" }));
     body.replaceChildren(form);
   }
+  function evidence(stage, plan) {
+    const m = stage.mastery;
+    if (!m || (stage.status === "pending" && stage.id !== plan.next?.id)) return null;
+    const last = m.history.at(-1);
+    const result = e => [e.date, w[e.phase], w[e.source], e.score === null ? w.unknownResult : e.score + "/5",
+      e.failed?.join(", "), e.note, e.submission, e.command].filter(Boolean).join(" · ");
+    const box = el("details", { class: "assessment", open: m.phase === "retention" },
+      el("summary", {}, w.skill + " · " + w[m.status] + (m.due ? " · " + w.due + " " + m.due : ""),
+        last ? el("small", {}, result(last)) : null),
+      el("p", {}, w.target + " · " + m.required + "/5"),
+      m.history.map(e => el("div", { class: "attempt" }, result(e), el("div", {}, e.exercise), ...(e.checks ?? []).map(c =>
+        el("div", {}, (c.met ? "✓ " : "✗ ") + c.criterion + " · " + c.feedback)))));
+    if (!m.phase) return box;
+    const send = evidence => apply(request({ type: "attempt", id: stage.id, phase: m.phase, evidence }));
+    box.append(el("strong", {}, last?.result === "failed" ? w.retry : w[m.phase]), el("p", {}, m.exercise));
+    if (plan.track === "sql" && (!m.source || m.source === "test")) {
+      const query = el("textarea", { rows: 4, maxlength: 600, spellcheck: false, placeholder: "SELECT …" });
+      box.append(el("label", {}, w.format, query), button(w.submit, () => {
+        if (query.value.trim()) void send({ source: "test", query: query.value });
+        else query.focus();
+      }, { class: "button primary" }));
+    }
+    if (m.source !== "test") box.append(el("p", {}, w.feedback));
+    const note = el("input", { maxlength: 240 });
+    box.append(el("details", {}, el("summary", {}, w.statement), el("label", {}, w.unverified, note),
+      button(w.report, () => {
+        if (note.value.trim()) void send({ source: "statement", note: note.value });
+        else note.focus();
+      })));
+    return box;
+  }
   function show(plan, input, back) {
     const { next } = plan;
     const result = plan.assessment === "unknown" ? w.unknown : w.score + " · " + plan.results.filter(Boolean).length + "/" + plan.results.length;
@@ -76,7 +115,7 @@ export function learningPanel(room, host, changed) {
       el("ol", {}, plan.stages.map(s => el("li", { class: s.id === next?.id ? "current" : "" },
         el("strong", {}, s.title), " · " + w[s.status],
         s.status !== "pending" ? " · " + s.closedOn : s.allocation === null ? " · " + w.missing : " · " + (s.booked ? w.booked : w.week) + " " + s.allocation + "/" + s.minutes + " " + w.min,
-        input ? el("p", {}, [s.prerequisite, s.output, s.criterion, s.review].join(" · ")) : null))));
+        input ? el("p", {}, [s.prerequisite, s.output, s.criterion, s.review].join(" · ")) : evidence(s, plan)))));
     if (input) return body.append(row(button(w.save, () => apply(input), { class: "button primary" }), button(w.back, back)));
     if (!next) return;
     const controls = row();

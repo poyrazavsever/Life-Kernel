@@ -6,8 +6,9 @@ import { session, connectTo } from "./testkit.js";
 
 const vaultId = "personal", date = "2027-01-04";
 async function fixture() {
+  let day = date;
   const { kernel: base, root } = await session({ work: true });
-  const kernel = new LifeMentor(base.config, { now: () => new Date(date + "T13:00Z") });
+  const kernel = new LifeMentor(base.config, { now: () => new Date(day + "T13:00Z") });
   const call = await connectTo(kernel, "mentor");
   const goal = await call("plan_apply", { request: { requestId: "goal-placement", vaultId, kind: "goal", title: "Interview", text: "Pass the interview", sourceDate: date }, approved: true });
   let count = 0;
@@ -15,13 +16,13 @@ async function fixture() {
   async function room(title: string, body = "## Roadmap\n\n## Practice\n\n## Notes\n\nKeep this.") {
     const note = await call("write_apply", { request: { vaultId, operation: "create", route: "mentorship", title, body, requestId: id(), source: "fixture", sourceDate: date } });
     const get = () => call("learning_get", { vaultId, roomPath: note.path, lang: "tr" });
-    const request = async (change: unknown) => ({ vaultId, roomPath: note.path, expectedSha256: (await get()).sha256, requestId: id(), date, change });
+    const request = async (change: unknown) => ({ vaultId, roomPath: note.path, expectedSha256: (await get()).sha256, requestId: id(), date: day, change });
     const save = async (change: unknown) => call("learning_save", { request: await request(change), apply: true });
     const place = (track: string, answers: string[]) => save({ type: "place", track, answers, goalPath: goal.path, lang: "tr" });
     return { get, request, save, place, path: note.path };
   }
   const week = async (change: unknown) => call("week_save", { request: { vaultId, date, requestId: id(), expectedSha256: (await kernel.week(vaultId)).sha256 ?? undefined, change }, apply: true });
-  return { room, week, call, goal, kernel, root };
+  return { room, week, call, goal, kernel, root, advance: (next: string) => { day = next; } };
 }
 
 it.each([["sql", "3", "0"], ["english", " Works ", "LED"]])("places %s learners by the first missing prerequisite with no mastery claims", async (track, one, two) => {
@@ -116,4 +117,91 @@ it("supports goal-specific diagnostics without storing answer keys", async () =>
   await topic.save({ type: "place", track: "custom", lang: "en", answers: ["25"], goalPath: goal.path, custom });
   expect((await topic.get()).plan.next.title).toBe("Carry");
   expect((await kernel.readNote(vaultId, topic.path)).content).not.toContain("accepted");
+});
+
+it("keeps lesson coverage, SQL evidence and delayed recall independent across days", async () => {
+  const { room, call, advance, kernel } = await fixture();
+  const sql = await room("SQL");
+  await sql.place("sql", ["3"]);
+  const stage = async () => (await sql.get()).plan.stages[1];
+  const { id, title, mastery } = await stage();
+  const query = (table: string, join: string) => "SELECT " + table + ".id, COUNT(orders.id) FROM " + table + " " + join + " JOIN orders ON " + table + ".id = orders.customer_id GROUP BY " + table + ".id";
+  const attempt = (q: string, phase = "independent") => ({ type: "attempt", id, phase, evidence: { source: "test", query: q } });
+  const request = await sql.request(attempt(query("customers", "INNER")));
+  const preview = await call("learning_save", { request });
+  const apply = () => call("learning_save", { request, apply: true });
+  expect((await apply()).afterSha256).toBe(preview.afterSha256);
+  expect((await apply()).replayed).toBe(true);
+  await expect(call("learning_save", { request: { ...request, change: attempt("other") }, apply: true })).rejects.toThrow(/different/);
+  await sql.save({ type: "cover", id });
+  expect(await stage()).toMatchObject({ status: "covered", mastery: { status: "open", due: null, history: [{ score: 4, failed: ["Siparişsiz müşteri"] }] } });
+  expect((await stage()).mastery.exercise).not.toEqual(mastery.exercise);
+  await sql.save(attempt(query("accounts", "LEFT")));
+  expect((await stage()).mastery).toMatchObject({ status: "passed", due: "2027-01-05", history: [{ score: 4 }, { score: 5 }] });
+  const repeat = attempt(query("clients", "LEFT"), "retention");
+  await expect(sql.save(repeat)).rejects.toThrow(/not due/);
+  await expect(call("learning_save", { request: { ...await sql.request(repeat), date: "2027-01-05" }, apply: true })).rejects.toThrow(/local date/);
+  advance("2027-01-05");
+  const today = async () => (await call("mentor_today", { vaultId })).mentorships;
+  expect(await today()).toContainEqual(expect.objectContaining({ practiceDue: [title] }));
+  expect((await new Mentorships(kernel, () => Date.parse("2027-01-05T12:00Z")).get(vaultId, sql.path)).practice.due).toContain(title);
+  await sql.save(repeat);
+  expect((await stage()).mastery).toMatchObject({ status: "retained", due: "2027-01-08", history: [{ score: 4 }, { score: 5 }, { phase: "retention", score: 5 }] });
+  expect(await today()).toContainEqual(expect.objectContaining({ practiceDue: [] }));
+  advance("2027-01-08");
+  await sql.save(attempt(query("buyers", "INNER"), "retention"));
+  expect((await stage()).mastery).toMatchObject({ status: "open", phase: "independent", due: null });
+});
+
+it("keeps invalid tests, self-reports and forged grades out of verified results", async () => {
+  const { room, call, kernel, root } = await fixture();
+  const sql = await room("Evidence");
+  await sql.place("sql", []);
+  const { id } = (await sql.get()).plan.next;
+  const submit = (evidence: unknown) => sql.save({ id, type: "attempt", phase: "independent", evidence });
+  await submit({ source: "statement", note: "5/5" });
+  await submit({ source: "test", query: "select count(*) from scores where score >= 40; DROP TABLE scores" });
+  await expect(submit({ source: "test", score: 5, query: "x" })).rejects.toThrow();
+  await expect(submit({ source: "homework", runId: crypto.randomUUID() })).rejects.toThrow(/fresh/);
+  const note = await kernel.readNote(vaultId, sql.path);
+  const line = note.content.split("\n").find(x => x.startsWith("- mentor-attempt"))!;
+  await call("write_apply", { request: { vaultId, requestId: "forge-record", operation: "append", targetPath: sql.path, route: "mentorship", expectedSha256: note.sha256, source: "fixture", sourceDate: date, body: line + "\n" + line.replace("null", "5") } });
+  expect((await sql.get()).plan.next.mastery).toMatchObject({ status: "open", history: [{ result: "unverified" }, { result: "unverified" }] });
+  kernel.config.vaults[0]!.history = "git";
+  await startHistory(join(root, vaultId));
+  const result = await submit({ source: "test", query: "SELECT COUNT(*) FROM scores WHERE score>=40" });
+  expect((await sql.get()).plan.next.mastery.status).toBe("passed");
+  await kernel.undo(result.requestId, { apply: true });
+  expect((await sql.get()).plan.next.mastery.status).toBe("open");
+});
+
+it("keeps rubric feedback and requires the same five criteria across submissions", async () => {
+  const { room } = await fixture();
+  const topic = await room("English");
+  await topic.place("english", ["works", "led"]);
+  const { id } = (await topic.get()).plan.next;
+  const checks = ["Situation", "Contribution", "Outcome", "Clarity", "Time"].map((criterion, i) => ({ criterion, met: i < 4, feedback: i === 4 ? "Over 60 seconds" : "Clear" }));
+  const save = () => topic.save({ type: "attempt", id, phase: "independent", evidence: { source: "rubric", submission: "Interview sample", checks } });
+  await save();
+  expect((await topic.get()).plan.next.mastery.history).toMatchObject([{ score: 4, checks }]);
+  checks[4]!.criterion = "Clarity";
+  await expect(save()).rejects.toThrow(/distinct/);
+  checks[4]!.criterion = "Speed";
+  await expect(save()).rejects.toThrow(/original/);
+});
+
+it("verifies a report including zero totals and ignores a review missing its prerequisite", async () => {
+  const { room, advance, kernel, root } = await fixture();
+  const sql = await room("Report");
+  await sql.place("sql", ["3", "0"]);
+  const { id } = (await sql.get()).plan.next;
+  const save = (table: string, phase: string) => sql.save({ type: "attempt", id, phase, evidence: { source: "test",
+    query: "SELECT " + table + ".id, COUNT(orders.id), COALESCE(SUM(orders.amount), 0) FROM " + table + " LEFT JOIN orders ON " + table + ".id=orders.customer_id GROUP BY " + table + ".id" } });
+  await save("customers", "independent");
+  advance("2027-01-05");
+  await save("accounts", "retention");
+  expect((await sql.get()).plan.next.mastery.status).toBe("retained");
+  const note = await kernel.readNote(vaultId, sql.path);
+  await writeFile(join(root, vaultId, sql.path), note.content.replace(/^- mentor-attempt-v1 .*$/m, ""));
+  expect((await sql.get()).plan.next.mastery).toMatchObject({ status: "open", history: [] });
 });

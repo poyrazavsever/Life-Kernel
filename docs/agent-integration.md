@@ -72,6 +72,26 @@ Ask the prompts for the selected track independently, without help. Record only 
 - Read again after saving. The active stage is `plan.next`. Use its ID and a fresh room hash for `{"type":"cover","id":"…"}` after a lesson or `{"type":"skip","id":"…","confirmed":true}` at the learner's explicit request. Both go in `change`. Neither establishes mastery.
 - The weekly forecast deducts existing commitments and assigns the free minutes in order. Unknown availability returns null. Book agreed time with a weekly action using the same stage ID, room and goal paths. Unbooked estimates are alternatives across rooms until a booking reserves time. Re-read after the budget changes. Existing calendar commitments stay under the user's control.
 
+### Independent work and retention
+
+Read the stage by ID in `plan.stages`, even after the lesson closes. Use the request envelope above with the current room hash, local date and a new request ID. Replace `change` with the following shape. Show `mastery.exercise` before collecting the learner's work.
+
+```json
+{
+  "type": "attempt",
+  "id": "<stage id>",
+  "phase": "independent",
+  "evidence": { "source": "test", "query": "<learner's SELECT>" }
+}
+```
+
+- Use `mastery.phase` as returned. A null phase means wait. At the due date use `retention` with the same evidence method. Earlier stages remain accessible. Only the current pending stage is eligible among future lessons.
+- `test` runs five synthetic cases in memory with Node's built-in SQLite. Use a Node release with `node:sqlite` enabled. The supported subset is a single SELECT without aliases, using COUNT and a literal score comparison or one JOIN to orders on the main table ID followed by GROUP BY that ID. Use qualified names for IDs and amounts. Reports support SUM and COALESCE with zero. Unsupported syntax or an unavailable runner yields an unverified record. No raw query is saved in the note.
+- `rubric` takes a short `submission` reference and exactly five `checks`, each with a distinct `criterion`, boolean `met` and specific `feedback`. Agree the criteria before grading the submitted work. Reuse them on subsequent attempts. This is a reviewer judgment. A writer can supply it. Never convert a self-report into a rubric.
+- `statement` takes a short `note`. It never earns credit or resets a due date.
+- `homework` takes only the `runId` returned by a room's `homework_run` with the stage ID in `stageId`. Use it once within the same turn, vault, room and stage. The owner opens the folder and permits the exact command. A trusted five-check runner must print a final line such as `MENTOR_CHECKS 11110` (four passed), exiting 1 for failed checks or 0 for five passes. Interrupted runs, missing summaries and inconsistent exit codes earn no credit. Only use a runner you trust. This protocol cannot attest to the contents of the test script.
+- Read `mastery.history` for the exercise, source and result. A scored failure opens a new exercise. A 5/5 pass schedules review. The first successful delayed review confirms retention. Subsequent reviews use intervals of 3, 7, 16 and 35 days after the first one-day delay. A missed check reopens the skill. Keep the server request receipts with your backups. Without matching receipts, Markdown history remains readable but cannot award credit.
+
 ## Shared week
 
 Open **This week** from the library, a goal or a mentorship. In the CLI, run `mentor-agent week [vaultId] [YYYY-MM-DD]`. Over MCP call `week_get` with `vaultId` and optional `date` and `lang`. REST clients can post `vaultId` and an optional date to `/v1/week`.

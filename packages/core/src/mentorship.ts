@@ -1,4 +1,5 @@
-import { learningPath } from "./learning.js";
+import { intervals as INTERVALS } from "./assessment.js";
+import { learningPath, reviews } from "./learning.js";
 import { TURKISH_HEADINGS } from "./headings.js";
 import type { FieldValue } from "./frontmatter.js";
 import type { LifeMentor } from "./index.js";
@@ -21,9 +22,7 @@ export const KIND_LINES: Record<MentorshipKind, string> = {
   blank: "This room is for a subject the user chose. Find out in the interview what kind of help fits."
 };
 
-export const PRACTICE_STEPS = 5;
-/** Days until a topic comes back, by how often in a row it was right. */
-const INTERVALS = [1, 3, 7, 16, 35];
+export const PRACTICE_STEPS = INTERVALS.length;
 
 /** `details` are the plain lines under a step: what it covers, and what the user makes in it. */
 export interface RoadmapStep { text: string; done: boolean; omitted?: string; details: string[] }
@@ -165,7 +164,7 @@ export class Mentorships {
     const rooms = await Promise.all(notes.map(async ({ path, title, frontmatter }): Promise<Mentorship> => {
       const { content } = await this.kernel.readNote(vaultId, path);
       const managed = readSection(content, "Roadmap")?.startsWith("mentor-path-v1 ");
-      const stages = readRoadmap(content), steps = stages.flatMap((stage) => stage.steps), practice = readPractice(content).filter(({ done }) => !done);
+      const stages = readRoadmap(content), steps = stages.flatMap((stage) => stage.steps), practice = [...readPractice(content).filter(({ done }) => !done), ...await reviews(this.kernel, vaultId, path, content, today)];
       const due = practice.filter((item) => item.due <= today).map(({ topic }) => topic);
       return {
         path, title, status: word(frontmatter.status) || "active", ...readMentorship(frontmatter), nextAction: managed ? steps.find(s => !s.done && !s.omitted)?.text ?? "" : word(frontmatter.next_action), updated: word(frontmatter.updated),

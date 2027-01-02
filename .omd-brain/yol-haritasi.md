@@ -14,8 +14,8 @@ Kullanıcı bir sohbette kariyer hedefini belirtir, başka bir sohbette zamanın
 | 2 | Sohbetler arasında kaynaklı hedef ve plan güncellemesi | 1 | [Tamamlandı](fazlar/02-ortak-hafiza.md) |
 | 3 | İlk görüşme ve tek haftalık zaman bütçesi | 2 | [Tamamlandı](fazlar/03-ortak-takvim.md) |
 | 4 | Seviye tespiti ve ölçülebilir öğrenme planı | 3 | [Tamamlandı](fazlar/04-ogrenme-yolu.md) |
-| 5 | Bağımsız uygulama, doğrulama ve tekrar | 4 | Sırada |
-| 6 | Günlük ve haftalık görüşmelerde plan düzeltme | 3, 5 | Planlandı |
+| 5 | Bağımsız uygulama, doğrulama ve tekrar | 4 | [Tamamlandı](fazlar/05-yeterlilik.md) |
+| 6 | Günlük ve haftalık görüşmelerde plan düzeltme | 3, 5 | Sırada |
 | 7 | Büyük vault performansı ve kısa bağlam | 1–6 ölçümleri | Planlandı |
 | 8 | Yeni kimlik ve teknik ana ekran | 1, 3, 5, 7 | Planlandı |
 | 9 | Oda, sohbet, ses ve mobil kullanım | 8 | Planlandı |

@@ -317,27 +317,39 @@ export class RoomAgent {
     const { kernel } = this.restricted();
     const context: WriteContext = { client: { id: background ? "room-tidy" : "room-agent", name: RUNNER_NAMES[this.config.runner] } };
     const mayTouch: RoomAccess["mayTouch"] = async ({ vaultId, targetPath }) => { if (targetPath) await kernel.readNote(vaultId, targetPath, false); };
-    return { kernel, room: { writer: context, mayTouch, write: async (input) => {
+    return { kernel, room: { writer: context, mayTouch, write: async (input, assessment) => {
       const request = WriteRequestSchema.parse(input);
       await mayTouch(request);
-      return kernel.applyWrite({ ...request, approved: true }, context);
+      return kernel.applyWrite({ ...request, approved: true }, assessment ? { ...context, assessment } : context);
     }, ...(background ? {} : { quiz: async (input: unknown) => {
       if (turn.quiz) throw new Error("You already gave questions in this turn. End it now; the answers come with the next message.");
       turn.quiz = await this.quizzes.give(input, turn.id!, place);
       return { given: true, next: "The user sees the questions now. End your turn with one sentence, without repeating a question or an answer." };
-    } }), ...(background || !place ? {} : this.homework(turn)) } };
+    } }), ...(background || !place ? {} : this.homework(turn, place)) } };
   }
 
   /** Homework is looked at only in a mentorship room, in a turn the owner started, and only while the folder is open. */
-  private homework(turn: Turn): Pick<RoomAccess, "homework"> {
+  private homework(turn: Turn, place: string): Pick<RoomAccess, "homework"> {
     const open = this.desks.list(this.vaultId);
     if (!open.length) return {};
-    return { homework: { folders: open.map(({ name, device, commands }) => ({ folder: name, computer: device, commands })), ask: async (folder, ask) => {
+    const runs = new Map<string, { stage: string; score: number | null; command: string }>();
+    return { homework: { lookup: (id, vault, room, stage) => {
+      const run = runs.get(id);
+      if (vault === this.vaultId && room === place && run?.stage === stage) return { score: run.score, command: run.command };
+    }, folders: open.map(({ name, device, commands }) => ({ folder: name, computer: device, commands })), ask: async (folder, ask) => {
       const matching = this.desks.list(this.vaultId).filter(({ name }) => folder === undefined || name === folder);
       if (matching.length !== 1) throw new Error(matching.length ? "More than one open folder fits. Say which, or ask the user to close one." : "This folder is not open any more. Ask the user to start the homework command again.");
       const [desk] = matching as [(typeof matching)[number]];
       await this.links.audit(`homework_${ask.kind}`, { vaultId: this.vaultId, device: desk.device, folder: desk.name, ...(ask.kind === "run" ? { command: ask.command } : {}) });
-      return this.desks.ask(this.vaultId, desk.id, ask, turn.abort.signal);
+      const result = await this.desks.ask(this.vaultId, desk.id, ask.kind === "run" ? { kind: "run", command: ask.command } : ask, turn.abort.signal);
+      if (ask.kind !== "run" || !ask.stageId || !("code" in result)) return result;
+      const runId = randomUUID();
+      // A failing process alone does not distinguish a broken runner from a failed assertion.
+      const summary = /^MENTOR_CHECKS ([01]{5})$/.exec(result.output.trim().split("\n").at(-1) ?? "");
+      const passed = summary?.[1]?.replaceAll("0", "").length;
+      const score = !result.stopped && passed !== undefined && result.code === (passed === 5 ? 0 : 1) ? passed : null;
+      runs.set(runId, { stage: ask.stageId, command: ask.command, score });
+      return { ...result, runId };
     } } };
   }
 

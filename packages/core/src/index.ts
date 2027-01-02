@@ -175,7 +175,8 @@ export interface PreviewResult {
 export type ApplyResult = PreviewResult & { appliedAt: string; replayed: boolean; history?: HistoryResult };
 
 /** Who asked for a write. `id` comes from authentication; `name` is what the client calls itself. */
-export interface WriteContext { client?: { id?: string; name?: string } }
+export type { HomeworkLookup } from "./assessment.js";
+export interface WriteContext { assessment?: { hash: string; body: string }; client?: { id?: string; name?: string } }
 
 export interface KernelOptions {
   /** Clock used for dates and timestamps; tests pass a fixed one. */
@@ -838,6 +839,13 @@ export class LifeMentor {
     return (await this.proposed(request)).preview;
   }
 
+  async assessmentReceipt(vault: string, room: string, id: string, pending = false) {
+    this.vault(vault);
+    if (!WriteRequestSchema.shape.requestId.safeParse(id).success) return;
+    const receipt = await readReceipt(join(this.config.stateDir, "requests", id + ".json"));
+    if (receipt?.result.vaultId === vault && receipt.result.path === room && (pending || receipt.state === "applied")) return receipt.context?.assessment;
+  }
+
   /**
    * Apply a write. Writes to one vault are serialized across processes by a lock file, so two agents
    * cannot both pass the hash check and overwrite each other. A pending receipt is written before the
@@ -850,7 +858,8 @@ export class LifeMentor {
     if (vault.mode !== "read-write") throw new Error(`Vault ${vault.id} is read-only.`);
     if (vault.routes[request.route]?.policy === "deny") throw new Error(`Route ${request.route} is denied by policy.`);
     const receiptPath = join(this.config.stateDir, "requests", `${request.requestId}.json`);
-    const fingerprint = sha256(JSON.stringify(request));
+    // Different submissions can yield identical scores. Keep request identity through concurrent retries.
+    const fingerprint = sha256(JSON.stringify(context.assessment ? [request, context.assessment.hash] : request));
 
     return this.withVaultLock(vault.id, async () => {
       const prior = await readReceipt(receiptPath);

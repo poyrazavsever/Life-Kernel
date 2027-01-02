@@ -55,7 +55,7 @@ async function open() {
   const program = await (await fetch(`${base}/link.mjs`)).text();
   const connect = async () => start(["--input-type=module", "-", "connect", "--server", base, "--code", ((await web("links/code")) as { code: string }).code, "--device", "Laptop"], program, home).over;
   const stop = async () => { await agent.close(); server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); };
-  return { kernel, base, send, web, turn, home, folder, link, start, connect, stop };
+  return { room, kernel, base, send, web, turn, home, folder, link, start, connect, stop };
 }
 
 describe("homework on the owner's computer", () => {
@@ -100,6 +100,20 @@ describe("homework on the owner's computer", () => {
       expect(audit).toContain('"event":"homework_run"');
       expect(audit).not.toContain("Console.WriteLine");
 
+      const vaultId = "personal", roomPath = s.room, date = (await s.kernel.week(vaultId)).date;
+      const goal = await s.kernel.applyWrite({ vaultId, requestId: "homework-goal", route: "goal", operation: "create", sourceDate: date, title: "Interview", body: "Queries", source: "test", approved: true });
+      const view = () => s.web("learning", { vaultId, roomPath }) as Promise<{ sha256: string; plan: { next: { id: string; mastery: { history: unknown[] } } } }>;
+      const save = async (requestId: string, change: unknown) => ({ apply: true, request: { requestId, vaultId, roomPath, date, expectedSha256: (await view()).sha256, change } });
+      await s.web("learning/save", await save("homework-path", { type: "place", goalPath: goal.path, lang: "en", track: "sql", answers: [] }));
+      const stageId = (await view()).plan.next.id;
+      for (const n of [1, 2]) {
+        if (n === 2) await writeFile(join(s.folder, "check.mjs"), "console.log('MENTOR_CHECKS 11111')");
+        await s.turn(async call => {
+          const { runId } = JSON.parse(await call("homework_run", { stageId, command: "node check.mjs" }));
+          return call("learning_save", await save("homework-score-" + n, { type: "attempt", id: stageId, phase: "independent", evidence: { source: "homework", runId } }));
+        });
+      }
+      expect((await view()).plan.next.mastery.history).toMatchObject([{ result: "unverified", score: null }, { result: "passed", score: 5 }]);
       // An ordinary conversation has nothing to do with homework.
       await s.turn(async (call) => { tools.push(await call("")); return "Hello."; }, {});
       expect(tools[1]).not.toContain("homework_");

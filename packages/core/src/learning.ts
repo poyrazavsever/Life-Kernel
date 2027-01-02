@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { attempts, evidence, grade, mastery, prefix, type HomeworkLookup } from "./assessment.js";
 import { z } from "zod";
 import type { CalendarWeek, LifeMentor, WriteContext, WriteRequest } from "./index.js";
 import { readFrontmatter } from "./frontmatter.js";
@@ -24,6 +25,7 @@ export const LearningRequest = z.strictObject({
   change: z.discriminatedUnion("type", [
     z.strictObject({ type: z.literal("place"), goalPath: path, track, lang, answers: z.array(z.string().trim().max(240)).max(5), custom: syllabus.optional() }),
     z.strictObject({ type: z.literal("skip"), id: stepId, confirmed: z.literal(true) }),
+    z.strictObject({ type: z.literal("attempt"), id: stepId, phase: z.enum(["independent", "retention"]), evidence }),
     z.strictObject({ type: z.literal("cover"), id: stepId })
   ])
 });
@@ -136,28 +138,60 @@ async function goalNote(kernel: LifeMentor, vaultId: string, goalPath: string) {
   if (note.path !== goalPath || readFrontmatter(note.content)?.type !== "goal") throw new Error("Choose a readable goal.");
 }
 
+export async function reviews(kernel: LifeMentor, vault: string, path: string, content: string, date: string) {
+  if (!content.includes(prefix)) return [];
+  const plan = learningPath(content);
+  if (!plan) return [];
+  const events = await attempts(kernel, vault, path, content);
+  return plan.stages.flatMap((s, i) => {
+    const { due } = mastery(plan, i, events, date);
+    return due ? [{ due, topic: s.title }] : [];
+  });
+}
+
 export async function learningGet(kernel: LifeMentor, raw: unknown) {
   const { vaultId, roomPath, lang = "en" } = LearningQuery.parse(raw);
   const note = await roomNote(kernel, vaultId, roomPath);
   const plan = learningPath(note.content);
   if (plan) await goalNote(kernel, vaultId, plan.goalPath);
   const week = await kernel.week(vaultId);
+  const scheduled = plan && learningSchedule(plan, week, roomPath);
+  const events = plan ? await attempts(kernel, vaultId, roomPath, note.content) : [];
+  const stages = scheduled?.stages.map((s,i) => ({ ...s, mastery: mastery(scheduled, i, events, week.date) })) ?? [];
   const empty = readSection(note.content, "Roadmap") === "";
   return { roomPath, sha256: note.sha256, date: week.date, weekSha256: week.sha256, empty,
-    plan: plan ? learningSchedule(plan, week, roomPath) : null,
+    plan: scheduled ? { ...scheduled, stages, verified: stages.every(s => s.mastery.status === "retained"), next: stages.find(s => s.status === "pending") ?? null } : null,
     diagnostics: empty ? (["sql", "english"] as const).map(track => ({ track, prompts: course(track, lang).checks.map(c => c.prompt) })) : [] };
 }
 
 export async function saveLearning(kernel: LifeMentor, raw: unknown, context: WriteContext, options: {
-  apply?: boolean; approved?: boolean; write?: (request: WriteRequest) => Promise<unknown>
+  apply?: boolean; approved?: boolean; lookup?: HomeworkLookup; write?: (request: WriteRequest, assessment?: WriteContext["assessment"]) => Promise<unknown>
 } = {}) {
-  const { vaultId, requestId, expectedSha256, roomPath, date, change } = LearningRequest.parse(raw);
+  const parsed = LearningRequest.parse(raw);
+  const { vaultId, requestId, expectedSha256, roomPath, date, change } = parsed;
   const note = await roomNote(kernel, vaultId, roomPath);
   const route = Object.entries(kernel.config.vaults.find(v => v.id === vaultId)!.routes).find(([, r]) => r.type === "mentorship")?.[0];
   if (!route) throw new Error("Missing mentorship route.");
   const common = { vaultId, requestId, expectedSha256, targetPath: roomPath, sourceDate: date, source: "learning:" + change.type, route, approved: !!options.approved };
   let request: WriteRequest;
-  if (change.type === "place") {
+  let assessment: WriteContext["assessment"];
+  if (change.type === "attempt") {
+    const hash = createHash("sha256").update(JSON.stringify(parsed)).digest("hex");
+    assessment = await kernel.assessmentReceipt(vaultId, roomPath, requestId, true);
+    if (assessment && assessment.hash !== hash) throw new Error("requestId was already used with different content.");
+    if (!assessment) {
+      if (note.sha256 !== expectedSha256) throw new Error("The room changed. Refresh before submitting.");
+      const plan = learningPath(note.content);
+      const index = plan?.stages.findIndex(s => s.id === change.id) ?? -1;
+      if (!plan || index < 0 || (plan.stages[index]!.status === "pending" && plan.stages.find(s => s.status === "pending")?.id !== change.id)) throw new Error("Only the current or a previous stage can be assessed.");
+      await goalNote(kernel, vaultId, plan.goalPath);
+      if (date !== (await kernel.week(vaultId)).date) throw new Error("Use the current local date.");
+      const events = await attempts(kernel, vaultId, roomPath, note.content);
+      const outcome = await grade(plan, index, events, { requestId, id: change.id, date, phase: change.phase }, change.evidence, options.lookup, vaultId, roomPath);
+      assessment = { hash, body: prefix + JSON.stringify(outcome) };
+    }
+    request = { ...common, operation: "append", body: assessment.body };
+  } else if (change.type === "place") {
     await goalNote(kernel, vaultId, change.goalPath);
     if (note.sha256 === expectedSha256 && readSection(note.content, "Roadmap") !== "") throw new Error("Only an empty roadmap can be initialized.");
     const spec = change.track === "custom" ? change.custom : course(change.track, change.lang);
@@ -181,5 +215,5 @@ export async function saveLearning(kernel: LifeMentor, raw: unknown, context: Wr
     const proposal = change.type === "place" ? learningPath("## Roadmap\n\n" + request.body) : null;
     return { ...preview, preview: request.body, proposal: proposal ? learningSchedule(proposal, await kernel.week(vaultId), roomPath) : null };
   }
-  return options.write ? options.write(request) : kernel.applyWrite(request, context);
+  return options.write ? options.write(request, assessment) : kernel.applyWrite(request, assessment ? { ...context, assessment } : context);
 }
