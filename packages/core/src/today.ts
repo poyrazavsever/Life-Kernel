@@ -1,12 +1,10 @@
-import { readFile } from "node:fs/promises";
+import { inventory } from "./inventory.js";
 import { capacityOn, currentFocus } from "./agenda.js";
 import { inboxLines } from "./capture.js";
-import { readFrontmatter } from "./frontmatter.js";
 import { reviews } from "./learning.js";
 import { practiceItem, readRoadmap } from "./mentorship.js";
-import { accessFromMetadata, noteTitle, resolveMarkdownPath, vaultNotes } from "./notes.js";
 import { readSection, sectionLines } from "./sections.js";
-import { compareTasks, parseTasks, type Task } from "./tasks.js";
+import { compareTasks, type Task } from "./tasks.js";
 import type { CalendarWeek, LifeMentor, RitualReport } from "./index.js";
 import { TEXT, type NotificationsConfig } from "./nudges.js";
 import type { RitualState } from "./rituals.js";
@@ -39,18 +37,14 @@ export async function todaySummary(kernel: LifeMentor, vaultId: string): Promise
   const { date, rituals } = await kernel.ritualStatus(vaultId);
   const vault = kernel.config.vaults.find(v => v.id === vaultId)!;
   const [focus, hours, files, calendar] = await Promise.all([
-    currentFocus(kernel, vaultId, date), capacityOn(kernel, vaultId, date), vaultNotes(vault), kernel.weekSummary(vaultId, date)
+    currentFocus(kernel, vaultId, date), capacityOn(kernel, vaultId, date), inventory(kernel, vault), kernel.weekSummary(vaultId, date)
   ]);
   const route = vault.routes.inbox;
   const prefix = route && route.folder.replace(/^\/+|\/+$/g, "") + "/";
   let inbox = 0, inboxNotes = 0;
   const tasks: Array<Task & { path: string; due: string }> = [];
   const mentorships: TodaySummary["mentorships"] = [];
-  for (const { path } of files) {
-    const content = await readFile(resolveMarkdownPath(vault.path, path), "utf8");
-    const data = readFrontmatter(content);
-    const access = accessFromMetadata(content, data);
-    if (access === "none" || access === "restricted") continue;
+  for (const { path, content, data, title, tasks: checklist } of files) {
 
     if (route && prefix && path.startsWith(prefix) && data?.status === route.status && inboxNotes < 50) {
       inboxNotes++;
@@ -60,7 +54,7 @@ export async function todaySummary(kernel: LifeMentor, vaultId: string): Promise
     if (room && data.status && data.status !== "active") continue;
     const practice = room ? sectionLines(content, "Practice") : null;
     const practiceDue: string[] = [];
-    for (const task of parseTasks(content)) {
+    for (const task of checklist) {
       if (task.status === "done" || task.status === "cancelled" || (task.due && task.due > date)) continue;
       const line = practice?.get(task.line);
       const item = line && practiceItem(line);
@@ -72,7 +66,7 @@ export async function todaySummary(kernel: LifeMentor, vaultId: string): Promise
         ? readRoadmap(content).flatMap(s => s.steps).find(s => !s.done && !s.omitted)?.text ?? null
         : typeof data.next_action === "string" ? data.next_action.trim() || null : null;
       for (const item of await reviews(kernel, vaultId, path, content, date)) if (item.due <= date) practiceDue.push(item.topic);
-      mentorships.push({ path, title: noteTitle(content, path), nextAction, practiceDue });
+      mentorships.push({ path, title, nextAction, practiceDue });
     }
   }
 

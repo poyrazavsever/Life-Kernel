@@ -1,3 +1,5 @@
+import { goalContext } from "./goal-context.js";
+import { initializeInventory, inventory, withInventory } from "./inventory.js";
 import { MeetingKind, meetingAgenda } from "./meeting.js";
 export { MeetingKind, MeetingRequest, saveMeeting } from "./meeting.js";
 import { readWeek } from "./calendar.js";
@@ -25,7 +27,7 @@ import { NotificationsSchema } from "./nudges.js";
 import { evaluateRituals, parseQuietHours, RITUAL_FIELDS, RITUAL_IDS, type Outcome, type QuietHours, type RitualId, type RitualStatus } from "./rituals.js";
 import { rankNotes, type Candidate } from "./ranking.js";
 import { COMPANION_NOTE, readCompanion, readPurposes, SLIDERS, type Companion, type Purpose } from "./companion.js";
-import { aiAccessFor, isInside, markdownFiles, noteTitle, resolveMarkdownPath, vaultNotes } from "./notes.js";
+import { aiAccessFor, isInside, markdownFiles, resolveMarkdownPath } from "./notes.js";
 import { replaceSection } from "./sections.js";
 import { fold } from "./text.js";
 import { parseTasks, compareTasks, type Task } from "./tasks.js";
@@ -181,6 +183,8 @@ export type { HomeworkLookup } from "./assessment.js";
 export interface WriteContext { assessment?: { hash: string; body: string }; client?: { id?: string; name?: string } }
 
 export interface KernelOptions {
+  /** Disable reuse to compare with a fresh Markdown scan. */
+  indexed?: boolean;
   /** Clock used for dates and timestamps; tests pass a fixed one. */
   now?: () => Date;
 }
@@ -229,8 +233,9 @@ export const DEFAULT_BUNDLE = [
   "schedule/Near-Term Plan.md"
 ];
 
-export interface BundleNote { path: string; sha256: string; truncated: boolean; content: string }
+export interface BundleNote { path: string; sourceDate?: string; source?: string; sha256: string; truncated: boolean; content: string }
 export interface ContextBundle {
+  goalPath?: string;
   vaultId: string;
   date: string;
   notes: BundleNote[];
@@ -361,6 +366,7 @@ export class LifeMentor {
 
   constructor(public readonly config: LifeMentorConfig, options: KernelOptions = {}) {
     this.now = options.now ?? (() => new Date());
+    initializeInventory(this, options.indexed !== false);
   }
 
   week(vaultId: string, date = this.today()) {
@@ -385,7 +391,9 @@ export class LifeMentor {
     const vaults = this.config.vaults
       .filter((vault) => grants.read.includes(vault.id) || grants.write.includes(vault.id))
       .map((vault) => grants.write.includes(vault.id) ? vault : { ...vault, mode: "read-only" as const });
-    return new LifeMentor({ ...this.config, vaults }, { now: this.now });
+    const view = new LifeMentor({ ...this.config, vaults }, { now: this.now });
+    initializeInventory(view, false, this);
+    return view;
   }
 
   private vault(id: string): VaultConfig {
@@ -428,13 +436,9 @@ export class LifeMentor {
     if (terms === 0) throw new Error("Search query cannot be empty.");
     const candidates: Array<Candidate & { vaultId: string }> = [];
     for (const vault of vaultId ? [this.vault(vaultId)] : this.config.vaults) {
-      for (const { file, path } of await vaultNotes(vault)) {
-        const content = await readFile(file, "utf8");
-        const access = aiAccessFor(content);
-        if (access === "none" || (access === "restricted" && !includeRestricted)) continue;
-        const data = readFrontmatter(content) ?? {};
+      for (const { path, content, data, title, folded, foldedTitle } of await inventory(this, vault, includeRestricted)) {
         if ((filter.type && data.type !== filter.type) || (filter.status && data.status !== filter.status)) continue;
-        candidates.push({ vaultId: vault.id, path, content, title: noteTitle(content, path), status: String(data.status ?? ""), updated: typeof data.updated === "string" ? data.updated : "" });
+        candidates.push({ vaultId: vault.id, path, content, title, folded, foldedTitle, status: String(data.status ?? ""), updated: typeof data.updated === "string" ? data.updated : "" });
       }
     }
     const recentAfter = new Date(this.now().getTime() - 30 * 86_400_000).toISOString().slice(0, 10);
@@ -557,6 +561,11 @@ export class LifeMentor {
     if (!(RITUAL_IDS as readonly string[]).includes(ritual)) throw new Error(`Unknown ritual: ${ritual}. Known: ${RITUAL_IDS.join(", ")}.`);
     const date = options.date ?? this.today();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("date must be YYYY-MM-DD.");
+    return withInventory(this, vaultId, () => this.assembleAgenda(vault, ritual, date));
+  }
+
+  private async assembleAgenda(vault: VaultConfig, ritual: RitualId, date: string) {
+    const vaultId = vault.id;
     const first = await this.firstDailyDate(vault);
     const [agenda, calendar] = await Promise.all([
       buildAgenda(this, vault.id, ritual, date, this.today(), first),
@@ -592,19 +601,15 @@ export class LifeMentor {
     const vault = this.vault(vaultId);
     const folder = filter.folder ? `${filter.folder.replace(/^\/+|\/+$/g, "")}/` : undefined;
     const notes: Array<{ path: string; title: string; frontmatter: Record<string, unknown>; sha256: string }> = [];
-    for (const { file, path } of await vaultNotes(vault)) {
+    for (const { path, content, data, title } of await inventory(this, vault, filter.includeRestricted)) {
       if (folder && !path.startsWith(folder)) continue;
-      const content = await readFile(file, "utf8");
-      const access = aiAccessFor(content);
-      if (access === "none" || (access === "restricted" && !filter.includeRestricted)) continue;
-      const data = readFrontmatter(content) ?? {};
       if (filter.type && data.type !== filter.type) continue;
       if (filter.status && data.status !== filter.status) continue;
       if (filter.area && data.area !== filter.area) continue;
       const updated = typeof data.updated === "string" ? data.updated : "";
       if (filter.updatedBefore && !(updated && updated < filter.updatedBefore)) continue;
       if (filter.updatedAfter && !(updated && updated > filter.updatedAfter)) continue;
-      notes.push({ path, title: noteTitle(content, path), frontmatter: data, sha256: sha256(content) });
+      notes.push({ path, title, frontmatter: structuredClone(data), sha256: sha256(content) });
       if (notes.length >= limit) break;
     }
     return notes;
@@ -620,22 +625,14 @@ export class LifeMentor {
     const vaults = filter.vaultId ? [this.vault(filter.vaultId)] : this.config.vaults;
     const found: Array<Task & { vaultId: string; path: string; sha256: string }> = [];
     for (const vault of vaults) {
-      const files = filter.path
-        ? [{ file: resolveMarkdownPath(vault.path, filter.path), path: relative(vault.path, resolveMarkdownPath(vault.path, filter.path)).replaceAll("\\", "/") }]
-        : await vaultNotes(vault);
-      for (const { file, path } of files) {
-        const content = await readFile(file, "utf8");
-        const access = aiAccessFor(content);
-        if (access === "none" || (access === "restricted" && !filter.includeRestricted)) {
-          if (filter.path) assertReadable(content, filter.includeRestricted ?? false);
-          continue;
-        }
-        if (filter.type || filter.area) {
-          const data = readFrontmatter(content) ?? {};
-          if ((filter.type && data.type !== filter.type) || (filter.area && data.area !== filter.area)) continue;
-        }
+      const single = filter.path ? await this.readNote(vault.id, filter.path, filter.includeRestricted) : null;
+      const files = single ? [{ ...single, data: readFrontmatter(single.content) ?? {}, tasks: parseTasks(single.content) }]
+        : await inventory(this, vault, filter.includeRestricted);
+      for (const { path, data, content, tasks } of files) {
+        if ((filter.type && data.type !== filter.type) || (filter.area && data.area !== filter.area)) continue;
+        if (!tasks.length) continue;
         const hash = sha256(content);
-        for (const task of parseTasks(content)) {
+        for (const task of tasks) {
           if (task.status === "done" || task.status === "cancelled") continue;
           if (filter.dueBy && (task.due ? task.due > filter.dueBy : filter.includeUndated === false)) continue;
           if (!filter.dueBy && filter.includeUndated === false && !task.due) continue;
@@ -652,12 +649,13 @@ export class LifeMentor {
    * and the most recent earlier daily notes, within a character budget.
    * Each entry carries the hash of the full note so a later write can cite it.
    */
-  async contextBundle(vaultId: string, options: { date?: string; includeRestricted?: boolean; maxChars?: number; recentDaily?: number } = {}): Promise<ContextBundle> {
+  async contextBundle(vaultId: string, options: { date?: string; goalPath?: string; includeRestricted?: boolean; maxChars?: number; recentDaily?: number } = {}): Promise<ContextBundle> {
     const vault = this.vault(vaultId);
     const date = options.date ?? this.today();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("date must be YYYY-MM-DD.");
-    const includeRestricted = options.includeRestricted ?? false;
+    const includeRestricted = options.includeRestricted === true;
     let remaining = Math.min(Math.max(options.maxChars ?? 24000, 1000), 200000);
+    if (options.goalPath !== undefined) return goalContext(this, vault, options.goalPath, date, remaining, includeRestricted);
     const paths = [...(vault.bundle ?? DEFAULT_BUNDLE)];
 
     const dailyRoute = dailyRouteOf(vault)?.[1];

@@ -171,6 +171,11 @@ try {
     const close = runIn("tr-learning", "agenda", "preview", "meeting.json");
     deepStrictEqual(runIn("tr-learning", "agenda", "apply", "meeting.json").afterSha256, close.afterSha256);
     deepStrictEqual(agenda().meeting.status, "done");
+    const context = runIn("tr-learning", "context", "--goal", saved.path);
+    deepStrictEqual(context.notes[0].path, saved.path);
+    deepStrictEqual(context.notes.some(n => n.path === roomPath), true);
+    const scoped = await client.callTool({ name: "context_bundle", arguments: { vaultId: "personal", goalPath: saved.path } });
+    deepStrictEqual(JSON.parse(scoped.content[0].text), context);
   } finally { await client.close(); }
 
   // A vault and config from before layouts 4 and 5 gain the new shelves and routes and lose nothing.

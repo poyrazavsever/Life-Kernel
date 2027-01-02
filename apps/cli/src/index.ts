@@ -171,6 +171,11 @@ ${content}
   if (command === "search") return output(await kernel.search(args.join(" ")));
   // A leading vault ID is optional; without one, the personal vault (or notifications.vaultId) is used.
   const withVault = () => splitVaultArg(args, kernel.config.vaults.map((vault) => vault.id), notificationsVault(kernel));
+  if (command === "context") {
+    const goalPath = flag("--goal");
+    if (args.includes("--goal") && (!goalPath || goalPath.startsWith("--"))) throw new Error("Supply a goal note path after --goal.");
+    return output(await kernel.contextBundle(flag("--vault") ?? notificationsVault(kernel), { goalPath, date: flag("--date") }));
+  }
   if (command === "read") {
     const { vaultId, rest } = withVault();
     if (!rest[0]) throw new Error("Usage: mentor-agent read [vaultId] <path>");
@@ -324,7 +329,7 @@ ${content}
     const request = JSON.parse(await readFile(resolve(invocationRoot, args[0] ?? ""), "utf8"));
     return output(command === "preview" ? await kernel.previewWrite(request) : await kernel.applyWrite(request, { client: { name: "life-mentor-cli" } }));
   }
-  process.stderr.write("Usage: mentor-agent <init|connect|check-remote|doctor|validate|vaults|search|read|list|tasks|rituals|agenda|learning|week|plan|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|setup|service|status|update|backup|capture|today|telegram|token|link|undo|insights|brief|agent> [...args] [--config path]\n");
+  process.stderr.write("Usage: mentor-agent <init|connect|check-remote|doctor|validate|vaults|search|context|read|list|tasks|rituals|agenda|learning|week|plan|preview|apply|migrate|tick|notify|snooze|skip|pause|resume|ics|schedule|setup|service|status|update|backup|capture|today|telegram|token|link|undo|insights|brief|agent> [...args] [--config path]\n");
   process.exitCode = 1;
 }
 

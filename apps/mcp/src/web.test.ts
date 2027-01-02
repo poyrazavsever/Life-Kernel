@@ -402,6 +402,14 @@ it("shares a reviewed placement between the signed-in roadmap and REST without e
     expect((await rest("", query)).empty).toBe(true);
     const applied = await (await s.send("POST", "/web/learning/save", { request, apply: true }, { cookie })).json();
     expect(applied.afterSha256).toBe(preview.afterSha256);
+    const scoped = await fetch(s.base + "/v1/context", { method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ vaultId, goalPath: goal.path, date }) });
+    expect(scoped.status).toBe(200);
+    const bundle = await scoped.json();
+    expect(bundle.notes).toMatchObject([{ path: goal.path }, { path: room.path, sourceDate: date, sha256: applied.afterSha256 }]);
+    expect(bundle.notes[1].content).toContain("Interview in English");
+    expect(bundle.notes[1].content).not.toContain("mentor-path-v1");
     const plan = await rest("", query);
     expect(plan.plan.verified).toBe(false);
     const skip = { ...request, requestId: "skip-rest-01", expectedSha256: plan.sha256, change: { type: "skip", id: plan.plan.next.id, confirmed: true } };

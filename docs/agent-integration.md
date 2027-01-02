@@ -249,6 +249,10 @@ A weekly `meeting.proposal` prioritizes missed checks, upcoming reviews and unfi
 
 `context_bundle` (MCP) or `POST /v1/context` returns the minimum context for a session in one call: the vault's bundle notes, today's daily note, and the most recent earlier daily notes, within `maxChars` (default 24000). Notes that are missing, `restricted` (unless requested), `none`, or over budget are listed under `skipped` with a reason. Each note carries the hash of the full note, so a truncated read can still be followed by a safe write. When the bundle is for today, it also carries `rituals`, the same report `ritual_status` returns.
 
+For a goal-specific conversation, pass `goalPath` to `context_bundle` or `POST /v1/context`. The CLI equivalent is `mentor-agent context --vault personal --goal goals/interview.md --date 2027-01-06`. Use a path returned by the vault. Omitting the date selects today.
+
+The focused bundle requires a readable goal at the exact vault-relative path. It includes that goal, the selected week's actions linked to it, managed learning summaries and explicit wikilink excerpts from readable notes. Use full paths in links, such as `[[goals/interview.md]]`. A name alone may be ambiguous. The payload omits the general profile and ritual report. It is limited to 32 records and the existing character budget. Dates select the calendar week and filter assessment evidence. This reads current Markdown, not a historical snapshot. Each excerpt carries the full note hash, path and any available source and date. Open the original note before editing a section.
+
 The default bundle is `AGENTS.md`, `system/AI Context.md`, `system/Method.md`, `state/Current State.md`, `profile/Profile.md`, `schedule/Capacity.md`, and `schedule/Near-Term Plan.md`. A vault can override it with a `bundle` array of relative paths in its config entry.
 
 `note_backlinks` (MCP) or `POST /v1/backlinks` lists AI-readable notes that link to a note by path or by name, with line excerpts.

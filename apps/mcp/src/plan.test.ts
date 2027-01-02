@@ -75,3 +75,32 @@ it("keeps evidence types separate, links only visible goals and treats chat as q
   kernel.config.vaults[0]!.routes.goal!.policy = "deny";
   await expect(call("plan_apply", { request: goal, approved: true })).rejects.toThrow(/denied/);
 });
+
+it("limits context to the selected goal, dated evidence and linked actions after access changes", async () => {
+  const { call, root, viewFor } = await session({ work: true });
+  const vaultId = "personal";
+  const saved = await call("plan_apply", { approved: true, request: goal });
+  const goalPath = saved.path;
+  const sessionNote = await call("plan_apply", { approved: true, request: { ...goal, kind: "statement", title: "Update", text: "Focus on joins", goalPath, requestId: "context-session" } });
+  await call("write_apply", { request: { requestId: "another-outcome", vaultId, source: "test", sourceDate: goal.sourceDate, operation: "append",
+    targetPath: sessionNote.path, route: "session", expectedSha256: sessionNote.afterSha256, body: "Other discussion [[goals/different.md]]" } });
+  let sha;
+  for (const id of ["practice", "unrelated"]) {
+    const result = await call("week_save", { apply: true, request: { requestId: "context-" + id, vaultId, date: goal.sourceDate, expectedSha256: sha,
+      change: { type: "action", id, title: id, minutes: 30, ...(id === "practice" ? { goalPath } : {}) } } });
+    sha = result.afterSha256;
+  }
+  const args = { vaultId, goalPath, date: goal.sourceDate, maxChars: 1000 };
+  const reader = await viewFor({ read: [vaultId], write: [] });
+  const bundle = await reader("context_bundle", args);
+  expect(bundle.notes[0]).toMatchObject({ path: goalPath, sha256: saved.afterSha256 });
+  expect(bundle.notes).toContainEqual(expect.objectContaining({ path: sessionNote.path, sourceDate: goal.sourceDate, source: "plan:statement", content: expect.stringContaining("Focus on joins") }));
+  expect(JSON.stringify(bundle)).toContain("practice");
+  expect(JSON.stringify(bundle)).not.toMatch(/Other discussion|unrelated|Profile\.md/);
+  expect(bundle.totalChars).toBeLessThanOrEqual(1000);
+  await writeFile(join(root,vaultId,sessionNote.path),"---\nai_access: none\n---\nHidden [["+goalPath+"]]");
+  expect(JSON.stringify(await reader("context_bundle",args))).not.toContain(sessionNote.path);
+  await writeFile(join(root,vaultId,goalPath),"---\ntype: goal\nai_access: restricted\n---\n# Hidden");
+  await expect(reader("context_bundle",args)).rejects.toThrow(/readable goal/);
+  await expect(reader("context_bundle",{...args, goalPath: "../other.md"})).rejects.toThrow(/readable goal/);
+});

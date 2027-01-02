@@ -5,6 +5,7 @@ Bu klasörü Obsidian’da ayrı bir vault olarak açabilir veya GitHub üzerind
 ## Nereden başlamalı?
 
 - [Geliştirme yol haritası](yol-haritasi.md) · Fazlar, bağımlılıklar, kabul testleri ve sonuçlar.
+- [Faz 7 · Performans](fazlar/07-performans.md) · Soğuk ve sıcak ölçümler, bellek maliyeti ve hedefe özel bağlam.
 - [Faz 6 · Günlük ve haftalık takip](fazlar/06-gorusmeler.md) · Görüşme taslakları, akşamdan sabaha aktarım ve haftalık öneri.
 - [Faz 5 · Yeterlilik](fazlar/05-yeterlilik.md) · Bağımsız denemeler, kanıt kaynakları ve gecikmeli tekrar.
 - [Faz 4 · Öğrenme yolu](fazlar/04-ogrenme-yolu.md) · Başlangıç görevi, hedefe bağlı aşamalar ve haftalık süre.
