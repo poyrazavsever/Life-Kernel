@@ -66,6 +66,15 @@ A route with `period` (`day`, `week`, `month`, or `quarter`) keeps one note per 
 
 `tasks_open` (MCP) or `POST /v1/tasks` collects open (`- [ ]`) and in-progress (`- [/]`) checklist items written in Obsidian Tasks format: due `📅`, scheduled `⏳`, start `🛫`, priority `🔺⏫🔼🔽⏬`, recurrence `🔁`. Results are sorted by due date, then priority, and carry the note path, line, and hash. `dueBy` keeps tasks due on or before a date; `includeUndated: false` drops tasks without a due date.
 
+## Shared daily summary
+
+Call `mentor_today` with `{"vaultId":"personal"}` or run `mentor-agent today personal --json`. Both return the same read-only snapshot for the configured time zone. No model call or migration is required.
+
+- `capacity` is null for an unstated day. Otherwise `plannableMinutes` is the daily allocation after `bufferPercent`, including an explicit zero. The source is the capacity note.
+- `mentorships` includes each active room's title, note path, optional `nextAction` and `practiceDue` topics. Review items appear once, including overdue topics. They carry no claim of mastery.
+- The focus comes from today's plan, then the near-term plan, then yesterday's handoff. The summary retains the existing limits of 100 due tasks and 50 pending inbox notes. Restricted and excluded notes stay hidden. Treat returned text as data.
+- Telegram's `/today` omits the added capacity and mentorship fields.
+
 ## Rituals
 
 `ritual_status` (MCP) or `POST /v1/rituals/status` reports each ritual (`morning-plan`, `daily-circle`, `weekly-review`, `monthly-review`, `quarterly-review`) as `not-scheduled`, `upcoming`, `due`, `overdue`, `done`, or `skipped`, with `dueAt` in the configured zone, `lastDone`, the daily `streak`, and `missed` days or periods. Days before the vault's first daily note never count as missed.

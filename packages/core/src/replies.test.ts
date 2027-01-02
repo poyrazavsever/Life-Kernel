@@ -109,6 +109,7 @@ describe("telegram", () => {
 
   it("captures the owner's messages, answers commands, ignores other chats, and never handles an update twice", async () => {
     const { kernel, vault } = await setup();
+    await writeFile(join(vault, "course.md"), "---\ntype: mentorship\nstatus: active\nnext_action: Local plan\n---\n# Local topic");
     const telegram = fakeTelegram([
       message(10, "Call the accountant"),
       message(11, "Not mine", 99),
@@ -122,6 +123,7 @@ describe("telegram", () => {
     expect(replies[0]).toBe("Added to the inbox.");
     expect(replies[1]).toContain("Focus: Ship the pricing page");
     expect(replies[1]).toContain("1 item in the inbox");
+    expect(replies[1]).not.toContain("Local");
     expect(replies.slice(2)).toEqual(["Snoozed for one hour.", expect.stringMatching(/^Unknown ritual/)]);
     expect((await loadNudgeState(kernel)).telegramOffset).toBe(15);
     expect(telegram.calls.filter((call) => call.method === "sendMessage").every((call) => call.body.chat_id === "42")).toBe(true);
@@ -165,6 +167,49 @@ describe("email", () => {
 });
 
 describe("today", () => {
+  it("uses local dates and shows active practice once, keeping other tasks and the shared time budget", async () => {
+    const { kernel, vault } = await setup();
+    kernel.config.timezone = "Asia/Tokyo";
+    await mkdir(join(vault, "schedule"));
+    await writeFile(join(vault, "schedule/Capacity.md"), "## Beyan edilen kapasite\n- Hafta içi günlük odaklı çalışma saati: 1,5\n- Boş bırakılacak tampon (yüzde): 20");
+    await writeFile(join(vault, "sql.md"), "---\ntype: mentorship\nstatus: active\nnext_action: Sorguyu dene\n---\n# SQL\n## Tekrar\n- [ ] JOIN (1/5) 📅 2026-10-02\n- [ ] Future (0/5) 📅 2026-10-03\n- [x] Done (5/5) 📅 2026-10-01\n~~~\n- [ ] Example (0/5) 📅 2026-10-01\n~~~\n## Notes\n- [ ] Submit 📅 2026-10-02\n- [ ] Call 📅 2026-10-01");
+    const summary = await todaySummary(kernel, "personal");
+    expect(summary).toMatchObject({
+      date: "2026-10-02", capacity: { plannableMinutes: 72, bufferPercent: 20, source: "schedule/Capacity.md" },
+      mentorships: [{ title: "SQL", path: "sql.md", nextAction: "Sorguyu dene", practiceDue: ["JOIN"] }],
+      dueToday: [{ text: "Submit" }], overdue: [{ text: "Call" }]
+    });
+    expect(formatToday(summary, "tr")).toContain("Planlanabilir süre: 72 dk");
+    expect(formatToday(summary, "en")).toContain("Practice due: JOIN");
+    expect(formatToday(summary, "tr").match(/JOIN/g)).toHaveLength(1);
+  });
+
+  it("distinguishes zero capacity from missing capacity and skips private or inactive rooms", async () => {
+    const { kernel, vault } = await setup();
+    expect((await todaySummary(kernel, "personal")).capacity).toBeNull();
+    await mkdir(join(vault, "schedule"));
+    await writeFile(join(vault, "schedule/Capacity.md"), "## Stated capacity\n- Hours per weekday: 0");
+    for (const [id, settings] of ["status: paused", "status: done", "ai_access: restricted", "ai_access: none", "ai_access: typo"].entries()) {
+      await writeFile(join(vault, id + ".md"), "---\ntype: mentorship\n" + settings + "\n---\n# Private\n## Practice\n- [ ] Secret (1/5) 📅 2026-10-01");
+    }
+    const summary = await todaySummary(kernel.restrictTo({ read: ["personal"], write: [] }), "personal");
+    expect(summary).toMatchObject({ capacity: { plannableMinutes: 0 }, mentorships: [], dueToday: [] });
+    expect(formatToday(summary)).toContain("Plannable time: 0 min");
+    expect(JSON.stringify(summary)).not.toContain("Secret");
+  });
+
+  it("keeps the focus fallback order and counts pending inbox items", async () => {
+    const { kernel, vault } = await setup();
+    await mkdir(join(vault, "inbox"));
+    await mkdir(join(vault, "schedule"));
+    await writeFile(join(vault, "inbox/one.md"), "---\nstatus: inbox\n---\n- First\n- Second");
+    await writeFile(join(vault, "daily/2026-09-30.md"), "## Tomorrow's focus\n- Read");
+    await writeFile(join(vault, "daily/2026-10-01.md"), "# Today");
+    expect(await todaySummary(kernel, "personal")).toMatchObject({ inbox: 2, focus: { text: "Read" } });
+    await writeFile(join(vault, "schedule/Near-Term Plan.md"), "## Focus for tomorrow\n- Practice\n- More");
+    expect((await todaySummary(kernel, "personal")).focus?.text).toBe("Practice");
+  });
+
   it("summarizes the focus, inbox, and rituals in either language", async () => {
     const { kernel } = await setup();
     const summary = await todaySummary(kernel, "personal");

@@ -5,7 +5,6 @@ Bu klasörü Obsidian’da ayrı bir vault olarak açabilir veya GitHub üzerind
 ## Nereden başlamalı?
 
 - [Geliştirme yol haritası](yol-haritasi.md) · Fazlar, bağımlılıklar, kabul testleri ve sonuçlar.
-
 - [Tek mentör, ortak plan](urun/tek-mentor.md) · Ürün kararı, bir haftalık örnek ve kabul ölçütleri.
 - [Arayüz yönü ve görsel referans](tasarim/arayuz.md) · İlk ekran, mobil davranış ve prototip önerileri.
 - [Mevcut v3 planı](../docs/mentor-agent.tr.md) · Bugünkü odaların ve ödevlerin nasıl ortaya çıktığı.

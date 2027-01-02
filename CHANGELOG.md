@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `mentor-agent today` and the new read-only MCP tool `mentor_today` share a daily view of focus, capacity, tasks, next actions and due practice. See [agent integration](docs/agent-integration.md#shared-daily-summary).
+
 > **Life Mentor Agent is now Mentor Agent.** The command is `mentor-agent`; `life-mentor` keeps working for one release, and nothing on your disk is renamed. The repository moved to `poyrazavsever/mentor-agent`; GitHub forwards the old address. See [upgrading](docs/upgrading.md).
 
 - **Mentorship rooms.** Open a room for a subject under **Mentorships**: software, school or an exam, economy, a part of life, or something else. A short interview becomes a roadmap on the wall. Lessons explain, work through an example with you, and set a task for you alone; questions and short exams have a screen of their own (choices, gaps, "what does this print?", your own words). Topics you got wrong come back on later days. Your companion is the same everywhere. See [mentorship rooms](docs/mentorships.md). Needs vault layout 5, see [upgrading](docs/upgrading.md).

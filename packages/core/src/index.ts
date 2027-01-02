@@ -21,7 +21,7 @@ import { COMPANION_NOTE, readCompanion, readPurposes, SLIDERS, type Companion, t
 import { aiAccessFor, isInside, markdownFiles, noteTitle, resolveMarkdownPath, vaultNotes } from "./notes.js";
 import { replaceSection } from "./sections.js";
 import { fold } from "./text.js";
-import { parseTasks, PRIORITY_RANK, type Task } from "./tasks.js";
+import { parseTasks, compareTasks, type Task } from "./tasks.js";
 import { isoInZone } from "./time.js";
 
 export { periodKey, periodRange, PERIODS, type Period } from "./periods.js";
@@ -607,9 +607,7 @@ export class LifeMentor {
         }
       }
     }
-    found.sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999")
-      || PRIORITY_RANK[a.priority ?? "none"] - PRIORITY_RANK[b.priority ?? "none"]
-      || a.path.localeCompare(b.path) || a.line - b.line);
+    found.sort(compareTasks);
     return found.slice(0, limit);
   }
 

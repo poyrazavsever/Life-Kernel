@@ -8,7 +8,10 @@ const AI_ACCESS = ["context", "restricted", "none"];
 
 /** A note's ai_access. An unrecognized value counts as restricted, so a typo never widens access. */
 export function aiAccessFor(content: string): AiAccess | null {
-  const data = readFrontmatter(content);
+  return accessFromMetadata(content, readFrontmatter(content));
+}
+
+export function accessFromMetadata(content: string, data: ReturnType<typeof readFrontmatter>): AiAccess | null {
   if (data) {
     const value = data.ai_access;
     if (value === undefined || value === null || value === "") return null;

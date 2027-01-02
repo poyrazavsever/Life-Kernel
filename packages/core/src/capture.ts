@@ -67,8 +67,12 @@ export async function inboxItems(kernel: Pick<LifeMentor, "config" | "listNotes"
   for (const listed of await kernel.listNotes(vaultId, { folder: route.folder, status: route.status, limit: 50 })) {
     const note = await kernel.readNote(vaultId, listed.path).catch(() => null);
     if (!note) continue;
-    const items = note.content.split(/\r?\n/).filter((line) => /^\s*[-*]\s+\S/.test(line)).map((line) => line.replace(/^\s*[-*]\s+/, "").trim());
+    const items = inboxLines(note.content);
     if (items.length > 0) notes.push({ path: note.path, sha256: note.sha256, items });
   }
   return notes;
+}
+
+export function inboxLines(content: string): string[] {
+  return content.split(/\r?\n/).filter((line) => /^\s*[-*]\s+\S/.test(line)).map((line) => line.replace(/^\s*[-*]\s+/, "").trim());
 }

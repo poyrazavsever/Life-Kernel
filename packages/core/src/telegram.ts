@@ -90,7 +90,11 @@ export async function pollTelegram(kernel: LifeMentor, options: { deps?: Channel
       if (!text) continue;
       const [command, first, ...rest] = text.split(/\s+/);
       if (command === "/start" || command === "/help") await send(replies.help);
-      else if (command === "/today") await send(formatToday(await todaySummary(kernel, vaultId), locale));
+      else if (command === "/today") {
+        // Keep the additional planning and mentorship details on the local CLI and scoped MCP clients.
+        const summary = await todaySummary(kernel, vaultId);
+        await send(formatToday({ ...summary, capacity: null, mentorships: [] }, locale));
+      }
       else if (command === "/status") await send(formatRituals((await kernel.ritualStatus(vaultId)).rituals, locale).join("\n") || replies.empty);
       else if (command === "/snooze" || command === "/skip") {
         if (!(RITUAL_IDS as readonly string[]).includes(first ?? "")) { await send(replies.unknown); continue; }

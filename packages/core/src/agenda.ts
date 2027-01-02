@@ -78,6 +78,18 @@ export function datesBetween(start: string, end: string): string[] {
   return dates;
 }
 
+/** The daily plan takes precedence over a near-term plan and yesterday's handoff. */
+export async function currentFocus(kernel: Kernel, vaultId: string, date: string) {
+  const today = await daily(kernel, vaultId, date);
+  const chosen = today && readSection(today.content, "Plan for today");
+  if (today && chosen) return { source: today.path, text: chosen };
+  const plan = await section(kernel, vaultId, PLAN, "Focus for tomorrow");
+  if (plan) return plan;
+  const previous = await daily(kernel, vaultId, addDays(date, -1));
+  const text = previous && readSection(previous.content, "Tomorrow's focus");
+  return previous && text ? { source: previous.path, text } : null;
+}
+
 /** Fixed commitments from the Availability table whose Day cell names this weekday, "daily", "weekdays", or "weekends". */
 async function commitmentsOn(kernel: Kernel, vaultId: string, date: string) {
   const table = await section(kernel, vaultId, AVAILABILITY, "Fixed commitments");
@@ -95,7 +107,7 @@ async function themeOn(kernel: Kernel, vaultId: string, date: string) {
 }
 
 /** Stated hours for a day, the buffer to keep free, and what is left to plan. */
-async function capacityOn(kernel: Kernel, vaultId: string, date: string) {
+export async function capacityOn(kernel: Kernel, vaultId: string, date: string) {
   const found = await note(kernel, vaultId, CAPACITY);
   const hours = found && plannableHours(parseCapacity(found.content), weekday(date));
   return hours ? { ...hours, source: found.path } : null;

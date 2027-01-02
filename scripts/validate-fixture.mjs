@@ -1,4 +1,7 @@
 // Clean-install check: init the starter vault in a temp dir, then run doctor and validate through the built CLI.
+import { deepStrictEqual } from "node:assert";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, readdir, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -103,6 +106,21 @@ try {
     if (links.length) throw new Error(`broken wikilinks in the ${name} vault: ${links.join("; ")}`);
     if (!(await readFile(join(work, name, "vault/system/Method.md"), "utf8")).includes(purpose)) throw new Error(`the ${name} vault does not record its purpose`);
   }
+
+  // A read-only agent and the built CLI should see exactly the same plan.
+  const folder = join(work, "tr-learning");
+  await writeFile(join(folder, "vault/mentorships/sql.md"), "---\ntype: mentorship\nstatus: active\nai_access: context\nnext_action: Sorguyu dene\n---\n# SQL\n## Tekrar\n- [ ] JOIN (1/5) 📅 2000-01-01\n");
+  const client = new Client({ name: "mentor-fixture", version: "1" });
+  try {
+    await client.connect(new StdioClientTransport({
+      command: process.execPath, args: [join(repo, "apps/mcp/dist/stdio.js")], cwd: folder,
+      env: { LIFE_MENTOR_CONFIG: join(folder, "life-mentor.config.json"), LIFE_MENTOR_VAULTS: "personal:read" }
+    }));
+    const result = await client.callTool({ name: "mentor_today", arguments: { vaultId: "personal" } });
+    const summary = runIn("tr-learning", "today", "--json");
+    deepStrictEqual(summary.mentorships, [{ path: "mentorships/sql.md", title: "SQL", nextAction: "Sorguyu dene", practiceDue: ["JOIN"] }]);
+    deepStrictEqual(JSON.parse(result.content[0].text), summary);
+  } finally { await client.close(); }
 
   // A vault and config from before layouts 4 and 5 gain the new shelves and routes and lose nothing.
   const old = join(work, "en-life");

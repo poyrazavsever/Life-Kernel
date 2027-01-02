@@ -37,6 +37,17 @@ function locate(lines: string[], heading: string): { target: Heading; end: numbe
   return { target, end: next ? next.index : lines.length };
 }
 
+/** One-based line numbers of a section body, aligned with parseTasks. */
+export function sectionLines(content: string, heading: string): Map<number, string> {
+  const lines = content.split(/\r?\n/);
+  const result = new Map<number, string>();
+  try {
+    const { target, end } = locate(lines, heading);
+    for (let i = target.index + 1; i < end; i++) result.set(i + 1, lines[i]!);
+  } catch { /* Missing or ambiguous section. */ }
+  return result;
+}
+
 /** The trimmed body under a heading, including nested headings; null when the heading is missing or ambiguous. */
 export function readSection(content: string, heading: string): string | null {
   const lines = content.split(/\r?\n/);

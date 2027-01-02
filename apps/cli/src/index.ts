@@ -206,9 +206,12 @@ ${content}
   if (command === "capture") return output(await capture(kernel, notificationsVault(kernel), args.join(" "), { source: "cli", context: { client: { name: "life-mentor-cli" } } }));
   if (command === "today") {
     const vaultArg = args.find((arg) => !arg.startsWith("--"));
-    const summary = await todaySummary(kernel, vaultArg ?? notificationsVault(kernel));
+    const id = vaultArg ?? notificationsVault(kernel);
+    const summary = await todaySummary(kernel, id);
     if (args.includes("--json")) return output(summary);
-    process.stdout.write(`${formatToday(summary, kernel.config.notifications?.locale ?? "en")}\n`);
+    const vault = kernel.config.vaults.find(v => v.id === id)!;
+    const locale = kernel.config.notifications?.locale ?? (await vaultLocale(vault.path) === "tr" ? "tr" : "en");
+    process.stdout.write(formatToday(summary, locale) + "\n");
     return;
   }
   if (command === "insights") {

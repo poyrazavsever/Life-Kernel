@@ -62,3 +62,10 @@ export function parseTasks(content: string): Task[] {
 }
 
 export const PRIORITY_RANK: Record<TaskPriority | "none", number> = { highest: 0, high: 1, medium: 2, none: 3, low: 4, lowest: 5 };
+
+type LocatedTask = Task & { path: string };
+export function compareTasks(a: LocatedTask, b: LocatedTask): number {
+  return (a.due ?? "9999").localeCompare(b.due ?? "9999")
+    || PRIORITY_RANK[a.priority ?? "none"] - PRIORITY_RANK[b.priority ?? "none"]
+    || a.path.localeCompare(b.path) || a.line - b.line;
+}

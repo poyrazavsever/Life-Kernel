@@ -89,7 +89,7 @@ export function readRoadmap(content: string): RoadmapStage[] {
 }
 
 const PRACTICE_LINE = /^\s*[-*+]\s+\[(.)\]\s+(.+?)\s+\((\d)\/5\)(?:\s+📅\s*(\d{4}-\d{2}-\d{2}))?/u;
-const practiceItem = (line: string): PracticeItem | null => {
+export const practiceItem = (line: string): PracticeItem | null => {
   const found = PRACTICE_LINE.exec(line);
   return found ? { topic: found[2]!, step: Math.min(PRACTICE_STEPS, Number(found[3])), due: found[4] ?? "", done: /x/i.test(found[1]!) } : null;
 };

@@ -36,7 +36,13 @@ describe("MCP tools", () => {
     await client.connect(clientSide);
 
     const names = (await client.listTools()).tools.map((tool) => tool.name).sort();
-    expect(names).toEqual(["audit_recent", "context_bundle", "daily_get", "insights_period", "note_backlinks", "note_list", "note_read", "period_get", "ritual_agenda", "ritual_status", "skill_get", "tasks_open", "vault_list", "vault_search", "vault_validate", "write_apply", "write_preview"]);
+    expect(names).toEqual(["audit_recent", "context_bundle", "daily_get", "insights_period", "mentor_today", "note_backlinks", "note_list", "note_read", "period_get", "ritual_agenda", "ritual_status", "skill_get", "tasks_open", "vault_list", "vault_search", "vault_validate", "write_apply", "write_preview"]);
+
+    const today = await client.callTool({ name: "mentor_today", arguments: { vaultId: "test" } });
+    expect(today.isError).not.toBe(true);
+    expect(JSON.parse((today.content as Array<{ text: string }>)[0]!.text)).toMatchObject({ capacity: null, mentorships: [] });
+    const denied = await client.callTool({ name: "mentor_today", arguments: { vaultId: "unavailable" } });
+    expect(denied.isError).toBe(true);
 
     const search = await client.callTool({ name: "vault_search", arguments: { query: "needle" } });
     const text = (search.content as Array<{ text: string }>)[0]!.text;

@@ -1,3 +1,11 @@
+import { readFile } from "node:fs/promises";
+import { capacityOn, currentFocus } from "./agenda.js";
+import { inboxLines } from "./capture.js";
+import { readFrontmatter } from "./frontmatter.js";
+import { practiceItem } from "./mentorship.js";
+import { accessFromMetadata, noteTitle, resolveMarkdownPath, vaultNotes } from "./notes.js";
+import { sectionLines } from "./sections.js";
+import { compareTasks, parseTasks, type Task } from "./tasks.js";
 import type { LifeMentor, RitualReport } from "./index.js";
 import { TEXT, type NotificationsConfig } from "./nudges.js";
 import type { RitualState } from "./rituals.js";
@@ -9,6 +17,8 @@ export interface TodaySummary {
   focus: { text: string; source: string } | null;
   dueToday: Array<{ text: string; path: string }>;
   overdue: Array<{ text: string; path: string; due: string }>;
+  capacity: { plannableMinutes: number; bufferPercent: number; source: string } | null;
+  mentorships: Array<{ title: string; path: string; nextAction: string | null; practiceDue: string[] }>;
   inbox: number;
   rituals: RitualReport["rituals"];
 }
@@ -22,25 +32,54 @@ const WORDS: Record<Locale, { focus: string; noFocus: string; due: string; overd
   tr: { focus: "Odak", noFocus: "Henüz odak seçilmedi.", due: "Bugün", overdue: "Gecikmiş", inbox: (n) => `Inbox'ta ${n} öğe`, rituals: "Ritüeller" }
 };
 
-type Agenda = { tasks: { overdue: Array<{ text: string; path: string; due?: string }>; dueToday: Array<{ text: string; path: string }> }; inbox: { count: number } };
-type Sourced = { text: string; source: string } | null;
-
-/** Today at a glance: the chosen focus, due and overdue tasks, the inbox, and ritual states. */
+/** One inventory pass for tasks, inbox and mentorships, without assembling two meeting agendas. */
 export async function todaySummary(kernel: LifeMentor, vaultId: string): Promise<TodaySummary> {
-  const morning = await kernel.ritualAgenda(vaultId, "morning-plan") as Agenda & { date: string; plannedFocus: Sourced; yesterdayFocus: Sourced; todayNote: { path: string } | null };
-  const circle = await kernel.ritualAgenda(vaultId, "daily-circle") as Agenda & { planForToday: string | null };
-  const firstLine = (text: string) => text.split("\n").map((line) => line.replace(/^[-*]\s+/, "").trim()).find(Boolean) ?? text;
-  const focus = circle.planForToday && morning.todayNote
-    ? { text: firstLine(circle.planForToday), source: morning.todayNote.path }
-    : morning.plannedFocus ? { text: firstLine(morning.plannedFocus.text), source: morning.plannedFocus.source }
-    : morning.yesterdayFocus ? { text: firstLine(morning.yesterdayFocus.text), source: morning.yesterdayFocus.source } : null;
+  const { date, rituals } = await kernel.ritualStatus(vaultId);
+  const vault = kernel.config.vaults.find(v => v.id === vaultId)!;
+  const [focus, hours, files] = await Promise.all([
+    currentFocus(kernel, vaultId, date), capacityOn(kernel, vaultId, date), vaultNotes(vault)
+  ]);
+  const route = vault.routes.inbox;
+  const prefix = route && route.folder.replace(/^\/+|\/+$/g, "") + "/";
+  let inbox = 0, inboxNotes = 0;
+  const tasks: Array<Task & { path: string; due: string }> = [];
+  const mentorships: TodaySummary["mentorships"] = [];
+  for (const { path } of files) {
+    const content = await readFile(resolveMarkdownPath(vault.path, path), "utf8");
+    const data = readFrontmatter(content);
+    const access = accessFromMetadata(content, data);
+    if (access === "none" || access === "restricted") continue;
+
+    if (route && prefix && path.startsWith(prefix) && data?.status === route.status && inboxNotes < 50) {
+      inboxNotes++;
+      inbox += inboxLines(content).length;
+    }
+    const room = data?.type === "mentorship";
+    if (room && data.status && data.status !== "active") continue;
+    const practice = room ? sectionLines(content, "Practice") : null;
+    const practiceDue: string[] = [];
+    for (const task of parseTasks(content)) {
+      if (task.status === "done" || task.status === "cancelled" || (task.due && task.due > date)) continue;
+      const line = practice?.get(task.line);
+      const item = line && practiceItem(line);
+      if (item) practiceDue.push(item.topic);
+      else if (task.due) tasks.push({ ...task, path, due: task.due });
+    }
+    if (room) {
+      const nextAction = typeof data.next_action === "string" ? data.next_action.trim() || null : null;
+      mentorships.push({ path, title: noteTitle(content, path), nextAction, practiceDue });
+    }
+  }
+
+  mentorships.sort((a, b) => b.practiceDue.length - a.practiceDue.length || a.path.localeCompare(b.path));
+  const due = tasks.sort(compareTasks).slice(0, 100);
+  const firstLine = (text: string) => text.split("\n").map(line => line.replace(/^[-*]\s+/, "").trim()).find(Boolean) ?? text;
   return {
-    date: morning.date,
-    focus,
-    dueToday: morning.tasks.dueToday.map(({ text, path }) => ({ text, path })),
-    overdue: morning.tasks.overdue.map(({ text, path, due }) => ({ text, path, due: due! })),
-    inbox: morning.inbox.count,
-    rituals: (await kernel.ritualStatus(vaultId)).rituals
+    date, rituals, inbox, mentorships,
+    focus: focus ? { text: firstLine(focus.text), source: focus.source } : null,
+    capacity: hours ? { plannableMinutes: Math.round(hours.plannable * 60), bufferPercent: hours.bufferPercent, source: hours.source } : null,
+    dueToday: due.filter(task => task.due === date).map(({ text, path }) => ({ text, path })),
+    overdue: due.filter(task => task.due < date).map(({ text, path, due }) => ({ text, path, due }))
   };
 }
 
@@ -54,6 +93,17 @@ export function formatRituals(rituals: RitualReport["rituals"], locale: Locale):
 export function formatToday(summary: TodaySummary, locale: Locale = "en"): string {
   const words = WORDS[locale];
   const lines = [summary.date, summary.focus ? `${words.focus}: ${summary.focus.text}` : words.noFocus];
+  if (summary.capacity) {
+    const minutes = summary.capacity.plannableMinutes;
+    lines.push(locale === "tr" ? `Planlanabilir süre: ${minutes} dk` : `Plannable time: ${minutes} min`);
+  }
+  if (summary.mentorships.length) {
+    lines.push("", locale === "tr" ? "Mentorluklar:" : "Mentorships:");
+    for (const room of summary.mentorships) {
+      lines.push(`• ${room.title}${room.nextAction ? " — " + room.nextAction : ""}`);
+      if (room.practiceDue.length) lines.push(`  ${locale === "tr" ? "Tekrar" : "Practice due"}: ${room.practiceDue.join(", ")}`);
+    }
+  }
   if (summary.dueToday.length) lines.push("", `${words.due}:`, ...summary.dueToday.map((task) => `• ${task.text}`));
   if (summary.overdue.length) lines.push("", `${words.overdue}:`, ...summary.overdue.map((task) => `• ${task.text} (${task.due})`));
   if (summary.inbox) lines.push("", words.inbox(summary.inbox));

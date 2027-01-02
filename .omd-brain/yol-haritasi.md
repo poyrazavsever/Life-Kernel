@@ -10,8 +10,8 @@ Kullanıcı bir sohbette kariyer hedefini belirtir, başka bir sohbette zamanın
 
 | Faz | Teslim | Önkoşul | Durum |
 | --- | --- | --- | --- |
-| 1 | CLI ve MCP için ortak Bugün özeti | Mevcut Markdown | Sırada |
-| 2 | Sohbetler arasında kaynaklı hedef ve plan güncellemesi | 1 | Planlandı |
+| 1 | CLI ve MCP için ortak Bugün özeti | Mevcut Markdown | [Tamamlandı](fazlar/01-bugun.md) |
+| 2 | Sohbetler arasında kaynaklı hedef ve plan güncellemesi | 1 | Sırada |
 | 3 | İlk görüşme ve tek haftalık zaman bütçesi | 2 | Planlandı |
 | 4 | Seviye tespiti ve ölçülebilir öğrenme planı | 3 | Planlandı |
 | 5 | Bağımsız uygulama, doğrulama ve tekrar | 4 | Planlandı |
