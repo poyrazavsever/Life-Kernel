@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { focusPlan } from "../public/focus.js";
-import { drawNetwork } from "../public/neural.js";
+import { series, plot } from "../public/neural.js";
 
 const empty = {date:"2027-01-04", goals:[], rooms:[], week:null};
 const retry = {id:"sql", lesson:"done", status:"open", latest:{date:"2027-01-03",score:4,missed:["join"]}};
@@ -9,8 +9,15 @@ const data = {...empty, goals:[{path:"work"},{path:"travel"}], rooms:[
   {path:"db",goalPath:"work",stages:[retry]}, {path:"english",goalPath:"travel",stages:[review]}
 ]};
 test("a fresh vault starts an interview even without a renderer",()=>{
-  expect(drawNetwork({getContext:()=>null},[])).toBe(false);
+
   expect(focusPlan(empty).mode).toBe("start");
+});
+test("charts group time by calendar day and count scheduled reviews across years",()=>{
+  const events = [{date:"2027-01-01",minutes:20},{date:"2027-01-01",minutes:25},{date:"2027-01-08"}];
+  const days = series("2026-12-31",events);
+  expect(days.map(d=>d.total)).toEqual([0,45,0,0,0,0,0]);
+  expect(series("2027-01-04",events)[4].total).toBe(1);
+  expect(plot([0,0]).path).not.toMatch(/NaN|Infinity/);
 });
 test("a due review takes priority until a specific goal is selected",()=>{
   expect(focusPlan(data)).toMatchObject({mode:"review",room:{path:"english"},retained:0});

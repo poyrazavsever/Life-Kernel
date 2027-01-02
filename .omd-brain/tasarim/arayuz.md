@@ -4,7 +4,13 @@
 
 ![Koyu lacivert zeminde saydam bir baş ve aydınlık beyin, ince bağlantı çizgileri ve alt bölümde grafikler](brain-monitoring.png)
 
-Kullanıcının paylaştığı 259 × 194 px görsel tasarım referansıdır. Kaynak ve lisans bilgisi belirtilmedi. Görseli uygulamanın içine yerleştirmek yerine özgün bir merkez görseli tasarlanacak.
+Kullanıcının paylaştığı 259 × 194 px görsel tasarım referansıdır. Kaynak ve lisans bilgisi belirtilmedi. Görseli uygulamanın içine yerleştirmek yerine özgün bir merkez görseli tasarlandı.
+
+## Güncel masaüstü referansı
+
+İlk prototipin nokta bulutu ve büyük metin sütunu kaldırıldı. Kullanıcının paylaştığı 1440 × 1080 referansta 1206 × 858 boyutunda koyu bir panel, tepede dar araç çubuğu ve merkezde omuzlara uzanan saydam bir baş bulunuyor. Uygulamada aynı ölçekte [özgün anatomik çizim](../../apps/web/public/mentor-scan.webp) kullanılıyor. Noktalar gerçek dersleri açıyor. Beyin bölgelerine tıbbi anlam atanmıyor.
+
+[İkon referansı](https://cdn.collectui.com/tweet_video/HYANSEPW8AAKZ-R-optimized.mp4) ışık alan kenarlara sahip yuvarlatılmış kare uygulama simgeleri gösteriyor. Sol üstteki [pusula](../../apps/web/public/mentor-mark.svg) gümüş çerçeve, lacivert kadran ve turuncu ibre kullanıyor. Ürün adı ve CLI değişmedi.
 
 ## Görsel karar
 

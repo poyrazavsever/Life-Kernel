@@ -31,7 +31,9 @@ export async function overview(kernel: LifeMentor, vaultId: string, date: string
   const visible = new Set(rooms.map(r => r.path));
   const actions = week?.actions.filter(a => (!a.goalPath || goalPaths.has(a.goalPath)) && (!a.roomPath || visible.has(a.roomPath)));
   return { date, goals, rooms, focus: focus && { source: focus.source, text: focus.text.split("\n")[0]!.slice(0, 240) },
-    week: week && { remaining: week.remainingMinutes, planned: week.plannedMinutes,
+    week: week && { start: week.start,
+      blocks: week.blocks.filter(b => !b.cancelled).map(({ date, minutes }) => ({ date, minutes })),
+      remaining: week.remainingMinutes, planned: week.plannedMinutes,
       actual: week.actualMinutes, available: week.plannableMinutes, outcome: week.answers.outcome,
       actions: actions?.filter(a => !a.done && !a.deferred).map(({ id, title, minutes, actualMinutes, goalPath, roomPath }) =>
         ({ id, title, minutes, actualMinutes, goalPath, roomPath })) } };

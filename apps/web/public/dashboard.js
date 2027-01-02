@@ -1,3 +1,4 @@
+
 import { el, language, text } from "./shared.js";
 import { focusPlan } from "./focus.js";
 import { canListen } from "./voice.js";
@@ -31,7 +32,9 @@ const labels = {
   }
 };
 const shapes = {
-  logo:"M12 2 22 8v8l-10 6L2 16V8ZM2 8l10 6 10-6M12 14v8M7 5l10 6v6",
+  down:"m6 9 6 6 6-6", plus:"M5 12h14M12 5v14", minus:"M5 12h14", back:"M20 12H4m6-6-6 6 6 6",
+  file:"M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h4",
+  bell:"M5 11a7 7 0 0 1 14 0q0 4 2 6H3q2-2 2-6m5 9q2 2 4 0",
   search:"M19 19l-4-4M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Z",
   settings:"M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   arrow:"M4 12h16m-6-6 6 6-6 6", out:"M5 19 19 5M7 5h12v12",
@@ -58,19 +61,27 @@ const tool = (key,label,onclick) => el("button",{type:"button",title:label,"aria
 const go = href => () => { location.hash=href; };
 const note = path => "#/note/"+encodeURIComponent(path);
 const road = (room,step) => "#/road/"+encodeURIComponent(room.path)+(step ? "/"+step.id : "");
-const pins = [[-110,-65],[103,13],[-77,95],[78,-99],[-130,20],[60,104]];
+const pins = [[35,27],[63,40],[43,49],[56,18],[43,13],[53,36]];
 
 export function createDashboard(state, host) {
   const w=labels[language()], locale=language()==="tr" ? "tr-TR" : "en-GB";
   const day = (date,opts={day:"numeric",month:"short"}) => new Date(date+"T12:00:00").toLocaleDateString(locale,opts);
-  let selected, list=false, signature;
+  let selected, list=false, signature, charts;
   const node = el("section",{class:"dashboard","aria-label":w.today});
   const frame = div("dash-frame");
   const status = el("p",{class:"dash-status",role:"status"});
-  const tools = div("dash-tools",tool("search",text().room.find,go("#/search")),tool("books",w.library,go("#/library")),tool("settings",text().room.settings,go("#/settings")));
-  const goals = button(()=>choose(),w.goals);
-  const navigation = el("nav",{"aria-label":w.today},el("a",{href:"#/","aria-current":"page",onclick:()=>{ selected=undefined; render(); }},w.today),goals,link("#/rooms",w.rooms),link("#/changes",w.history));
-  node.append(el("header",{},div("dash-head",link("#/",glyph("logo"),"Mentor Agent"),navigation,tools)),status,frame);
+  const tr = language()==="tr";
+  const copy = (a,b) => tr ? a : b;
+  let zoom=1;
+  const brand=el("a",{href:"#/","aria-label":"Mentor Agent",onclick:()=>{selected=undefined;switchView(false,false);}},
+    el("img",{src:"mentor-mark.svg",alt:"",width:40,height:40}));
+  const goals=button(choose,w.goals,glyph("down"));
+  const rooms=link("#/rooms",w.rooms,glyph("down"));
+  const navigation=el("nav",{},el("a",{href:"#/map","aria-label":w.full},glyph("map"),el("span",{},w.full)),el("a",{href:"#/","aria-current":"page",onclick:()=>{selected=undefined;render();}},w.today),
+    goals,rooms,link("#/changes",w.history),tool("search",text().room.find,go("#/search")));
+  const alerts=tool("bell",w.upcoming,()=>frame.querySelector(".dash-reviews")?.focus());
+  const tools=div("dash-tools",tool("settings",text().room.settings,go("#/settings")),tool("file",w.library,go("#/library")),alerts);
+  node.append(el("header",{},brand,navigation,tools),status,frame);
   const talk = () => go(state.agent?.home ? "#/talk/chat" : "#/meet/chat")();
   const duration = n => n==null ? "—" : n+" "+w.min;
   const current = () => focusPlan(state.overview,selected);
@@ -91,51 +102,81 @@ export function createDashboard(state, host) {
     if (focus) frame.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
   }
   function visual(p) {
-    const canvas=el("canvas",{"aria-hidden":"true"});
+    const scan=el("img",{src:"mentor-scan.webp",alt:"",draggable:"false",onerror:()=>{
+      if(scan.isConnected) switchView(true,false);
+    }});
     const shown=p.stages.slice(0,pins.length);
-    if (p.step && !shown.includes(p.step)) shown[shown.length-1]=p.step;
-    const anchors=shown.map((stage,i)=>({x:pins[i][0],y:pins[i][1],warm:stage===p.step,stage}));
-    const map=div("dash-network",canvas,anchors.map(({x,y,warm,stage},i)=>el("a",{
-      href:road(stage.room,stage),class:warm?"hot":"", title:stage.title+" · "+w[stage.status],
-      "aria-label":stage.title+" · "+w[stage.status],style:{left:(320+x)/6.4+"%",top:(265+y)/5.3+"%"}
-    },String(i+1).padStart(2,"0"))));
-    const fail = () => { if (canvas.isConnected) switchView(true, map.contains(document.activeElement)); };
-    requestAnimationFrame(()=> {
-      if (canvas.isConnected) void import("./neural.js").then(({drawNetwork})=>{
-        if (canvas.isConnected && !drawNetwork(canvas,anchors)) fail();
-      }).catch(fail);
+    if (p.step && !shown.includes(p.step)) shown[1]=p.step;
+    const pinsView=shown.map((stage,i)=>{
+      const [x,y]=pins[i], title=stage.title+" · "+w[stage.status];
+      return el("a",{href:road(stage.room,stage),class:stage===p.step?"hot":"",title,"aria-label":title,
+        style:{left:x+"%",top:y+"%"}},el("i"),i<2 ? el("span",{},stage.title) : null);
     });
-    return map;
+    const map=div("dash-network",scan,pinsView);
+    const plus=tool("plus",copy("Yakınlaştır","Zoom in"),()=>scale(.1));
+    const minus=tool("minus",copy("Uzaklaştır","Zoom out"),()=>scale(-.1));
+    const rail=div("dash-zoom",el("i"),plus,minus);
+    function scale(delta) {
+      zoom=Math.max(.8,Math.min(1.3,Math.round((zoom+delta)*10)/10));
+      map.style.transform="scale("+zoom+")";
+      rail.style.setProperty("--level",(1.3-zoom)*200+"%");
+      plus.disabled=zoom>=1.3;
+      minus.disabled=zoom<=.8;
+    }
+    scale(0);
+    return div("dash-visual",map,rail);
   }
   function outline(p) {
     const items=[];
     if (p.goal) items.push(link(note(p.goal.path),el("small",{},w.goalLink),p.goal.title,glyph("out")));
     for (const room of p.rooms.filter(r=>!p.goal || r.goalPath===p.goal.path || r===p.room)) {
       items.push(link(note(room.path),el("small",{},w.room),room.title,glyph("out")));
-      for (const stage of p.stages.filter(s=>s.room===room)) items.push(link(road(room,stage),el("small",{},w[stage.status]),stage.title,stage.latest?.score!=null ? stage.latest.score+"/5" : glyph("arrow")));
+      for (const stage of p.stages.filter(s=>s.room===room)) items.push(link(road(room,stage),el("small",{},w[stage.status]),stage.title,stage.latest?.score!=null ? el("b",{},stage.latest.score+"/5") : glyph("arrow")));
     }
     if (!items.length) items.push(p.focus ? link(note(p.focus.source),p.focus.text,glyph("out")) : el("p",{},w.empty));
     return div("dash-outline",items);
   }
+  function chart(days, unit="") {
+    const ns="http://www.w3.org/2000/svg";
+    const svg=document.createElementNS(ns,"svg");
+    svg.setAttribute("viewBox","0 0 300 80");
+    svg.setAttribute("preserveAspectRatio","none");
+    svg.setAttribute("aria-hidden","true");
+    const add=(tag,attrs)=>{
+      const shape=document.createElementNS(ns,tag);
+      for(const [key,value] of Object.entries(attrs)) shape.setAttribute(key,value);
+      svg.append(shape);
+    };
+    const {points,path}=charts.plot(days.map(d=>d.total));
+    add("path",{d:path});
+    points.forEach(([cx,cy],i)=>{
+      if(days[i].total) add("line",{x1:cx,x2:cx,y1:cy,y2:78});
+      add("circle",{cx,cy,r:days[i].total ? 4 : 2,class:days[i].total?"on":""});
+    });
+    return div("dash-chart",svg,div("dash-axis",days.map(d=>{
+      const label=day(d.date)+" · "+d.total+unit;
+      return el("span",{title:label,"aria-label":label},Number(d.date.slice(-2)));
+    })));
+  }
   function stats(p) {
-    const { week,skills,reviews,retained }=p;
-    const scale=Math.max(week?.actual??0,week?.planned??0,week?.available??0,1);
-    const meter = (label,value) => div("dash-meter",el("span",{},label),el("span",{"aria-hidden":"true"},el("i",{style:{width:(value??0)*100/scale+"%"}})),el("b",{},duration(value)));
-    const heading = (icon,title) => el("h2",{},glyph(icon),title);
-    const first = reviews[0];
-    const upcoming = first ? link(road(first.room,first),day(first.due)," · ",first.title,glyph("out")) : el("p",{},w.noReview);
+    const {week,skills,reviews,retained}=p;
+    const metric=(title,n)=>div("dash-metric",el("small",{},title),div("",el("strong",{},n??"—"),n==null?"":w.min));
+    const days=charts?.series(p.date,reviews.map(r=>({date:r.due})));
+    const rows=skills.slice().sort((a,b)=>Number(b===p.step)-Number(a===p.step)).slice(0,3);
+    const max=Math.max(1,...rows.map(s=>s.minutes));
+    const stages=rows.map(stage=>el("a",{href:road(stage.room,stage),class:stage===p.step?"now":""},
+      div("dash-track",el("i",{style:{width:100*stage.minutes/max+"%"}},duration(stage.minutes))),
+      div("dash-detail",el("span",{},stage.title),el("small",{},stage.room.title," · ",w[stage.status],stage.latest?.score!=null?" · "+stage.latest.score+"/5":""))));
+    const first=reviews[0];
     return div("dash-stats",
-      el("section",{},heading("clock",w.weekly),week ? [meter(w.planned,week.planned),meter(w.actual,week.actual)] : el("p",{},w.missing),
-        state.week ? button(host.week,w.calendar,glyph("out")) : null),
-      el("section",{},heading("check",w.verified),div("dash-number",el("strong",{},retained),el("span",{},"/ "+skills.length),
-        div("dash-ticks",skills.slice(0,30).map(s=>el("i",{class:s.status,title:s.title+" · "+w[s.status]})))),
-        skills.length ? button(()=>switchView(true),w.list,glyph("out")) : el("p",{},w.noSkill)),
-      el("section",{},heading("repeat",w.upcoming),div("dash-number",el("strong",{},reviews.length),
-        div("dash-days",Array.from({length:7},(_,i)=>{
-          const d=new Date(p.date+"T00:00Z"); d.setUTCDate(d.getUTCDate()+i);
-          const date=d.toISOString().slice(0,10);
-          return el("span",{class:reviews.some(s=>s.due===date)?"marked":"",title:day(date)},d.getUTCDate());
-        }))),upcoming));
+      el("section",{},div("dash-line",el("h2",{},w.weekly),state.week?tool("out",w.calendar,host.week):null),
+        week?.blocks?.length ? (charts ? chart(charts.series(week.start,week.blocks)," "+w.min) : null) : el("p",{},w.missing),
+        div("dash-line",metric(w.available,week?.available),metric(w.planned,week?.planned),metric(w.actual,week?.actual))),
+      el("section",{},div("dash-line",el("h2",{},w.verified," · ",retained," / ",skills.length),tool("list",w.overview,()=>switchView(true))),
+        rows.length?div("dash-stages",stages):link("#/rooms",w.newRoom,glyph("out"))),
+      el("section",{class:"dash-reviews",tabindex:"-1"},div("dash-line",el("h2",{},w.upcoming),glyph("repeat")),
+        div("dash-count",el("strong",{},reviews.length),first?link(road(first.room,first),day(first.due)," · ",first.title):w.noReview),
+        days ? chart(days) : null));
   }
   function render() {
     if (!state.overview) {
@@ -152,18 +193,28 @@ export function createDashboard(state, host) {
     const action = el("button",{type:"button",class:"dash-cta",onclick:act},w[mode]+(step && minutes>0 ? " · "+duration(minutes) : ""),glyph("arrow"));
     const chat = div("dash-chat",button(talk,glyph("chat"),w.chat),
       state.agent?.home && (canListen() || (state.ears && canListen(true))) ? tool("voice",w.voice,host.voice) : null);
-    const toggle = key=>el("button",{type:"button","aria-pressed":String(list===(key==="list")),onclick:()=>switchView(key==="list")},glyph(key),w[key]);
-    const top=div("dash-line",div("dash-date",el("i"),day(p.date,{weekday:"long",day:"numeric",month:"long",year:"numeric"})),div("dash-toggle",toggle("map"),toggle("list")));
-    const hero=div("dash-focus",el("small",{},p.empty ? w.start : w.focus),el("h1",{},heading),
-      el("p",{},p.empty?w.intro:[remaining!=null ? w.left(remaining) : "",reason].filter(Boolean).join(" ")||w.missing),action,chat);
-    const evidenceCard = div("dash-evidence",
-      div("dash-caption",el("i"),latest?w.last:w.next),
-      latest ? div("dash-score",latest.score===null?w.unverified:[el("strong",{},latest.score),"/5"]) : null,
-      el("h2",{},evidence?.title || step?.title || room?.title || task?.title || p.focus?.text || (p.empty?w.goal:w.noAttempt)),
-      el("p",{},latest ? w[latest.source]+" · "+day(latest.date) : p.empty ? w.empty : step ? duration(step.minutes) : task ? duration(task.minutes) : w.newRoom),
-      evidence||room||goal||p.focus ? link(note(evidence?.room.path || room?.path || goal?.path || p.focus.source),w.source,glyph("out")) : link("#/rooms",w.rooms,glyph("out")));
-    frame.replaceChildren(top,div("dash-stage"+(list?" as-list":""),hero,list?outline(p):visual(p),evidenceCard),
-      div("dash-line dash-foot",goal ? link(note(goal.path),w.goalLink,glyph("out")) : el("span"),link("#/map",w.full,glyph("out"))),stats(p));
+    goals.replaceChildren(el("small",{},w.goal),el("span",{},goal?.title||w.goals),glyph("down"));
+    rooms.replaceChildren(el("small",{},w.rooms),el("span",{},room?.title||w.rooms),glyph("down"));
+    alerts.classList.toggle("due",p.reviews.some(r=>r.due<=p.date));
+    const toggle = key=>el("button",{type:"button","aria-pressed":String(list===(key==="list")),onclick:()=>switchView(key==="list")},w[key]);
+    const title=div("dash-title",tool("back",w.goals,choose),div("",el("h1",{title:heading},heading),
+      el("small",{},day(p.date,{weekday:"long",day:"numeric",month:"long",year:"numeric"}))));
+    const top=div("dash-line dash-top",title,div("dash-toggle",toggle("list"),toggle("map")));
+    const budget=div("dash-budget",el("small",{},copy("Haftalık kalan","Time left this week")),
+      div("dash-value",el("strong",{},remaining??"—"),w.min),
+      remaining>0?div("dash-ruler",Array.from({length:5},(_,i)=>el("span",{},Math.round(remaining*(5-i)/6)))):null);
+    const source=evidence?.room.path||room?.path||goal?.path||p.focus?.source;
+    const evidenceCard=div("dash-evidence",
+      source?tool("out",w.source,go(note(source))):null,
+      div("dash-line",el("h2",{},latest?w.last:w.next),el("b",{},latest ? latest.score===null?w.unverified:latest.score+"/5" : "")),
+      el("p",{},evidence?.title||step?.title||room?.title||task?.title||(p.empty?w.empty:w.newRoom)),
+      latest?div("dash-line",el("small",{},w[latest.source]),day(latest.date)):null,
+      source?link(note(source),w.source,glyph("out")):link("#/rooms",w.rooms,glyph("out")));
+    const focus=div("dash-focus",div("dash-line",el("h2",{},w.focus),goal?el("a",{href:note(goal.path),"aria-label":w.goalLink,title:w.goalLink},glyph("out")):null),
+      el("p",{},p.empty?w.intro:reason||p.focus?.text||w.missing));
+    const track=div("dash-progress",action,el("i", {style:{"--progress":(task?.minutes?Math.min(100,100*task.actualMinutes/task.minutes):0)+"%"}}));
+    const footer=div("dash-controls",state.week?button(host.week,w.weekly,glyph("down")):el("span"),track,chat);
+    frame.replaceChildren(div("dash-stage"+(list?" as-list":""),top,list?outline(p):visual(p),budget,focus,evidenceCard,footer),stats(p));
   }
   function update() {
     const key=JSON.stringify([state.vault,state.overview,state.agent?.home,state.ears]);
@@ -173,5 +224,9 @@ export function createDashboard(state, host) {
     render();
   }
   update();
+  void import("./neural.js").then(module=>{
+    charts=module;
+    if (node.isConnected && state.overview) frame.querySelector(".dash-stats")?.replaceWith(stats(current()));
+  }).catch(()=>{ if (node.isConnected) switchView(true,false); });
   return {node,update,status};
 }
